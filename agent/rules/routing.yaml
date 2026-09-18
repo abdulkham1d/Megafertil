@@ -1,0 +1,123 @@
+# Routing table — CLAUDE.md section 7. Rules are data: change a row here, add a test
+# case in agent/tests/test_routing.py and a line in docs/DECISIONS.md. Never in a prompt.
+#
+# Condition grammar (evaluated by agent/rules/routing.py on the intake schema):
+#   {field: <IntakeFacts field>, <op>: <value>}   op in eq, ne, gt, ge, lt, le, in,
+#                                                  contains_any, count_at_least
+#   {any: [cond, ...]}   {all: [cond, ...]}   {hard_stop: true}   {intake_incomplete: true}
+# Unknown facts (null) never satisfy a condition.
+version: 1
+
+hard_stops:
+  # "no pitch; specialist line; same-day callback" — priority 1, evaluated after every
+  # caller turn, before anything else.
+  - id: azoospermia
+    kb: [345]
+    when: {field: sperm_quality, eq: azoospermia}
+  - id: tubal_blockage
+    kb: [78, 350]
+    when: {field: diagnoses, contains_any: [tubal_blockage, adhesions]}
+  - id: low_amh
+    kb: [78]
+    any:
+      - {field: amh, lt: 0.2}
+      - {field: diagnoses, contains_any: [low_amh]}
+  - id: severe_endometriosis
+    kb: [78]
+    when: {field: diagnoses, contains_any: [endometriosis_severe]}
+  - id: acute_pain
+    when: {field: acute_pain, eq: true}
+  - id: pregnant
+    kb: [67, 526]
+    when: {field: pregnant, eq: true}
+  - id: under_18
+    kb: [523]
+    any:
+      - {field: age_female, lt: 18}
+      - {field: age_male, lt: 18}
+  - id: serious_disease
+    kb: [43]
+    when: {field: serious_disease, eq: true}
+  # PROPOSED — the client must confirm in writing before this is enabled (section 7).
+  # KB entries Q148, Q193, Q232, Q456, Q472 currently pitch the product in this case.
+  - id: recurrent_miscarriage
+    enabled: false
+    kb: [148, 193, 232, 456, 472]
+    any:
+      - {field: previous_pregnancies, count_at_least: {value: miscarriage, n: 2}}
+      - {field: previous_pregnancies, contains_any: [missed]}
+
+# First matching rule wins, top to bottom. `requires_complete_intake` rows wait until
+# every required fact is known; the others fire as soon as the facts allow (after the
+# minimum number of intake questions, rule 10).
+rules:
+  - id: hard_stop
+    priority: 1
+    verdict: ESCALATE_HUMAN
+    kb: [43]
+    when: {hard_stop: true}
+  - id: andrologist
+    priority: 2
+    verdict: ROUTE_ANDROLOGIST
+    kb: [77, 345]
+    any:
+      - {field: sperm_quality, eq: azoospermia}
+      - {field: diagnoses, contains_any: [varicocele_grade_2_3]}
+      - {field: acute_pain, eq: true}
+  - id: reproductologist_clinical
+    priority: 3
+    verdict: ROUTE_REPRODUCTOLOGIST
+    kb: [78, 350]
+    any:
+      - {field: diagnoses, contains_any: [tubal_blockage, adhesions, endometriosis_severe, low_amh]}
+      - {field: amh, lt: 0.2}
+  - id: reproductologist_history
+    priority: 4
+    verdict: ROUTE_REPRODUCTOLOGIST
+    kb: [106]
+    any:
+      - {field: diagnoses, contains_any: [endometriosis_mild, pcos, other_female]}
+      - {field: months_trying, gt: 24}
+  - id: doctor_and_product
+    priority: 5
+    verdict: ROUTE_DOCTOR_AND_PRODUCT
+    kb: [82, 40]
+    requires_complete_intake: true
+    all:
+      - {field: tests_done, eq: []}
+      - any:
+          - {field: months_trying, gt: 12}
+          - all:
+              - {field: months_trying, gt: 6}
+              - {field: age_female, ge: 35}
+  - id: product
+    priority: 6
+    verdict: RECOMMEND_PRODUCT
+    kb: [79]
+    requires_complete_intake: true
+    # pregravid preparation, idiopathic infertility, reduced sperm quality, IVF preparation
+    any:
+      - {field: ivf_planned, eq: true}
+      - {field: sperm_quality, eq: reduced}
+      - {field: planning, in: [female, male, both]}
+  - id: intake_incomplete
+    priority: 7
+    verdict: ESCALATE_HUMAN
+    when: {intake_incomplete: true}
+
+# Facts the intake must establish before rows 5-6 may fire. Conditional entries apply
+# only when `planning` includes that person. Order = order of questions asked.
+required_facts:
+  - planning
+  - {key: age_female, when_planning: [female, both]}
+  - {key: age_male, when_planning: [male]}
+  - months_trying
+  - {key: previous_pregnancies, when_planning: [female, both]}
+  - diagnoses
+  - tests_done
+  - under_care
+  - ivf_planned
+
+question_budget:
+  min: 4
+  max: 10

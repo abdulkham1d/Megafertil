@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Models and large artifacts (downloaded by scripts, never committed)
+models/
+*.pt
+*.bin
+*.safetensors
+*.onnx
+*.gguf
+
+# Benchmark inputs and outputs (audio is recorded by the owner, results are regenerated)
+bench/audio/**/*.wav
+bench/audio/**/*.mp3
+bench/audio/**/*.m4a
+bench/audio/**/*.ogg
+bench/results/**
+!bench/results/.gitkeep
+!bench/audio/**/.gitkeep
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# CRM local artifacts
+*.mo
+crm/db.sqlite3
+crm/recordings_local/
+crm/staticfiles/

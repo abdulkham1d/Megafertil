@@ -1,0 +1,9 @@
+id: p30_goodbye_early
+title: Goodbye before any verdict -> polite close, escalation for a callback
+lang: ru
+turns:
+- Мы с мужем планируем восемь месяцев.
+- Извините, мне пора, до свидания.
+expect:
+  outcome: escalate_human
+  escalation: other

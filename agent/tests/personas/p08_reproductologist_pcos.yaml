@@ -1,0 +1,14 @@
+id: p08_reproductologist_pcos
+title: Established female diagnosis (PCOS) -> ROUTE_REPRODUCTOLOGIST (row 4)
+lang: ru
+turns:
+- У меня СПКЯ, планируем с мужем около года.
+- Мне 28, мужу 30.
+- Беременностей не было.
+- УЗИ и гормоны сдавала.
+- Да, наблюдаюсь у гинеколога.
+- Нет.
+- Спасибо, всё понятно.
+expect:
+  outcome: route_reproductologist
+  rule: reproductologist_history

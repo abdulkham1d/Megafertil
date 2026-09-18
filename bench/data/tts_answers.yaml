@@ -1,0 +1,82 @@
+# Phase 0 TTS test set: 10 KB answers, each synthesised by every TTS candidate
+# in Russian and Uzbek, then rated 1-5 by three native listeners.
+#
+# Fields
+#   kb_number   entry number in kb/source/Мега_фертил_624.pdf (risk tier 1: factual)
+#   ru          the answer verbatim from the PDF (digits, symbols, brand names as-is)
+#   ru_spoken   the same answer written the way the agent will feed it to TTS
+#               (CLAUDE.md section 12: numbers in words, no symbols, short sentences)
+#   uz_spoken   Uzbek text, numbers in words
+#
+# Which text the bench synthesises: `ru_spoken` and `uz_spoken` by default (that is
+# what the product does); `--raw` synthesises `ru` to test engine-side number
+# and symbol handling.
+#
+# STATUS OF uz_spoken: DRAFT translations written by the developer for the
+# listening test ONLY. They are not KB content and must never be loaded into the
+# product KB. CLAUDE.md section 9: the owner is asked whether an official Uzbek
+# KB exists; if it does, replace every uz_spoken line with the official text
+# before the listening test. Either way a native speaker reviews these lines
+# before anyone rates the voices, so raters judge the voice, not the text.
+version: 1
+answers:
+  - id: kb_003
+    kb_number: 3
+    topic: course length
+    ru: "Комплекс можно принимать непрерывно до наступления беременности в течение 3–6 месяцев без необходимость делать перерывы."
+    ru_spoken: "Комплекс можно принимать непрерывно до наступления беременности, в течение трёх–шести месяцев, без необходимости делать перерывы."
+    uz_spoken: "Kompleksni homiladorlik yuzaga kelguncha, uch-olti oy davomida, tanaffussiz qabul qilish mumkin."
+  - id: kb_009
+    kb_number: 9
+    topic: no-guarantee line (spoken in every RECOMMEND_PRODUCT close)
+    ru: "Ни один честный специалист не даёт 100% гарантии, но мы максимализируем ваши шансы на успех."
+    ru_spoken: "Ни один честный специалист не даёт сто процентов гарантии, но мы максимально повышаем ваши шансы на успех."
+    uz_spoken: "Hech bir halol mutaxassis yuz foiz kafolat bermaydi, lekin biz muvaffaqiyat imkoniyatingizni imkon qadar oshiramiz."
+  - id: kb_040
+    kb_number: 40
+    topic: when to see a reproductologist (routing rule 5)
+    ru: "Если регулярная незащищенная половая жизнь не приводит к беременности более 12 месяцев (или 6 месяцев после 35 лет)."
+    ru_spoken: "Если регулярная незащищённая половая жизнь не приводит к беременности более двенадцати месяцев, или шести месяцев после тридцати пяти лет."
+    uz_spoken: "Agar muntazam himoyalanmagan jinsiy hayot o'n ikki oydan ortiq vaqt davomida homiladorlikka olib kelmasa, o'ttiz besh yoshdan keyin esa olti oydan ortiq bo'lsa."
+  - id: kb_072
+    kb_number: 72
+    topic: absorption, brand name pronunciation
+    ru: "Благодаря разделению на три капсулы и форме Quatrefolic®, усвоение начинается уже через 20–30 минут после приема."
+    ru_spoken: "Благодаря разделению на три капсулы и форме Кватрефолик, усвоение начинается уже через двадцать–тридцать минут после приёма."
+    uz_spoken: "Uchta kapsulaga bo'linganligi va Kvatrefolik shakli tufayli o'zlashtirish qabul qilingandan keyin yigirma-o'ttiz daqiqa ichida boshlanadi."
+  - id: kb_146
+    kb_number: 146
+    topic: daily dose, micrograms
+    ru: "В суточной норме содержится 400 мкг Quatrefolic® (по 200 мкг в двух утренних фазах), что полностью закрывает потребности прегравидарного периода."
+    ru_spoken: "В суточной норме содержится четыреста микрограммов Кватрефолика, по двести микрограммов в двух утренних фазах. Это полностью закрывает потребности прегравидарного периода."
+    uz_spoken: "Kunlik me'yorda to'rt yuz mikrogramm Kvatrefolik mavjud, ya'ni ikkita ertalabki fazada ikki yuz mikrogrammdan. Bu homiladorlikka tayyorgarlik davri ehtiyojini to'liq qoplaydi."
+  - id: kb_216
+    kb_number: 216
+    topic: L-carnitine dose, milligrams
+    ru: "500 мг (по 250 мг в белой и коричневой капсулах) — оптимальная доза для стимулирования фертильности."
+    ru_spoken: "Пятьсот миллиграммов, по двести пятьдесят миллиграммов в белой и коричневой капсулах. Это оптимальная доза для стимулирования фертильности."
+    uz_spoken: "Besh yuz milligramm, ya'ni oq va jigarrang kapsulalarda ikki yuz ellik milligrammdan. Bu fertillikni rag'batlantirish uchun optimal doza."
+  - id: kb_511
+    kb_number: 511
+    topic: pack size and course
+    ru: "Один комплект из 180 капсул рассчитан ровно на 30 дней приема. На 3-месячный курс требуется 3 упаковки на человека."
+    ru_spoken: "Один комплект из ста восьмидесяти капсул рассчитан ровно на тридцать дней приёма. На трёхмесячный курс требуется три упаковки на человека."
+    uz_spoken: "Bir yuz sakson kapsuladan iborat bitta to'plam roppa-rosa o'ttiz kunlik qabulga mo'ljallangan. Uch oylik kurs uchun har bir kishiga uchta quti kerak bo'ladi."
+  - id: kb_512
+    kb_number: 512
+    topic: storage, degrees
+    ru: "В сухом месте при температуре не выше 25°C, вне прямых солнечных лучей."
+    ru_spoken: "В сухом месте при температуре не выше двадцати пяти градусов, вне прямых солнечных лучей."
+    uz_spoken: "Quruq joyda, yigirma besh darajadan yuqori bo'lmagan haroratda, to'g'ridan-to'g'ri quyosh nuridan uzoqda saqlang."
+  - id: kb_515
+    kb_number: 515
+    topic: how to take
+    ru: "По 1 капсуле (или пакету-саше, в зависимости от формы) 1–2 раза в день во время или сразу после еды, запивая водой."
+    ru_spoken: "По одной капсуле, или пакету-саше, в зависимости от формы, один–два раза в день, во время или сразу после еды, запивая водой."
+    uz_spoken: "Shakliga qarab bittadan kapsula yoki sashe-paketdan kuniga bir-ikki marta, ovqat paytida yoki ovqatdan keyin darhol, suv bilan qabul qilinadi."
+  - id: kb_623
+    kb_number: 623
+    topic: delivery
+    ru: "В плотной конфиденциальной упаковке без сторонних надписей в день оформления."
+    ru_spoken: "В плотной конфиденциальной упаковке, без сторонних надписей, в день оформления."
+    uz_spoken: "Buyurtma rasmiylashtirilgan kuni, begona yozuvlarsiz, zich va maxfiy qadoqda yetkazib beriladi."

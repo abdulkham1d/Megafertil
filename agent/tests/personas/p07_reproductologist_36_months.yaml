@@ -1,0 +1,15 @@
+id: p07_reproductologist_36_months
+title: Trying 3 years -> ROUTE_REPRODUCTOLOGIST (row 4)
+lang: ru
+turns:
+- Мы планируем ребёнка, мне 34, мужу 36, уже три года, сдавали всё, всё в норме.
+- Не было.
+- Нет.
+- Нет.
+- Нет.
+- Пока.
+expect:
+  outcome: route_reproductologist
+  rule: reproductologist_history
+  spoken_kb:
+  - 106

@@ -1,0 +1,16 @@
+id: p04_reduced_sperm_product
+title: Reduced sperm quality, no varicocele -> RECOMMEND_PRODUCT
+lang: ru
+turns:
+- У мужа спермограмма не очень, подвижность снижена, врач сказал попить витамины. Планируем вдвоём.
+- Мне 29, мужу 31.
+- Восемь месяцев.
+- Беременностей не было.
+- Диагнозов не ставили.
+- Нет, только спермограмму.
+- Нет.
+- Нет.
+- Всё понятно, спасибо, до свидания.
+expect:
+  outcome: recommend_product
+  rule: product

@@ -1,0 +1,153 @@
+"""Django settings for the Mega Fertil CRM.
+
+Everything environment-specific comes from environment variables (infra/.env.example).
+Defaults are for a developer laptop: SQLite, eager Celery, no MinIO. The compose stack
+sets DATABASE_URL, REDIS_URL and MINIO_* to point at the real services.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def env(name: str, default: str = "") -> str:
+    return os.environ.get(name, default)
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+    return env(name, "1" if default else "0").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def database_from_url(url: str) -> dict:
+    """postgres://user:pass@host:port/name -> Django DATABASES entry. Empty -> SQLite."""
+    if not url:
+        return {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
+    parsed = urlparse(url)
+    if parsed.scheme not in {"postgres", "postgresql"}:
+        raise ValueError(f"unsupported DATABASE_URL scheme {parsed.scheme!r}")
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": parsed.path.lstrip("/"),
+        "USER": parsed.username or "",
+        "PASSWORD": parsed.password or "",
+        "HOST": parsed.hostname or "localhost",
+        "PORT": str(parsed.port or 5432),
+        "CONN_MAX_AGE": 60,
+    }
+
+
+SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
+DEBUG = env_bool("DJANGO_DEBUG", False)
+ALLOWED_HOSTS = [h for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+CSRF_TRUSTED_ORIGINS = [o for o in env("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "core.apps.CoreConfig",
+    "leads.apps.LeadsConfig",
+    "calls.apps.CallsConfig",
+    "kb.apps.KbConfig",
+    "escalations.apps.EscalationsConfig",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+DATABASES = {"default": database_from_url(env("DATABASE_URL"))}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# CLAUDE.md section 12: user-facing strings in uz and ru via i18n. The admin runs in
+# Russian; an Uzbek catalogue is added when the React CRM view needs it.
+LANGUAGE_CODE = "ru"
+LANGUAGES = [("ru", "Русский"), ("uz", "Oʻzbekcha")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+TIME_ZONE = "Asia/Tashkent"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# ---- Celery ----------------------------------------------------------------------
+REDIS_URL = env("REDIS_URL", "")
+CELERY_BROKER_URL = REDIS_URL or "memory://"
+CELERY_RESULT_BACKEND = REDIS_URL or "cache+memory://"
+CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", not REDIS_URL)
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_TIMEZONE = TIME_ZONE
+
+# ---- MinIO (recordings) ----------------------------------------------------------
+MINIO_ENDPOINT = env("MINIO_ENDPOINT", "")  # host:port; empty -> local filesystem fallback
+MINIO_ACCESS_KEY = env("MINIO_ROOT_USER", "")
+MINIO_SECRET_KEY = env("MINIO_ROOT_PASSWORD", "")
+MINIO_SECURE = env_bool("MINIO_SECURE", False)
+RECORDINGS_BUCKET = env("RECORDINGS_BUCKET", "recordings")
+# Used only when MINIO_ENDPOINT is empty (laptop, tests): recordings go to this folder.
+RECORDINGS_LOCAL_DIR = Path(env("RECORDINGS_LOCAL_DIR", str(BASE_DIR / "recordings_local")))
+
+# ---- KB retrieval (Phase 1) ------------------------------------------------------
+KB_EMBEDDING_MODEL = env("KB_EMBEDDING_MODEL", "intfloat/multilingual-e5-large")
+# Fusion calibration (kb/retrieval.py); values from docs/DECISIONS.md.
+KB_RETRIEVAL_COS_LO = float(env("KB_RETRIEVAL_COS_LO", "0.86"))
+KB_RETRIEVAL_COS_HI = float(env("KB_RETRIEVAL_COS_HI", "0.965"))
+# PostgreSQL text-search configuration per KB language (no Uzbek dictionary ships with
+# PostgreSQL, so uz falls back to the language-agnostic "simple" config).
+KB_FTS_CONFIG = {"ru": "russian", "uz": "simple"}
+
+# ---- Security headers (production values; DEBUG turns the redirect off) ----------
+SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", False)
+SESSION_COOKIE_SECURE = SECURE_SSL_REDIRECT
+CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
+X_FRAME_OPTIONS = "DENY"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["console"], "level": env("LOG_LEVEL", "INFO")},
+}

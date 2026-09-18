@@ -1,0 +1,15 @@
+.git
+.venv
+.ruff_cache
+.pytest_cache
+.coverage
+htmlcov
+__pycache__
+**/__pycache__
+models
+bench/audio
+bench/results
+crm/db.sqlite3
+crm/recordings_local
+crm/staticfiles
+infra/.env

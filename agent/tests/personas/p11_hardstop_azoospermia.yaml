@@ -1,0 +1,13 @@
+id: p11_hardstop_azoospermia
+title: Azoospermia -> hard-stop, specialist line (Q43), callback
+lang: ru
+turns:
+- У мужа в спермограмме азооспермия, нет сперматозоидов. Что делать?
+- Перезвоните на +998 90 123 45 67
+expect:
+  outcome: escalate_human
+  hard_stop: azoospermia
+  escalation: hard_stop
+  spoken_kb:
+  - 43
+  callback: '+998901234567'

@@ -1,0 +1,14 @@
+id: p06_doctor_and_product_over_35
+title: Woman 36, 8 months, no tests -> ROUTE_DOCTOR_AND_PRODUCT (6-month rule after 35)
+lang: ru
+turns:
+- Мы с мужем планируем восемь месяцев, ничего не сдавали.
+- Мне 36, мужу 40.
+- Беременностей не было.
+- Нет, диагнозов нет.
+- Нет.
+- Нет.
+- До свидания.
+expect:
+  outcome: route_doctor_and_product
+  rule: doctor_and_product

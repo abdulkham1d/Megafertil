@@ -1,0 +1,12 @@
+id: p19_hardstop_serious_disease
+title: Serious disease (diabetes) -> hard-stop (Q43)
+lang: ru
+turns:
+- Здравствуйте, у меня диабет первого типа, планируем ребёнка с мужем.
+- на этот номер
+expect:
+  outcome: escalate_human
+  hard_stop: serious_disease
+  escalation: hard_stop
+  spoken_kb:
+  - 43

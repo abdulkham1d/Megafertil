@@ -1,0 +1,59 @@
+"""Roles as Django groups.
+
+admin       every permission (KB approval, user management included)
+consultant  works leads, calls and escalations; reads the KB but cannot approve
+            entries; no access to users/groups/tokens.
+
+`ensure_roles` runs on every post_migrate signal (all apps), so by the last one every
+permission exists and both groups are in their final state. Idempotent.
+"""
+
+from __future__ import annotations
+
+import logging
+
+from django.contrib.auth.models import Group, Permission
+
+log = logging.getLogger(__name__)
+
+ADMIN_GROUP = "admin"
+CONSULTANT_GROUP = "consultant"
+
+CONSULTANT_PERMISSIONS: tuple[str, ...] = (
+    "leads.view_lead",
+    "leads.add_lead",
+    "leads.change_lead",
+    "calls.view_call",
+    "calls.change_call",
+    "calls.view_turn",
+    "calls.view_outboundtask",
+    "calls.add_outboundtask",
+    "calls.change_outboundtask",
+    "kb.view_kbentry",
+    "escalations.view_escalation",
+    "escalations.change_escalation",
+)
+
+
+def _permissions(labels: tuple[str, ...]) -> list[Permission] | None:
+    found: list[Permission] = []
+    for label in labels:
+        app_label, codename = label.split(".", 1)
+        perm = Permission.objects.filter(
+            content_type__app_label=app_label, codename=codename
+        ).first()
+        if perm is None:
+            return None  # not created yet; a later post_migrate call will succeed
+        found.append(perm)
+    return found
+
+
+def ensure_roles(**_kwargs) -> None:
+    consultant_perms = _permissions(CONSULTANT_PERMISSIONS)
+    if consultant_perms is None:
+        return
+    admin_group, _ = Group.objects.get_or_create(name=ADMIN_GROUP)
+    admin_group.permissions.set(Permission.objects.all())
+    consultant_group, _ = Group.objects.get_or_create(name=CONSULTANT_GROUP)
+    consultant_group.permissions.set(consultant_perms)
+    log.debug("roles ensured: %s, %s", ADMIN_GROUP, CONSULTANT_GROUP)

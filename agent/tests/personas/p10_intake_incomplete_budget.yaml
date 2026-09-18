@@ -1,0 +1,21 @@
+id: p10_intake_incomplete_budget
+title: Caller never gives facts -> after the question budget ESCALATE_HUMAN (row 7)
+lang: ru
+turns:
+- Ну не знаю даже.
+- Сложно сказать.
+- Не помню.
+- Не знаю.
+- Хм.
+- Не уверена.
+- Не знаю.
+- Затрудняюсь.
+- Не помню.
+- Не знаю.
+- Не знаю.
+- Хорошо, на этот номер.
+expect:
+  outcome: escalate_human
+  rule: intake_incomplete
+  escalation: intake_incomplete
+  max_questions: 10

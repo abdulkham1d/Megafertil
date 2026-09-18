@@ -1,0 +1,414 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: megafertil-crm\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# ---- app names
+msgid "Leads"
+msgstr "Лиды"
+
+msgid "Calls"
+msgstr "Звонки"
+
+msgid "Knowledge base"
+msgstr "База знаний"
+
+msgid "Escalations"
+msgstr "Эскалации"
+
+# ---- shared choices
+msgid "Uzbek"
+msgstr "Узбекский"
+
+msgid "Russian"
+msgstr "Русский"
+
+msgid "Route to andrologist"
+msgstr "Направить к андрологу"
+
+msgid "Route to reproductologist"
+msgstr "Направить к репродуктологу"
+
+msgid "Recommend product"
+msgstr "Рекомендовать Мега Фертил"
+
+msgid "Doctor and product"
+msgstr "Врач + Мега Фертил"
+
+msgid "Escalate to human"
+msgstr "Передать консультанту"
+
+msgid "Escalate: unanswered question"
+msgstr "Передать: вопрос без ответа в базе"
+
+msgid "No answer"
+msgstr "Нет ответа"
+
+msgid "Voicemail"
+msgstr "Голосовая почта"
+
+msgid "Caller"
+msgstr "Абонент"
+
+msgid "Agent"
+msgstr "Агент"
+
+msgid "Enter a phone number as digits with an optional leading +, e.g. +998901234567."
+msgstr "Введите номер цифрами, можно с ведущим +, например +998901234567."
+
+# ---- core
+msgid "name"
+msgstr "название"
+
+msgid "active"
+msgstr "активен"
+
+msgid "created at"
+msgstr "создано"
+
+msgid "last used at"
+msgstr "последнее использование"
+
+msgid "service token"
+msgstr "сервисный токен"
+
+msgid "service tokens"
+msgstr "сервисные токены"
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "No"
+msgstr "Нет"
+
+msgid "All"
+msgstr "Все"
+
+# ---- leads
+msgid "Landing page"
+msgstr "Сайт (лендинг)"
+
+msgid "Inbound call"
+msgstr "Входящий звонок"
+
+msgid "Outbound list"
+msgstr "Список для обзвона"
+
+msgid "New"
+msgstr "Новый"
+
+msgid "In progress"
+msgstr "В работе"
+
+msgid "Callback scheduled"
+msgstr "Назначен перезвон"
+
+msgid "Ordered"
+msgstr "Заказ оформлен"
+
+msgid "Closed"
+msgstr "Закрыт"
+
+msgid "phone"
+msgstr "телефон"
+
+msgid "source"
+msgstr "источник"
+
+msgid "language"
+msgstr "язык"
+
+msgid "status"
+msgstr "статус"
+
+msgid "assigned to"
+msgstr "ответственный"
+
+msgid "lead"
+msgstr "лид"
+
+msgid "leads"
+msgstr "лиды"
+
+msgid "Assign selected leads to me"
+msgstr "Назначить выбранные лиды мне"
+
+msgid "%(count)d lead(s) assigned to you."
+msgstr "Назначено вам лидов: %(count)d."
+
+# ---- kb
+msgid "1 — factual"
+msgstr "1 — фактический"
+
+msgid "2 — situational / emotional"
+msgstr "2 — ситуативный / эмоциональный"
+
+msgid "3 — clinical claim"
+msgstr "3 — клиническое утверждение"
+
+msgid "number"
+msgstr "номер"
+
+msgid "section"
+msgstr "раздел"
+
+msgid "question (ru)"
+msgstr "вопрос (рус)"
+
+msgid "answer (ru)"
+msgstr "ответ (рус)"
+
+msgid "question (uz)"
+msgstr "вопрос (узб)"
+
+msgid "answer (uz)"
+msgstr "ответ (узб)"
+
+msgid "risk tier"
+msgstr "уровень риска"
+
+msgid "needs review"
+msgstr "требует проверки"
+
+msgid "approved by"
+msgstr "утвердил"
+
+msgid "approved at"
+msgstr "утверждено"
+
+msgid "KB entry"
+msgstr "запись базы знаний"
+
+msgid "KB entries"
+msgstr "записи базы знаний"
+
+msgid "Awaiting review"
+msgstr "Ожидают проверки"
+
+msgid "Reviewed"
+msgstr "Проверены"
+
+msgid "question"
+msgstr "вопрос"
+
+msgid "Review"
+msgstr "Проверка"
+
+msgid "Approve selected entries (client sign-off)"
+msgstr "Утвердить выбранные записи (согласовано с клиентом)"
+
+msgid "%(count)d entry(ies) approved."
+msgstr "Утверждено записей: %(count)d."
+
+# ---- calls
+msgid "Inbound"
+msgstr "Входящий"
+
+msgid "Outbound"
+msgstr "Исходящий"
+
+msgid "call"
+msgstr "звонок"
+
+msgid "calls"
+msgstr "звонки"
+
+msgid "direction"
+msgstr "направление"
+
+msgid "from number"
+msgstr "номер звонящего"
+
+msgid "to number"
+msgstr "номер назначения"
+
+msgid "started at"
+msgstr "начало"
+
+msgid "ended at"
+msgstr "окончание"
+
+msgid "duration (s)"
+msgstr "длительность (с)"
+
+msgid "recording"
+msgstr "запись"
+
+msgid "language detected"
+msgstr "определённый язык"
+
+msgid "final state"
+msgstr "конечное состояние"
+
+msgid "outcome"
+msgstr "результат"
+
+msgid "intake"
+msgstr "анкета"
+
+msgid "turn"
+msgstr "реплика"
+
+msgid "turns"
+msgstr "реплики"
+
+msgid "index"
+msgstr "№"
+
+msgid "speaker"
+msgstr "говорящий"
+
+msgid "text"
+msgstr "текст"
+
+msgid "intent"
+msgstr "намерение"
+
+msgid "state"
+msgstr "состояние"
+
+msgid "retrieval score"
+msgstr "уверенность поиска"
+
+msgid "latency (ms)"
+msgstr "задержка (мс)"
+
+msgid "timestamp"
+msgstr "время"
+
+msgid "Answered"
+msgstr "Ответил"
+
+msgid "Busy"
+msgstr "Занято"
+
+msgid "Failed"
+msgstr "Ошибка"
+
+msgid "outbound task"
+msgstr "задача обзвона"
+
+msgid "outbound tasks"
+msgstr "задачи обзвона"
+
+msgid "scheduled at"
+msgstr "запланировано на"
+
+msgid "attempts"
+msgstr "попытки"
+
+msgid "result"
+msgstr "результат"
+
+msgid "Timing"
+msgstr "Время"
+
+msgid "Result"
+msgstr "Результат"
+
+msgid "Storage"
+msgstr "Хранилище"
+
+msgid "Recording"
+msgstr "Запись разговора"
+
+msgid "Transcript"
+msgstr "Транскрипт"
+
+msgid "No recording for this call."
+msgstr "Для этого звонка нет записи."
+
+msgid "No turns recorded."
+msgstr "Реплики не записаны."
+
+msgid "Time"
+msgstr "Время"
+
+msgid "Speaker"
+msgstr "Кто"
+
+msgid "Lang"
+msgstr "Язык"
+
+msgid "Text"
+msgstr "Текст"
+
+msgid "Intent"
+msgstr "Намерение"
+
+msgid "State"
+msgstr "Состояние"
+
+msgid "KB"
+msgstr "База знаний"
+
+msgid "Score"
+msgstr "Уверенность"
+
+msgid "Latency"
+msgstr "Задержка"
+
+msgid "ms"
+msgstr "мс"
+
+# ---- escalations
+msgid "Hard-stop condition"
+msgstr "Стоп-условие"
+
+msgid "Caller asked for a person"
+msgstr "Абонент попросил человека"
+
+msgid "Question not covered by the KB"
+msgstr "Вопрос не покрыт базой знаний"
+
+msgid "Three off-topic turns"
+msgstr "Три реплики не по теме"
+
+msgid "Intake incomplete after ten questions"
+msgstr "Анкета не заполнена за десять вопросов"
+
+msgid "Other"
+msgstr "Другое"
+
+msgid "reason"
+msgstr "причина"
+
+msgid "callback phone"
+msgstr "телефон для перезвона"
+
+msgid "resolved"
+msgstr "решено"
+
+msgid "notes"
+msgstr "заметки"
+
+msgid "resolved at"
+msgstr "решено в"
+
+msgid "escalation"
+msgstr "эскалация"
+
+msgid "escalations"
+msgstr "эскалации"
+
+msgid "Resolved"
+msgstr "Решённые"
+
+msgid "Open"
+msgstr "Открытые"
+
+msgid "Assign selected escalations to me"
+msgstr "Назначить выбранные эскалации мне"
+
+msgid "%(count)d escalation(s) assigned to you."
+msgstr "Назначено вам эскалаций: %(count)d."
+
+msgid "Mark selected escalations resolved"
+msgstr "Отметить выбранные эскалации решёнными"
+
+msgid "%(count)d escalation(s) resolved."
+msgstr "Решено эскалаций: %(count)d."

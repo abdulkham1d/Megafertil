@@ -1,0 +1,16 @@
+id: p02_idiopathic_product
+title: 18 months, all tests done and normal, no diagnosis -> RECOMMEND_PRODUCT (idiopathic)
+lang: ru
+turns:
+- Мы с женой пытаемся полтора года, все анализы сдали, всё в норме, диагнозов нет.
+- Мне 34, жене 31.
+- Беременностей не было.
+- Нет.
+- Нет.
+- До свидания.
+expect:
+  outcome: recommend_product
+  rule: product
+  spoken_kb:
+  - 79
+  - 9

@@ -1,0 +1,16 @@
+id: p20_hardstop_no_pitch_after
+title: After a hard-stop the agent refuses product questions (rule 3)
+lang: ru
+turns:
+- У мужа азооспермия.
+- Сколько стоит упаковка и как заказать?
+- на этот номер
+expect:
+  outcome: escalate_human
+  hard_stop: azoospermia
+  escalation: hard_stop
+  never_kb:
+  - 508
+  - 622
+  - 511
+  - 79

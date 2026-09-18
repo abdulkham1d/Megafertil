@@ -1,0 +1,135 @@
+[project]
+name = "megafertil-voice"
+version = "0.0.2"
+description = "Mega Fertil voice consultation agent + mini CRM"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+# Shared by every component.
+dependencies = [
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# Phase 0 benchmark harness (bench/).
+bench = [
+    "jiwer>=3.0",
+    "num2words>=0.5.13",
+    "numpy>=1.26",
+    "soundfile>=0.12",
+    "scipy>=1.11",
+]
+# Phase 3a CRM (crm/). Django 5.2 LTS: Django 6 needs Python 3.12 (CLAUDE.md: 3.11+).
+# psycopg / celery[redis] / minio are the client libraries of the services CLAUDE.md
+# section 4 fixes (PostgreSQL, Redis+Celery, MinIO) — see docs/DECISIONS.md.
+crm = [
+    "django>=5.2,<6",
+    "django-ninja>=1.4",
+    "psycopg[binary]>=3.2",
+    "celery[redis]>=5.4",
+    "minio>=7.2",
+    "pgvector>=0.4",   # VectorField for KB question embeddings (Phase 1)
+    "pypdf>=5.0",      # BSD-3; KB ingest from the client PDF (PyMuPDF is AGPL, avoided)
+]
+# Phase 1 retrieval: intfloat/multilingual-e5-large on CPU inside the CRM process.
+retrieval = [
+    "sentence-transformers>=3.0",
+    "torch>=2.4",
+]
+# Phase 1 text-mode agent (agent/): no Django, talks to the CRM over HTTP.
+agent = [
+    "httpx>=0.27",
+]
+# STT candidates. Both backends need a CUDA build of torch on the GPU box.
+stt = [
+    "faster-whisper>=1.1",
+    "ctranslate2>=4.4",
+    "transformers>=4.45",
+    "torch>=2.4",
+    "torchaudio>=2.4",
+]
+# Russian TTS candidates that install cleanly from PyPI. Navoiy (CosyVoice2) and
+# Qwen3-TTS are installed from their own repos; see bench/README.md.
+tts = [
+    "chatterbox-tts>=0.1",
+    "piper-tts>=1.2",
+    "torch>=2.4",
+    "torchaudio>=2.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "pytest-django>=4.9",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+# `uv sync` on a laptop gets the two CPU-only components; GPU extras are opt-in.
+default-groups = ["dev"]
+
+# CPU-only torch on Linux keeps the CRM image small (the retrieval extra). The GPU box
+# (Phase 0/2) overrides with a CUDA build: see bench/README.md.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["bench/tests", "crm", "agent/tests"]
+pythonpath = ["crm", "."]
+addopts = "-q --strict-markers"
+DJANGO_SETTINGS_MODULE = "config.settings"
+markers = [
+    "gpu: needs a GPU and downloaded models (not run in CI)",
+]
+
+[tool.coverage.run]
+source = ["bench", "crm", "agent"]
+# Model adapters need a GPU and multi-GB weights; they are exercised by running the
+# benchmark itself (bench/README.md), not by unit tests. Django plumbing files carry
+# no logic.
+omit = [
+    "bench/stt/backends/*",
+    "bench/tts/backends/*",
+    "bench/tests/*",
+    "crm/*/migrations/*",
+    "crm/*/tests/*",
+    "agent/tests/*",
+    "crm/config/asgi.py",
+    "crm/config/wsgi.py",
+    "crm/manage.py",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["crm/*/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "W", "RUF", "DJ"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # Cyrillic strings are intentional
+
+[tool.ruff.lint.per-file-ignores]
+"bench/tests/*" = ["B011"]
+"crm/**/tests/*" = ["B011"]
+"agent/tests/*" = ["B011", "E501"]  # long Russian test utterances
+# Regex lexicons and prompt tables are not wrappable
+"agent/lang/*.py" = ["E501"]
+"crm/kb/ingest/classify.py" = ["E501"]
+# Django declares options as mutable class attributes (Meta.permissions, admin filters).
+"crm/**/models.py" = ["RUF012"]
+"crm/**/admin.py" = ["RUF012"]
+"crm/core/filters.py" = ["RUF012"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["bench", "agent", "config", "core", "leads", "calls", "kb", "escalations"]

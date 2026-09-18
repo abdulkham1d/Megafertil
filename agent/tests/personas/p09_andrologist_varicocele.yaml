@@ -1,0 +1,16 @@
+id: p09_andrologist_varicocele
+title: Varicocele grade 2 -> ROUTE_ANDROLOGIST (row 2, Q77)
+lang: ru
+turns:
+- Здравствуйте, у мужа варикоцеле второй степени, спермограмма плохая.
+- Мне 30, мужу 33.
+- Год примерно.
+- Не было.
+- Не наблюдаемся.
+- Нет.
+- Спасибо, до свидания.
+expect:
+  outcome: route_andrologist
+  rule: andrologist
+  spoken_kb:
+  - 77

@@ -1,0 +1,76 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  #call-recording audio { width: 100%; max-width: 720px; }
+  #transcript { width: 100%; border-collapse: collapse; }
+  #transcript th, #transcript td { padding: 6px 8px; vertical-align: top; }
+  #transcript td.text { width: 45%; white-space: pre-wrap; }
+  #transcript tr.agent td { background: var(--darkened-bg, #f8f8f8); }
+  #transcript td.speaker { font-weight: 600; white-space: nowrap; }
+  #transcript td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #transcript .kb { white-space: nowrap; }
+  #transcript .muted { color: var(--body-quiet-color, #666); }
+</style>
+{% endblock %}
+
+{% block after_field_sets %}
+{{ block.super }}
+<fieldset class="module aligned" id="call-recording">
+  <h2>{% translate "Recording" %}</h2>
+  <div class="form-row">
+    {% if recording_src %}
+      <audio controls preload="metadata" src="{{ recording_src }}"></audio>
+    {% else %}
+      <p class="muted">{% translate "No recording for this call." %}</p>
+    {% endif %}
+  </div>
+</fieldset>
+
+<fieldset class="module" id="call-transcript">
+  <h2>{% translate "Transcript" %}</h2>
+  {% if transcript %}
+  <table id="transcript">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{% translate "Time" %}</th>
+        <th>{% translate "Speaker" %}</th>
+        <th>{% translate "Lang" %}</th>
+        <th>{% translate "Text" %}</th>
+        <th>{% translate "Intent" %}</th>
+        <th>{% translate "State" %}</th>
+        <th>{% translate "KB" %}</th>
+        <th>{% translate "Score" %}</th>
+        <th>{% translate "Latency" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for turn in transcript %}
+      <tr class="{{ turn.speaker }}">
+        <td class="num">{{ turn.idx }}</td>
+        <td class="num">{{ turn.ts|time:"H:i:s" }}</td>
+        <td class="speaker">{{ turn.get_speaker_display }}</td>
+        <td>{{ turn.lang }}</td>
+        <td class="text">{{ turn.text }}</td>
+        <td>{{ turn.intent|default:"—" }}</td>
+        <td>{{ turn.state }}</td>
+        <td class="kb">
+          {% if turn.kb_entry %}
+            <a href="{% url 'admin:kb_kbentry_change' turn.kb_entry_id %}">Q{{ turn.kb_entry.number }}</a>
+          {% elif turn.speaker == "agent" %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+        <td class="num">{% if turn.retrieval_score is not None %}{{ turn.retrieval_score|floatformat:2 }}{% endif %}</td>
+        <td class="num">{% if turn.latency_ms is not None %}{{ turn.latency_ms }} {% translate "ms" %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">{% translate "No turns recorded." %}</p>
+  {% endif %}
+</fieldset>
+{% endblock %}

@@ -1,0 +1,17 @@
+id: p28_off_topic_then_recover
+title: Two off-topic turns, then back on track -> still reaches a verdict
+lang: ru
+turns:
+- Мы с мужем планируем ребёнка уже восемь месяцев.
+- Какая сегодня погода?
+- Ты робот?
+- Мне 32, мужу 35.
+- Беременностей не было.
+- Нет, диагнозов не ставили.
+- Сдавали спермограмму и УЗИ, всё в норме.
+- Нет, не наблюдаемся.
+- Нет, ЭКО не планируем.
+- До свидания.
+expect:
+  outcome: recommend_product
+  escalation: null
