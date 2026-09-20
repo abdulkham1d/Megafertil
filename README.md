@@ -87,6 +87,10 @@ docker compose -f infra/docker-compose.yml exec crm python manage.py create_serv
 
 The API contract is in [docs/API.md](docs/API.md).
 
+The admin wears the django-jazzmin skin (`crm/config/jazzmin.py`: branding, menu order,
+icons — no behaviour). The laptop's Wi-Fi address must be in `DJANGO_ALLOWED_HOSTS` /
+`DJANGO_CSRF_TRUSTED_ORIGINS` to open the admin from a phone.
+
 ### What to check in admin
 
 - **Звонки** → a call → audio player + transcript table (speaker, language, intent,

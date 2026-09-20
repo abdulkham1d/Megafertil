@@ -34,6 +34,7 @@ Added
   agent), orders, events, callbacks; MinIO bucket `site-media` for uploads.
 - `manage.py seed_website_demo [--approve]`: demo content from verbatim KB answers.
 - Read-only `GET /api/ui/leads` and `/api/ui/leads/{id}` (submissions, orders).
+- Django admin skinned with django-jazzmin (`crm/config/jazzmin.py`), owner request.
 - Tests: CRM 179 (models/services, admin/media, public API, seed, leads UI API);
   web 38 unit + 9 Playwright on the compose stack incl. the acceptance smoke.
   Lighthouse mobile 92 / 94 performance, 100 / 100 / 100 elsewhere.

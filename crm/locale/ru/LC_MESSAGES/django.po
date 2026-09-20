@@ -979,3 +979,9 @@ msgstr "визиты"
 
 msgid "wants contact"
 msgstr "хочет связи со специалистом"
+
+msgid "Home"
+msgstr "Главная"
+
+msgid "Mega Fertil CRM — leads, calls, knowledge base, website"
+msgstr "Mega Fertil CRM — лиды, звонки, база знаний, сайт"

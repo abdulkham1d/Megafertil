@@ -33,6 +33,7 @@ crm = [
     "pypdf>=5.0",      # BSD-3; KB ingest from the client PDF (PyMuPDF is AGPL, avoided)
     "pillow>=10.0",    # HPND; ImageField for website uploads (Phase 3b-2a)
     "nh3>=0.2",        # MIT; allow-list HTML sanitiser for article bodies (Phase 3b-2a)
+    "django-jazzmin>=3.0,<4",  # MIT; AdminLTE skin for the Django admin (owner request 2026-09-20)
 ]
 # Phase 1 retrieval: intfloat/multilingual-e5-large on CPU inside the CRM process.
 retrieval = [
