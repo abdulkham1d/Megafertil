@@ -302,7 +302,17 @@ question). Answers are what gets spoken.
 
 ## 10. CRM data model (Django)
 
-- `Lead` — name, phone, source (`landing|inbound|outbound_list`), language, status, assigned_to, created_at
+- `Lead` — name, phone, source (`landing|inbound|outbound_list`), language, status, assigned_to, created_at.
+  Phase 3b-2a (TZ §10): region, district, sex, age, interest, session_id, utm_source/medium/campaign/content/term,
+  referrer, landing_path, updated_at; status pipeline `new → test_done → qualified → manager_contacted →
+  order_placed → paid → delivered → repeat` (forward only; `closed` is a terminal extra). **One lead per
+  person**: the website resolves by test session, then by phone, then creates.
+- Website (Phase 3b-2a, app `crm/website/`): `Visit` (session first-touch attribution), `FunnelEvent`,
+  `TestDefinition` (YAML, client-approved), `TestSubmission` (UUID, answers, intake facts, verdict from
+  `agent/rules`), `Order` (variant, quantity, price snapshot, delivery, manual status), content:
+  `SiteSettings`, `Product`/`ProductSection` (per-section approval)/`ProductVariant`/`ProductMedia`,
+  `FAQ`, `Article`, `Review` (`verified` gate). Uploads: MinIO bucket `site-media` via
+  `core.storage.MinioMediaStorage`, served at `/media/<key>`.
 - `Call` — lead (nullable FK), direction, from_number, to_number, started_at, ended_at, duration_s, recording_url, language_detected, final_state, outcome (`route_andrologist|route_reproductologist|recommend_product|route_doctor_and_product|escalate_human|escalate_qa|no_answer|voicemail`), intake_json, needs_review
 - `Turn` — call FK, idx, speaker (`caller|agent`), text, lang, intent, state, kb_entry_id (nullable), retrieval_score, latency_ms, ts
 - `KBEntry` — section 9

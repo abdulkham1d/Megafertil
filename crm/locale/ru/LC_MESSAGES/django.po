@@ -471,3 +471,511 @@ msgstr "русский текст утверждён"
 
 msgid "Review flag cleared"
 msgstr "снят флаг проверки"
+
+# ---- Phase 3b-2a: website (content, test, orders, funnel)
+msgid "%(count)d order(s) updated."
+msgstr "Обновлено заказов: %(count)d."
+
+msgid "%(count)d review(s) verified."
+msgstr "Подтверждено отзывов: %(count)d."
+
+msgid "%(count)d section(s) approved."
+msgstr "Утверждено разделов: %(count)d."
+
+msgid "Answers to common questions"
+msgstr "Ответы на распространённые вопросы"
+
+msgid "Approve selected product sections"
+msgstr "Утвердить выбранные разделы о продукте"
+
+msgid "Approve the free test (client sign-off)"
+msgstr "Утвердить бесплатный тест (подтверждение клиента)"
+
+msgid "Awaiting verification"
+msgstr "Ожидают подтверждения"
+
+msgid "Callback requested"
+msgstr "Запрошен обратный звонок"
+
+msgid "Callback requests"
+msgstr "Запросы обратного звонка"
+
+msgid "Cancelled"
+msgstr "Отменён"
+
+msgid "Certificate / document"
+msgstr "Сертификат / документ"
+
+msgid "Checkout abandoned"
+msgstr "Оформление брошено"
+
+msgid "Checkout started"
+msgstr "Оформление начато"
+
+msgid "Component properties"
+msgstr "Свойства компонентов"
+
+msgid "Composition"
+msgstr "Состав"
+
+msgid "Confirmed"
+msgstr "Подтверждён"
+
+msgid "Courier"
+msgstr "Курьер"
+
+msgid "Delivered"
+msgstr "Доставлен"
+
+msgid "Delivery"
+msgstr "Доставка"
+
+msgid "Expert articles"
+msgstr "Экспертные статьи"
+
+msgid "FAQ entries"
+msgstr "Вопросы и ответы"
+
+msgid "FAQ entry"
+msgstr "Вопрос и ответ"
+
+msgid "Female"
+msgstr "Женщина"
+
+msgid "Female fertility"
+msgstr "Женская фертильность"
+
+msgid "Finished, contact left"
+msgstr "Завершили, оставили контакт"
+
+msgid "Finished, no phone"
+msgstr "Завершили без телефона"
+
+msgid "For whom"
+msgstr "Для кого"
+
+msgid "Funnel"
+msgstr "Воронка"
+
+msgid "How to take"
+msgstr "Рекомендации по применению"
+
+msgid "Leads by status"
+msgstr "Лиды по статусам"
+
+msgid "Lifestyle"
+msgstr "Образ жизни"
+
+msgid "Male"
+msgstr "Мужчина"
+
+msgid "Male fertility"
+msgstr "Мужская фертильность"
+
+msgid "Manager contacted"
+msgstr "Связался менеджер"
+
+msgid "Mark as confirmed"
+msgstr "Отметить подтверждённым"
+
+msgid "Mark as delivered"
+msgstr "Отметить доставленным"
+
+msgid "Mark as paid"
+msgstr "Отметить оплаченным"
+
+msgid "Mark selected reviews as verified"
+msgstr "Подтвердить выбранные отзывы"
+
+msgid "No tagged traffic yet."
+msgstr "Размеченного трафика пока нет."
+
+msgid "Nutrition"
+msgstr "Питание"
+
+msgid "Order note"
+msgstr "Примечание к заказу"
+
+msgid "Order placed"
+msgstr "Заказ оформлен"
+
+msgid "Orders"
+msgstr "Заказы"
+
+msgid "Page view"
+msgstr "Просмотр страницы"
+
+msgid "Page views"
+msgstr "Просмотры страниц"
+
+msgid "Paid"
+msgstr "Оплачен"
+
+msgid "Paid or delivered"
+msgstr "Оплачены или доставлены"
+
+msgid "Photo"
+msgstr "Фото"
+
+msgid "Physical activity"
+msgstr "Физическая активность"
+
+msgid "Pickup"
+msgstr "Самовывоз"
+
+msgid "Post"
+msgstr "Почта"
+
+msgid "Preparing for conception"
+msgstr "Подготовка к зачатию"
+
+msgid "Purpose"
+msgstr "Задача продукта"
+
+msgid "Qualified"
+msgstr "Квалифицирован"
+
+msgid "Repeat purchase"
+msgstr "Повторная покупка"
+
+msgid "SKU"
+msgstr "Артикул"
+
+msgid "Sleep"
+msgstr "Сон"
+
+msgid "Stress"
+msgstr "Стресс"
+
+msgid "Telegram link"
+msgstr "Ссылка на Telegram"
+
+msgid "Test abandoned"
+msgstr "Тест брошен"
+
+msgid "Test definition approved."
+msgstr "Определение теста утверждено."
+
+msgid "Test done"
+msgstr "Тест пройден"
+
+msgid "Test finished"
+msgstr "Тест завершён"
+
+msgid "Test started"
+msgstr "Тест начат"
+
+msgid "Tests finished"
+msgstr "Тестов завершено"
+
+msgid "Tests started"
+msgstr "Тестов начато"
+
+msgid "Verified"
+msgstr "Подтверждён"
+
+msgid "Video"
+msgstr "Видео"
+
+msgid "Viewed product"
+msgstr "Просмотр продукта"
+
+msgid "Visits"
+msgstr "Визиты"
+
+msgid "Visits by source"
+msgstr "Визиты по источникам"
+
+msgid "Website"
+msgstr "Сайт"
+
+msgid "What is it"
+msgstr "Что это"
+
+msgid "address"
+msgstr "адрес"
+
+msgid "age"
+msgstr "возраст"
+
+msgid "amount"
+msgstr "сумма"
+
+msgid "answers"
+msgstr "ответы"
+
+msgid "article"
+msgstr "статья"
+
+msgid "articles"
+msgstr "статьи"
+
+msgid "author"
+msgstr "автор"
+
+msgid "body (ru, HTML)"
+msgstr "текст (ru, HTML)"
+
+msgid "body (uz, HTML)"
+msgstr "текст (uz, HTML)"
+
+msgid "brand name (ru)"
+msgstr "название бренда (ru)"
+
+msgid "brand name (uz)"
+msgstr "название бренда (uz)"
+
+msgid "capsules"
+msgstr "капсул"
+
+msgid "category"
+msgstr "категория"
+
+msgid "checksum"
+msgstr "контрольная сумма"
+
+msgid "city"
+msgstr "город"
+
+msgid "comment"
+msgstr "комментарий"
+
+msgid "confirmed at"
+msgstr "подтверждён"
+
+msgid "contact left at"
+msgstr "контакт оставлен"
+
+msgid "contact phone"
+msgstr "контактный телефон"
+
+msgid "cover"
+msgstr "обложка"
+
+msgid "currency"
+msgstr "валюта"
+
+msgid "definition (YAML)"
+msgstr "определение (YAML)"
+
+msgid "definition checksum"
+msgstr "контрольная сумма определения"
+
+msgid "delivered at"
+msgstr "доставлен"
+
+msgid "delivery method"
+msgstr "способ получения"
+
+msgid "delivery terms (ru)"
+msgstr "условия доставки (ru)"
+
+msgid "delivery terms (uz)"
+msgstr "условия доставки (uz)"
+
+msgid "district"
+msgstr "район"
+
+msgid "event"
+msgstr "событие"
+
+msgid "events"
+msgstr "событий"
+
+msgid "file"
+msgstr "файл"
+
+msgid "finished at"
+msgstr "завершён"
+
+msgid "first seen"
+msgstr "первый визит"
+
+msgid "funnel event"
+msgstr "событие воронки"
+
+msgid "funnel events"
+msgstr "события воронки"
+
+msgid "intake facts"
+msgstr "факты анкеты"
+
+msgid "interest"
+msgstr "интерес"
+
+msgid "kind"
+msgstr "тип"
+
+msgid "landing path"
+msgstr "страница входа"
+
+msgid "last seen"
+msgstr "последний визит"
+
+msgid "lead (ru)"
+msgstr "лид-абзац (ru)"
+
+msgid "lead (uz)"
+msgstr "лид-абзац (uz)"
+
+msgid "lifestyle answers"
+msgstr "ответы об образе жизни"
+
+msgid "meta description (ru)"
+msgstr "meta description (ru)"
+
+msgid "meta description (uz)"
+msgstr "meta description (uz)"
+
+msgid "old price"
+msgstr "старая цена"
+
+msgid "order"
+msgstr "порядок"
+
+msgid "order note (ru)"
+msgstr "примечание к заказу (ru)"
+
+msgid "order note (uz)"
+msgstr "примечание к заказу (uz)"
+
+msgid "orders"
+msgstr "заказы"
+
+msgid "paid at"
+msgstr "оплачен"
+
+msgid "path"
+msgstr "путь"
+
+msgid "price"
+msgstr "цена"
+
+msgid "product"
+msgstr "продукт"
+
+msgid "product media"
+msgstr "медиа продукта"
+
+msgid "product section"
+msgstr "раздел о продукте"
+
+msgid "product sections"
+msgstr "разделы о продукте"
+
+msgid "product variant"
+msgstr "вариант продукта"
+
+msgid "product variants"
+msgstr "варианты продукта"
+
+msgid "products"
+msgstr "продукты"
+
+msgid "public id"
+msgstr "публичный id"
+
+msgid "published"
+msgstr "опубликовано"
+
+msgid "published (ru)"
+msgstr "опубликовано (ru)"
+
+msgid "published (uz)"
+msgstr "опубликовано (uz)"
+
+msgid "published at"
+msgstr "дата публикации"
+
+msgid "quantity"
+msgstr "количество"
+
+msgid "rating"
+msgstr "оценка"
+
+msgid "received at"
+msgstr "получено"
+
+msgid "referrer"
+msgstr "источник перехода"
+
+msgid "region"
+msgstr "регион"
+
+msgid "review"
+msgstr "отзыв"
+
+msgid "reviews"
+msgstr "отзывы"
+
+msgid "session"
+msgstr "сессия"
+
+msgid "sex"
+msgstr "пол"
+
+msgid "site settings"
+msgstr "настройки сайта"
+
+msgid "slug"
+msgstr "адрес (slug)"
+
+msgid "source / proof"
+msgstr "источник / подтверждение"
+
+msgid "source KB entry"
+msgstr "запись базы знаний"
+
+msgid "test definition"
+msgstr "определение теста"
+
+msgid "test definitions"
+msgstr "определения теста"
+
+msgid "test submission"
+msgstr "прохождение теста"
+
+msgid "test submissions"
+msgstr "прохождения теста"
+
+msgid "text (ru)"
+msgstr "текст (ru)"
+
+msgid "text (uz)"
+msgstr "текст (uz)"
+
+msgid "title (ru)"
+msgstr "заголовок (ru)"
+
+msgid "title (uz)"
+msgstr "заголовок (uz)"
+
+msgid "unit price"
+msgstr "цена за единицу"
+
+msgid "updated at"
+msgstr "обновлено"
+
+msgid "verdict"
+msgstr "вердикт"
+
+msgid "verified"
+msgstr "подтверждён"
+
+msgid "verified at"
+msgstr "подтверждён"
+
+msgid "verified by"
+msgstr "подтвердил"
+
+msgid "version"
+msgstr "версия"
+
+msgid "visit"
+msgstr "визит"
+
+msgid "visits"
+msgstr "визиты"
+
+msgid "wants contact"
+msgstr "хочет связи со специалистом"

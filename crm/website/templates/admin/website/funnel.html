@@ -1,0 +1,40 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block content_title %}<h1>{% translate "Funnel" %}</h1>{% endblock %}
+
+{% block object-tools %}
+<style>
+  .funnel { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 0 0 16px; }
+  .funnel div { background: var(--darkened-bg, #f8f8f8); border: 1px solid var(--border-color, #ddd); border-radius: 4px; padding: 8px 10px; }
+  .funnel b { display: block; font-size: 20px; }
+  .funnel-side { display: flex; gap: 32px; flex-wrap: wrap; margin-bottom: 16px; }
+  .funnel-side table { border-collapse: collapse; }
+  .funnel-side td { padding: 2px 10px 2px 0; }
+</style>
+<div class="funnel">
+  <div><b>{{ funnel.visits }}</b>{% translate "Visits" %}</div>
+  <div><b>{{ funnel.page_views }}</b>{% translate "Page views" %}</div>
+  <div><b>{{ funnel.viewed_product }}</b>{% translate "Viewed product" %}</div>
+  <div><b>{{ funnel.tests_started }}</b>{% translate "Tests started" %}</div>
+  <div><b>{{ funnel.tests_finished }}</b>{% translate "Tests finished" %}</div>
+  <div><b>{{ funnel.tests_finished_no_phone }}</b>{% translate "Finished, no phone" %}</div>
+  <div><b>{{ funnel.tests_with_contact }}</b>{% translate "Finished, contact left" %}</div>
+  <div><b>{{ funnel.checkout_started }}</b>{% translate "Checkout started" %}</div>
+  <div><b>{{ funnel.checkout_abandoned }}</b>{% translate "Checkout abandoned" %}</div>
+  <div><b>{{ funnel.orders }}</b>{% translate "Orders" %}</div>
+  <div><b>{{ funnel.orders_paid }}</b>{% translate "Paid or delivered" %}</div>
+  <div><b>{{ funnel.callbacks }}</b>{% translate "Callback requests" %}</div>
+</div>
+<div class="funnel-side">
+  <table>
+    <caption>{% translate "Leads by status" %}</caption>
+    {% for label, n in funnel.leads_by_status %}<tr><td>{{ label }}</td><td><b>{{ n }}</b></td></tr>{% endfor %}
+  </table>
+  <table>
+    <caption>{% translate "Visits by source" %}</caption>
+    {% for row in funnel.by_source %}<tr><td>{{ row.utm_source }}</td><td><b>{{ row.n }}</b></td></tr>{% empty %}<tr><td>{% translate "No tagged traffic yet." %}</td></tr>{% endfor %}
+  </table>
+</div>
+{{ block.super }}
+{% endblock %}

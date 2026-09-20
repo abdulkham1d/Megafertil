@@ -33,6 +33,22 @@ CONSULTANT_PERMISSIONS: tuple[str, ...] = (
     "kb.draft_uz_kbentry",  # Uzbek drafts in the CRM UI; approval stays with admin
     "escalations.view_escalation",
     "escalations.change_escalation",
+    # website (Phase 3b-2a): consultants work orders and see the funnel; content,
+    # prices, review verification and the test definition stay with admin
+    "website.view_order",
+    "website.change_order",
+    "website.view_testsubmission",
+    "website.view_visit",
+    "website.view_funnelevent",
+    "website.view_product",
+    "website.view_productsection",
+    "website.view_productvariant",
+    "website.view_productmedia",
+    "website.view_faq",
+    "website.view_article",
+    "website.view_review",
+    "website.view_sitesettings",
+    "website.view_testdefinition",
 )
 
 

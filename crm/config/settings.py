@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "calls.apps.CallsConfig",
     "kb.apps.KbConfig",
     "escalations.apps.EscalationsConfig",
+    "website.apps.WebsiteConfig",
 ]
 
 MIDDLEWARE = [
@@ -128,6 +129,46 @@ MINIO_SECURE = env_bool("MINIO_SECURE", False)
 RECORDINGS_BUCKET = env("RECORDINGS_BUCKET", "recordings")
 # Used only when MINIO_ENDPOINT is empty (laptop, tests): recordings go to this folder.
 RECORDINGS_LOCAL_DIR = Path(env("RECORDINGS_LOCAL_DIR", str(BASE_DIR / "recordings_local")))
+
+# ---- Website uploads (Phase 3b-2a): product photos, certificates, article covers ---
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media_local")))
+MEDIA_BUCKET = env("MEDIA_BUCKET", "site-media")
+STORAGES = {
+    "default": (
+        {"BACKEND": "core.storage.MinioMediaStorage"}
+        if MINIO_ENDPOINT
+        else {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+    ),
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+# ---- Website public API (Phase 3b-2a) --------------------------------------------
+# Rate limiting and notification throttles live in the cache: Redis in compose,
+# in-memory on a laptop / in tests.
+CACHES = {
+    "default": (
+        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}
+        if REDIS_URL
+        else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+    )
+}
+# How many proxies sit in front of the CRM on the public path (website container = 1):
+# the client address is taken that many hops from the right of X-Forwarded-For.
+PUBLIC_TRUSTED_PROXIES = int(env("PUBLIC_TRUSTED_PROXIES", "1"))
+PUBLIC_RATE_LIMITS = {"write": (int(env("PUBLIC_RATE_WRITE", "20")), 600)}  # per IP / 10 min
+# Owner preview of an unapproved test definition on the dev stack.
+WEBSITE_TEST_PREVIEW = env_bool("WEBSITE_TEST_PREVIEW", False)
+# Where the admin lives, for links in manager notifications.
+PUBLIC_CRM_URL = env("PUBLIC_CRM_URL", "http://localhost:8010")
+# Manager notifications: email only when both are set (else a log line).
+MANAGER_EMAIL = env("MANAGER_EMAIL", "")
+EMAIL_HOST = env("EMAIL_HOST", "")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "crm@megafertil.local")
 
 # ---- KB retrieval (Phase 1) ------------------------------------------------------
 KB_EMBEDDING_MODEL = env("KB_EMBEDDING_MODEL", "intfloat/multilingual-e5-large")

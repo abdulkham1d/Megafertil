@@ -31,6 +31,7 @@ crm = [
     "minio>=7.2",
     "pgvector>=0.4",   # VectorField for KB question embeddings (Phase 1)
     "pypdf>=5.0",      # BSD-3; KB ingest from the client PDF (PyMuPDF is AGPL, avoided)
+    "pillow>=10.0",    # HPND; ImageField for website uploads (Phase 3b-2a)
 ]
 # Phase 1 retrieval: intfloat/multilingual-e5-large on CPU inside the CRM process.
 retrieval = [
@@ -145,4 +146,4 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # Cyrillic strings are intentional
 "crm/core/filters.py" = ["RUF012"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["bench", "agent", "config", "core", "leads", "calls", "kb", "escalations"]
+known-first-party = ["bench", "agent", "config", "core", "leads", "calls", "kb", "escalations", "website"]
