@@ -410,3 +410,18 @@ Medium / low (adopted)
 - Acceptance is LAN/dev-stack only: HTTPS, backups and a production app server are
   Phase 5 (TZ §21 remaining items).
 - `TestSubmission` rows without a lead: retention is open decision 5; noted, not solved.
+
+## Execution log (2026-09-20)
+
+| Step | Commit | Notes |
+|---|---|---|
+| 1 | `6bfabbd` | Vike scaffold, design system, compose `web` |
+| 2 | `1d54683` | CRM app `website` (renamed from `site`, review C1) |
+| 3 | `e486bcc` | `/api/public`, test on `agent/rules`, rate limiting |
+| 4 | `19ab09d` | test wizard + consultation; code-review fixes (radiogroup, idempotent next, focus, aria) |
+| 5 | `fdb3582` | home, product, FAQ, order; `seed_website_demo`; Reveal without Motion |
+| 6 | `e4b415b` | content centre, JSON-LD, og image, responsive photos, nh3; Lighthouse 92 / 94 |
+| 7 | — | leads UI API, acceptance smoke 4/4, README / CHANGELOG / DECISIONS / API docs |
+
+Owner acceptance on a phone is still to be run (CLAUDE.md §11). Open items are listed in
+`README.md` "Phase 3b-2a" and CLAUDE.md §13.7.

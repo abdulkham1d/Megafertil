@@ -3,6 +3,45 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Phase 3b-2a — MegaFertil website (2026-09-20)
+
+Plan
+- Owner decision 2026-09-20: Phase 3b-2 starts on the client TZ (`TZ/TZ.txt`), split into
+  3b-2a (website + CRM extensions, this milestone) and 3b-2b (site AI chat, Telegram sync,
+  messaging, payments, ad analytics — later); the 2a / 3b-1 acceptance gate waived
+  knowingly. Blueprint `plans/megafertil-website-3b-2a.md`, seven steps, one commit each.
+
+Added
+- `web/`: Vike (React 19 + TypeScript + Vite 7) site with a Hono server — SSR pages, uz
+  default / `/ru` prefix, Tailwind v4 design system (packaging indigo, Manrope), Phosphor
+  icons, i18next per locale. Pages: home, `/megafertil` (TZ §7 items 1–15, sections
+  8–12 only when the material exists), `/test` (15-question wizard, autosave and resume,
+  Ha/Yo'q, contact), `/consultation`, `/order` (packs, quantity, delivery, region,
+  address, honeypot, live total or "price on request"), `/faq`, `/articles` and
+  `/articles/<slug>`; sticky phone CTA bar; funnel events with utm attribution on every
+  submission; `sitemap.xml`, `robots.txt`, canonical + hreflang, JSON-LD (Organization,
+  Product, FAQPage, Article, BreadcrumbList), Open Graph image; CSP and security headers;
+  only `/api/public/*` and `/media/*` proxied to the CRM.
+- `crm/website/`: `SiteSettings`, `Product` / `ProductSection` (per-section approval) /
+  `ProductVariant` / `ProductMedia`, `FAQ`, `Article` (bodies sanitised with `nh3`),
+  `Review` (verified gate), `Visit` + `FunnelEvent` (funnel report in admin),
+  `TestDefinition` (YAML, checksum, client approval) + `TestSubmission`, `Order`
+  (price snapshot, manual status, manager notification). `Lead` pipeline
+  `new → test_done → qualified → manager_contacted → order_placed → paid → delivered →
+  repeat` (forward only, data migration), one lead per person, attribution fields.
+- Public API `/api/public/` (no auth, per-address rate limits, honeypot): content,
+  test sessions (verdict from `agent/rules` — the same routing engine as the voice
+  agent), orders, events, callbacks; MinIO bucket `site-media` for uploads.
+- `manage.py seed_website_demo [--approve]`: demo content from verbatim KB answers.
+- Read-only `GET /api/ui/leads` and `/api/ui/leads/{id}` (submissions, orders).
+- Tests: CRM 179 (models/services, admin/media, public API, seed, leads UI API);
+  web 38 unit + 9 Playwright on the compose stack incl. the acceptance smoke.
+  Lighthouse mobile 92 / 94 performance, 100 / 100 / 100 elsewhere.
+
+Open for the client / owner: prices and delivery terms, brand spelling, payment provider,
+sign-off on the test definition and the product sections, the daily-dose regimen
+(Q515 / Q511 / Q582–584 disagree), Uzbek copy review.
+
 ## Phase 0 intake — first phone recordings (2026-09-19)
 
 Added

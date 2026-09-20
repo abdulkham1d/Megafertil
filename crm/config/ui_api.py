@@ -8,6 +8,7 @@ from calls.ui_api import router as calls_router
 from core.ui_api import router as auth_router
 from core.ui_auth import UiSessionAuth
 from kb.ui_api import router as kb_router
+from leads.ui_api import router as leads_router
 
 ui_api = NinjaAPI(
     title="Mega Fertil CRM — UI API",
@@ -20,3 +21,4 @@ ui_api = NinjaAPI(
 ui_api.add_router("/auth", auth_router)
 ui_api.add_router("/kb", kb_router)
 ui_api.add_router("/calls", calls_router)
+ui_api.add_router("/leads", leads_router)

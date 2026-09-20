@@ -112,7 +112,7 @@ and records the "before GPU" numbers per stage (`docs/DECISIONS.md`).
 | TTS (ru, candidates) | Qwen3-TTS base (check Russian support + license) · Chatterbox Multilingual (check Russian + license) · Piper ru voices (CC0 `denis` / `dmitri`; runtime piper-tts 1.x is GPL-3.0, server-side only — used by Phase 2a on CPU) | Phase 0 |
 | Backend | Django 5 + Django Ninja, PostgreSQL, Redis, Celery | fixed |
 | Storage | MinIO (S3-compatible, self-hosted) for recordings | fixed |
-| Frontend | React + TypeScript + Vite. Consultant CRM UI in `crm-ui/` (Phase 3b-1: react-router, TanStack Query, i18next; Vitest + Testing Library, Playwright smoke). Public website in `web/` (Phase 3b-2a: Vike SSG + SSR with a Hono server, Tailwind v4, Phosphor icons, Manrope; CSS reveals, no animation library; i18next uz/ru; Vitest + Playwright) | 3b-1 built, 3b-2a in progress |
+| Frontend | React + TypeScript + Vite. Consultant CRM UI in `crm-ui/` (Phase 3b-1: react-router, TanStack Query, i18next; Vitest + Testing Library, Playwright smoke). Public website in `web/` (Phase 3b-2a: Vike SSG + SSR with a Hono server, Tailwind v4, Phosphor icons, Manrope; CSS reveals, no animation library; i18next uz/ru; Vitest + Playwright) | 3b-1 built, 3b-2a built |
 | Infra | Docker Compose; single 24 GB GPU box to start | fixed |
 
 **License trap:** several popular TTS weights are non-commercial or restricted
@@ -340,7 +340,7 @@ the *sequence* is:
 ```
 3a CRM backend  →  1 KB + rules + text agent  →  2a Voice plumbing (CPU, ru)  →
 3b-1 Consultant CRM UI  →  0 Validation (in progress, audio)  →
-3b-2a Website per TZ (started 2026-09-20)  →  2b Voice performance (GPU)  →
+3b-2a Website per TZ (built 2026-09-20, owner to check)  →  2b Voice performance (GPU)  →
 3b-2b Site AI chat, bot sync, payments, messaging  →  4 Telephony  →  5 Hardening
 ```
 
@@ -453,7 +453,8 @@ Phase 0 picks the engines.
 
 **Phase 3b-2 — MegaFertil website per the client TZ.** `web/` — *TZ received 2026-09-20
 (`TZ/TZ.txt`); owner decision 2026-09-20: start now, waiving the 2a / 3b-1 acceptance
-gate knowingly (both stay "owner to check"). Plan: `plans/megafertil-website-3b-2a.md`.*
+gate knowingly (both stay "owner to check"). Plan: `plans/megafertil-website-3b-2a.md`.
+3b-2a built 2026-09-20 (seven commits on `main`), owner to run the phone acceptance.*
 
 *3b-2a (this work):* the site itself (uz default, ru), mobile-first, premium/medical
 design; the free 15-question test as approved data (`crm/site/test_definition.yaml`,

@@ -337,6 +337,26 @@ behind the session — the `<audio>` element points straight at it. `404` when t
 has no recording or the object is missing from storage. Recordings never get a public
 or pre-signed URL (rule 12).
 
+## Leads (read-only, Phase 3b-2a)
+
+`leads.view_lead` (admin and consultant). Writes stay in the admin for now.
+
+### GET /leads — newest first
+
+Query: `phone` (any spelling, normalised to `+998…`), `status` (pipeline value),
+`source` (`landing|inbound|outbound_list`), `q` (name contains), `page`, `page_size`.
+Returns the standard page of `{id, name, phone, source, language, status, region,
+interest, utm_source, utm_medium, utm_campaign, landing_path, created_at, updated_at}`.
+
+### GET /leads/{id}
+
+The list item plus `district, sex, age, referrer, utm_content, utm_term`,
+`submissions` (the lead's free-test submissions: `id, lang, started_at, finished_at,
+verdict, result_key, kb_numbers, wants_contact, answers, facts, lifestyle`) and
+`orders` (`public_id, sku, quantity, amount, currency, status, delivery_method, region,
+created_at`). `404` for an unknown id. The website smoke (`web/e2e/smoke.spec.ts`)
+checks the acceptance chain through this endpoint.
+
 ---
 
 # Public website API (`/api/public`, Phase 3b-2a)

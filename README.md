@@ -17,7 +17,7 @@ Build order (CLAUDE.md §11): **3a → 1 → 2a → 3b-1 → 0 → 3b-2a → 2b 
 | 3b-1 | Consultant CRM UI (`crm-ui/`: KB review with Uzbek drafts and approvals, calls with recordings and transcripts) | **built 2026-09-19** — owner to check |
 | 0 | STT/TTS validation benchmark | harness ready (`bench/`); postponed until audio can be recorded |
 | 2b | Voice performance on the GPU (§3 latency targets) | after 0 |
-| 3b-2a | MegaFertil website per the client TZ (`web/`, Vike; test, order, content, SEO; CRM extensions) | **in progress** since 2026-09-20 — plan in `plans/` |
+| 3b-2a | MegaFertil website per the client TZ (`web/`, Vike; test, order, content, SEO; CRM extensions) | **built 2026-09-20** — owner to run the phone acceptance (plan in `plans/`) |
 | 3b-2b | Site AI chat, Telegram sync, messaging, payments, ad analytics | after 3b-2a; needs credentials |
 | 4 | Telephony | blocked: needs a SIP trunk with ≥ 4 channels **and** Phase 0 reviewed |
 | 5 | Hardening | last |
@@ -278,6 +278,73 @@ infra/docker-compose.yml up -d --build crm-ui`.
 
 The CRM API permission tests for the UI endpoints run with the rest of the Python
 suite (`uv run pytest crm`).
+
+## Phase 3b-2a: the MegaFertil website
+
+`web/` is the public site from the client TZ (`TZ/TZ.txt`): Uzbek by default, Russian
+under `/ru/…`, server-rendered by a small Hono server (Vike) that reads the CRM's public
+API and proxies `/api/public/*` and `/media/*` — nothing else of the CRM is reachable
+from the site's origin. Pages: home, `/megafertil` (TZ §7 items 1–15, only what the
+client approved or uploaded), `/test` (the 15-question free test, verdict from
+`agent/rules` through the CRM), `/consultation` (callback), `/order`, `/faq`,
+`/articles` and `/articles/<slug>`; `sitemap.xml`, `robots.txt`, JSON-LD, hreflang.
+
+With the compose stack up it runs on http://localhost:8081/ (service `web`,
+`WEB_PORT`). The CRM side lives in `crm/website/` (models, admin, `/api/public/`,
+the test definition `crm/website/test_definition.yaml`); the admin is the back office
+for product sections, packs and prices, FAQ, articles, reviews, orders, the funnel
+report and the test definition approval.
+
+Demo content from the client's own KB (verbatim answers; nothing invented) — sections,
+two packs without prices, FAQ, the delivery line. `--approve` publishes them (the
+"how to take" section stays unapproved: the KB contradicts itself on the daily dose,
+the client must state the regimen). The free test is served unapproved only while
+`WEBSITE_TEST_PREVIEW=1` is set in `infra/.env`:
+
+```bash
+docker compose -f infra/docker-compose.yml exec crm python manage.py seed_website_demo --approve
+```
+
+Development server (hot reload, `/api` proxied to the CRM on `CRM_PROXY_TARGET`,
+default `http://localhost:8010`):
+
+```bash
+cd web && npm install && npm run dev
+```
+
+Unit tests (Vitest + Testing Library: wizard, order form, attribution, SEO) and
+the type check:
+
+```bash
+cd web && npm test && npm run typecheck
+```
+
+Playwright on the compose stack, phone viewport (once: `npx playwright install
+chromium`). `test-flow` and `order-flow` need no credentials and leave synthetic
+leads (`+998900000001`); `smoke.spec.ts` is the CLAUDE.md §11 acceptance chain — utm
+link → test → Ha → contact → Lead with `test_done`, answers, result and utm → order →
+Order → an article and a FAQ entry created in the admin appear in uz and ru → private
+APIs 404 on the site → no token in the bundle — and checks the CRM as admin:
+
+```bash
+cd web && E2E_ADMIN_PASSWORD=<DEMO_ADMIN_PASSWORD> npm run e2e
+```
+
+Screenshots of the runs land in `web/e2e-shots/` (gitignored). Lighthouse (mobile,
+simulated slow 4G) on `/` and `/megafertil` scored 92 / 94 performance and 100 for
+accessibility, best practices and SEO on 2026-09-20 (`docs/DECISIONS.md`); re-run
+with `npx lighthouse http://localhost:8081/ --form-factor=mobile` (on this laptop
+`chrome-launcher` cannot spawn Chrome — point Lighthouse at a Chromium started with
+`--remote-debugging-port=9222` and pass `--port=9222`).
+
+After changing `web/` rebuild the container: `docker compose -f
+infra/docker-compose.yml up -d --build web`. Product photo variants and the Open Graph
+image are regenerated with `uv run python web/scripts/images.py`.
+
+Still open from the TZ (CLAUDE.md §13.7): prices and delivery terms (packs show "price
+on request"), the brand spelling on the site, the payment provider (3b-2b), the
+client's sign-off on the test definition and the product sections, and the Uzbek copy
+(every `uz` string is a draft for native review).
 
 ## Run tests and lint (laptop, no Docker)
 
