@@ -7,6 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONIOENCODING=utf-8 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_LINK_MODE=copy \
+    PYTHONPATH=/app \
     PATH="/opt/venv/bin:$PATH"
 
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
@@ -19,6 +20,11 @@ RUN uv sync --frozen --no-dev --extra crm --extra retrieval --no-install-project
 
 COPY crm/ ./crm/
 COPY kb/source/ ./kb/source/
+# The website's free test reuses the agent's routing engine (agent/rules on the
+# IntakeFacts schema); PYTHONPATH makes `agent` importable from /app/crm.
+COPY agent/__init__.py agent/config.py ./agent/
+COPY agent/rules/ ./agent/rules/
+COPY agent/intake/__init__.py agent/intake/schema.py ./agent/intake/
 COPY infra/crm-entrypoint.sh /usr/local/bin/crm-entrypoint
 # strip CR in case the script was edited on Windows (bash rejects a "bash\r" shebang)
 RUN sed -i 's/\r$//' /usr/local/bin/crm-entrypoint \

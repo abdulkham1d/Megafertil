@@ -1,0 +1,217 @@
+# Free test "Farzand koʻrish ehtimoli testi" (TZ §4) — DRAFT written by the developer for
+# structure. The client approves it in admin (Сайт → Определения теста → Утвердить);
+# until then the public site shows only the callback form.
+#
+# Rules of this file
+# - Questions are the intake facts of CLAUDE.md §6.1 plus TZ §6 lifestyle. No symptoms.
+# - Every option either sets intake facts (`facts:`) or is stored as lifestyle
+#   (`lifestyle: true`). The verdict comes from agent/rules/routing.yaml — the same
+#   routing engine as the voice agent. There is no scoring here.
+# - Results are next steps, never a diagnosis or a probability. Russian result text is
+#   the KB entries the rules name, verbatim; `uz` lines are drafts used only until the
+#   Uzbek KB text is approved.
+# - Age bands map to a representative age so the rules' thresholds (18, 35) apply.
+version: 1
+name:
+  uz: "Farzand koʻrish ehtimoli testi"
+  ru: "Тест на вероятность зачатия"
+questions:
+  - key: planning
+    text:
+      uz: "Kim farzand rejalashtiryapti?"
+      ru: "Кто планирует ребёнка?"
+    options:
+      - key: female
+        label: { uz: "Men (ayol)", ru: "Я (женщина)" }
+        facts: { planning: female }
+      - key: male
+        label: { uz: "Men (erkak)", ru: "Я (мужчина)" }
+        facts: { planning: male }
+      - key: both
+        label: { uz: "Biz birga (er-xotin)", ru: "Мы вместе (пара)" }
+        facts: { planning: both }
+
+  - key: age_female
+    text:
+      uz: "Ayolning yoshi"
+      ru: "Возраст женщины"
+    options:
+      - { key: u18, label: { uz: "18 gacha", ru: "до 18" }, facts: { age_female: 17 } }
+      - { key: a18_24, label: { uz: "18–24", ru: "18–24" }, facts: { age_female: 22 } }
+      - { key: a25_29, label: { uz: "25–29", ru: "25–29" }, facts: { age_female: 27 } }
+      - { key: a30_34, label: { uz: "30–34", ru: "30–34" }, facts: { age_female: 32 } }
+      - { key: a35_39, label: { uz: "35–39", ru: "35–39" }, facts: { age_female: 37 } }
+      - { key: a40, label: { uz: "40 va undan katta", ru: "40 и старше" }, facts: { age_female: 42 } }
+      - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: {} }
+
+  - key: age_male
+    text:
+      uz: "Erkakning yoshi"
+      ru: "Возраст мужчины"
+    options:
+      - { key: u18, label: { uz: "18 gacha", ru: "до 18" }, facts: { age_male: 17 } }
+      - { key: a18_24, label: { uz: "18–24", ru: "18–24" }, facts: { age_male: 22 } }
+      - { key: a25_34, label: { uz: "25–34", ru: "25–34" }, facts: { age_male: 30 } }
+      - { key: a35_44, label: { uz: "35–44", ru: "35–44" }, facts: { age_male: 40 } }
+      - { key: a45, label: { uz: "45 va undan katta", ru: "45 и старше" }, facts: { age_male: 48 } }
+      - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: {} }
+
+  - key: months_trying
+    text:
+      uz: "Himoyasiz jinsiy hayot bilan qancha vaqtdan beri farzand koʻrishga harakat qilyapsiz?"
+      ru: "Как давно вы пытаетесь зачать без контрацепции?"
+    options:
+      - { key: planning_ahead, label: { uz: "Hali boshlamadik, oldindan tayyorlanyapmiz", ru: "Ещё не начали, готовимся заранее" }, facts: { months_trying: 0 } }
+      - { key: lt6, label: { uz: "6 oydan kam", ru: "Меньше 6 месяцев" }, facts: { months_trying: 3 } }
+      - { key: m6_12, label: { uz: "6–12 oy", ru: "6–12 месяцев" }, facts: { months_trying: 9 } }
+      - { key: m13_24, label: { uz: "1–2 yil", ru: "1–2 года" }, facts: { months_trying: 18 } }
+      - { key: gt24, label: { uz: "2 yildan koʻp", ru: "Больше 2 лет" }, facts: { months_trying: 30 } }
+
+  - key: previous_pregnancies
+    text:
+      uz: "Avval homiladorlik boʻlganmi va qanday yakunlangan?"
+      ru: "Были ли раньше беременности и чем они закончились?"
+    options:
+      - { key: none, label: { uz: "Boʻlmagan", ru: "Не было" }, facts: { previous_pregnancies: [] } }
+      - { key: birth, label: { uz: "Tugʻruq bilan", ru: "Родами" }, facts: { previous_pregnancies: [birth] } }
+      - { key: miscarriage, label: { uz: "Homila tushishi", ru: "Выкидышем" }, facts: { previous_pregnancies: [miscarriage] } }
+      - { key: missed, label: { uz: "Toʻxtab qolgan homiladorlik", ru: "Замершей беременностью" }, facts: { previous_pregnancies: [missed] } }
+      - { key: abortion, label: { uz: "Abort", ru: "Абортом" }, facts: { previous_pregnancies: [abortion] } }
+      - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: { previous_pregnancies: [] } }
+
+  - key: diagnoses
+    text:
+      uz: "Shifokor sizga yoki turmush oʻrtogʻingizga tashxis qoʻyganmi?"
+      ru: "Ставил ли врач диагноз вам или партнёру?"
+    options:
+      - { key: none, label: { uz: "Yoʻq", ru: "Нет" }, facts: { diagnoses: [] } }
+      - { key: varicocele_1, label: { uz: "Varikotsele 1-daraja", ru: "Варикоцеле 1 степени" }, facts: { diagnoses: [varicocele_grade_1] } }
+      - { key: varicocele_2_3, label: { uz: "Varikotsele 2–3-daraja", ru: "Варикоцеле 2–3 степени" }, facts: { diagnoses: [varicocele_grade_2_3] } }
+      - { key: azoospermia, label: { uz: "Azoospermiya", ru: "Азооспермия" }, facts: { diagnoses: [azoospermia], sperm_quality: azoospermia } }
+      - { key: tubal, label: { uz: "Naylar oʻtkazmasligi / bitishmalar", ru: "Непроходимость труб / спайки" }, facts: { diagnoses: [tubal_blockage] } }
+      - { key: endometriosis, label: { uz: "Endometrioz", ru: "Эндометриоз" }, facts: { diagnoses: [endometriosis_mild] } }
+      - { key: endometriosis_severe, label: { uz: "Ogʻir endometrioz (operatsiya tavsiya etilgan)", ru: "Тяжёлый эндометриоз (рекомендована операция)" }, facts: { diagnoses: [endometriosis_severe] } }
+      - { key: low_amh, label: { uz: "Past AMG", ru: "Низкий АМГ" }, facts: { diagnoses: [low_amh] } }
+      - { key: pcos, label: { uz: "PKYS (polikistoz)", ru: "СПКЯ (поликистоз)" }, facts: { diagnoses: [pcos] } }
+      - { key: other_female, label: { uz: "Boshqa ayol tashxisi", ru: "Другой женский диагноз" }, facts: { diagnoses: [other_female] } }
+      - { key: other_male, label: { uz: "Boshqa erkak tashxisi", ru: "Другой мужской диагноз" }, facts: { diagnoses: [other_male] } }
+
+  - key: serious_disease
+    text:
+      uz: "Sizda yoki turmush oʻrtogʻingizda jiddiy surunkali kasallik tashxisi bormi?"
+      ru: "Есть ли у вас или партнёра диагностированное серьёзное хроническое заболевание?"
+    options:
+      - { key: "no", label: { uz: "Yoʻq", ru: "Нет" }, facts: { serious_disease: false } }
+      - { key: "yes", label: { uz: "Ha", ru: "Да" }, facts: { serious_disease: true } }
+
+  - key: pregnant
+    text:
+      uz: "Hozir homiladormisiz?"
+      ru: "Вы сейчас беременны?"
+    options:
+      - { key: "no", label: { uz: "Yoʻq", ru: "Нет" }, facts: { pregnant: false } }
+      - { key: "yes", label: { uz: "Ha", ru: "Да" }, facts: { pregnant: true } }
+      - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: { pregnant: false } }
+
+  - key: tests_done
+    text:
+      uz: "Qanday tekshiruvlardan oʻtgansiz?"
+      ru: "Какие обследования уже сделаны?"
+    options:
+      - { key: none, label: { uz: "Hech qanday", ru: "Никаких" }, facts: { tests_done: [] } }
+      - { key: spermogram, label: { uz: "Spermogramma", ru: "Спермограмма" }, facts: { tests_done: [spermogram] } }
+      - { key: ultrasound, label: { uz: "UTT (kichik chanoq)", ru: "УЗИ малого таза" }, facts: { tests_done: [ultrasound] } }
+      - { key: hormones, label: { uz: "Gormonlar (FSG, LG, AMG)", ru: "Гормоны (ФСГ, ЛГ, АМГ)" }, facts: { tests_done: [hormones] } }
+      - { key: sperm_us, label: { uz: "Spermogramma va UTT", ru: "Спермограмма и УЗИ" }, facts: { tests_done: [spermogram, ultrasound] } }
+      - { key: all, label: { uz: "Barchasi", ru: "Всё перечисленное" }, facts: { tests_done: [spermogram, ultrasound, hormones] } }
+
+  - key: sperm_quality
+    text:
+      uz: "Spermogramma natijasi qanday?"
+      ru: "Каков результат спермограммы?"
+    options:
+      - { key: normal, label: { uz: "Meʼyorda", ru: "В норме" }, facts: { sperm_quality: normal } }
+      - { key: reduced, label: { uz: "Koʻrsatkichlar pasaygan", ru: "Показатели снижены" }, facts: { sperm_quality: reduced } }
+      - { key: azoospermia, label: { uz: "Spermatozoidlar topilmagan", ru: "Сперматозоиды не обнаружены" }, facts: { sperm_quality: azoospermia } }
+      - { key: unknown, label: { uz: "Topshirilmagan / bilmayman", ru: "Не сдавали / не знаю" }, facts: {} }
+
+  - key: amh
+    text:
+      uz: "AMG (anti-Myuller gormoni) koʻrsatkichi"
+      ru: "Показатель АМГ (антимюллеров гормон)"
+    options:
+      - { key: unknown, label: { uz: "Bilmayman / topshirilmagan", ru: "Не знаю / не сдавали" }, facts: {} }
+      - { key: normal, label: { uz: "Meʼyorda", ru: "В норме" }, facts: { amh: 1.5 } }
+      - { key: low, label: { uz: "Past (1 dan kam)", ru: "Низкий (меньше 1)" }, facts: { amh: 0.5 } }
+      - { key: very_low, label: { uz: "Juda past (0,2 dan kam)", ru: "Очень низкий (меньше 0,2)" }, facts: { amh: 0.1 } }
+      - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: {} }
+
+  - key: under_care
+    text:
+      uz: "Hozir shifokor kuzatuvidasizmi yoki biror narsa qabul qilyapsizmi?"
+      ru: "Наблюдаетесь ли вы сейчас у врача или принимаете что-нибудь?"
+    options:
+      - { key: "no", label: { uz: "Yoʻq", ru: "Нет" }, facts: { under_care: false } }
+      - { key: "yes", label: { uz: "Ha", ru: "Да" }, facts: { under_care: true } }
+
+  - key: ivf_planned
+    text:
+      uz: "EKO / IKSI rejalashtiryapsizmi?"
+      ru: "Планируете ли ЭКО / ИКСИ?"
+    options:
+      - { key: "no", label: { uz: "Yoʻq", ru: "Нет" }, facts: { ivf_planned: false } }
+      - { key: "yes", label: { uz: "Ha", ru: "Да" }, facts: { ivf_planned: true } }
+
+  - key: stress
+    lifestyle: true
+    text:
+      uz: "Kundalik stress darajangiz qanday?"
+      ru: "Как вы оцениваете свой уровень стресса?"
+    options:
+      - { key: low, label: { uz: "Past", ru: "Низкий" } }
+      - { key: medium, label: { uz: "Oʻrtacha", ru: "Средний" } }
+      - { key: high, label: { uz: "Yuqori", ru: "Высокий" } }
+
+  - key: sleep
+    lifestyle: true
+    text:
+      uz: "Kuniga oʻrtacha qancha uxlaysiz?"
+      ru: "Сколько часов вы обычно спите?"
+    options:
+      - { key: lt6, label: { uz: "6 soatdan kam", ru: "Меньше 6 часов" } }
+      - { key: h6_7, label: { uz: "6–7 soat", ru: "6–7 часов" } }
+      - { key: gt7, label: { uz: "7 soat va undan koʻp", ru: "7 часов и больше" } }
+
+# One result per routing verdict. `kb` is filled from the routing decision at run time;
+# `title` and `uz` are drafts for the client. `cta` decides the buttons on the site:
+# product = order + Q9 no-guarantee line; specialist = consultation only; consult =
+# callback only.
+results:
+  RECOMMEND_PRODUCT:
+    key: product
+    cta: product
+    title: { uz: "Mega Fertile Premium sizga mos boʻlishi mumkin", ru: "Mega Fertile Premium может вам подойти" }
+    uz: "Mutaxassislar homiladorlikka tayyorgarlik, sababi aniqlanmagan bepushtlik, sperma sifati pasayishi va EKOga tayyorgarlik holatlarida Mega Fertile Premiumni tavsiya qiladi."
+  ROUTE_DOCTOR_AND_PRODUCT:
+    key: doctor_and_product
+    cta: product
+    title: { uz: "Avval shifokor tekshiruvi, yonida — nutritiv qoʻllab-quvvatlash", ru: "Сначала обследование у врача, параллельно — нутритивная поддержка" }
+    uz: "Muntazam himoyasiz jinsiy hayot 12 oydan koʻp (35 yoshdan keyin 6 oy) natija bermasa — reproduktologga murojaat qiling. Mega Fertile Premium tekshiruv davomida nutritiv qoʻllab-quvvatlashni taʼminlaydi."
+  ROUTE_ANDROLOGIST:
+    key: andrologist
+    cta: specialist
+    title: { uz: "Sizga urolog-androlog konsultatsiyasi kerak", ru: "Вам нужна консультация уролога-андролога" }
+    uz: "Azoospermiya, 2–3-daraja varikotsele yoki oʻtkir ogʻriqlarda konsultant urolog-androlog konsultatsiyasiga yoʻnaltiradi."
+  ROUTE_REPRODUCTOLOGIST:
+    key: reproductologist
+    cta: specialist
+    title: { uz: "Sizga reproduktolog konsultatsiyasi kerak", ru: "Вам нужна консультация репродуктолога" }
+    uz: "Bunday holatda avval reproduktolog bilan koʻrik va tekshiruvdan oʻtish kerak."
+  ESCALATE_HUMAN:
+    key: specialist
+    cta: consult
+    title: { uz: "Sizning holatingiz uchun mutaxassis kerak", ru: "Вашу ситуацию должен посмотреть специалист" }
+    uz: "Biz sizni darhol oliy toifali profil mutaxassisiga yoʻnaltiramiz."
+
+# Appended to every `cta: product` result (CLAUDE.md rule 8).
+no_guarantee_kb: 9

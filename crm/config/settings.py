@@ -8,10 +8,16 @@ sets DATABASE_URL, REDIS_URL and MINIO_* to point at the real services.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# The website's free test reuses the agent's routing engine (agent/rules); the package
+# lives at the repo root next to crm/. The Docker image sets PYTHONPATH=/app as well.
+REPO_ROOT = BASE_DIR.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))
 
 
 def env(name: str, default: str = "") -> str:
@@ -156,7 +162,10 @@ CACHES = {
 # How many proxies sit in front of the CRM on the public path (website container = 1):
 # the client address is taken that many hops from the right of X-Forwarded-For.
 PUBLIC_TRUSTED_PROXIES = int(env("PUBLIC_TRUSTED_PROXIES", "1"))
-PUBLIC_RATE_LIMITS = {"write": (int(env("PUBLIC_RATE_WRITE", "20")), 600)}  # per IP / 10 min
+PUBLIC_RATE_LIMITS = {  # (hits, seconds) per client address
+    "write": (int(env("PUBLIC_RATE_WRITE", "20")), 600),
+    "autosave": (int(env("PUBLIC_RATE_AUTOSAVE", "300")), 600),
+}
 # Owner preview of an unapproved test definition on the dev stack.
 WEBSITE_TEST_PREVIEW = env_bool("WEBSITE_TEST_PREVIEW", False)
 # Where the admin lives, for links in manager notifications.

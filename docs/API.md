@@ -336,3 +336,69 @@ Streams the recording (`audio/wav`, HTTP ranges, `Cache-Control: private, no-sto
 behind the session — the `<audio>` element points straight at it. `404` when the call
 has no recording or the object is missing from storage. Recordings never get a public
 or pre-signed URL (rule 12).
+
+---
+
+# Public website API (`/api/public`, Phase 3b-2a)
+
+Unauthenticated endpoints behind the website (`web/`). The website container proxies
+**only** this prefix (and `/media/`) to the CRM; the token API and the UI API are not
+reachable from the public origin. Every write is rate-limited per client address
+(`PUBLIC_RATE_WRITE` per 10 minutes for forms, `PUBLIC_RATE_AUTOSAVE` for answers and
+events; `429` with `Retry-After`), the client address is taken `PUBLIC_TRUSTED_PROXIES`
+hops from the right of `X-Forwarded-For`, and forms carry a honeypot field `website`
+that must stay empty (a filled one returns the normal response and stores nothing).
+No third-party service is involved (CLAUDE.md rule 12). Phones must be Uzbek
+(`+998` + nine digits; nine bare digits get the prefix).
+
+Every write accepts the attribution block captured by the site on the first page view:
+
+```json
+{"session_id": "8+ chars", "utm_source": "", "utm_medium": "", "utm_campaign": "",
+ "utm_content": "", "utm_term": "", "referrer": "", "landing_path": ""}
+```
+
+The first request for a `session_id` creates a `Visit` with those values; later requests
+never overwrite them (first touch). Leads created from the site copy them.
+
+## Content (read-only, `lang=uz|ru`, default uz)
+
+| Endpoint | Returns |
+|---|---|
+| `GET /content/settings` | `brand_name, phone, telegram, delivery_text, order_note, currency` |
+| `GET /content/product` | `name`, approved `sections[{key,text}]` (TZ §7 items 1–6), active `variants[{id,sku,title,capsules,price,old_price}]`, published `media[{kind,url,title}]` |
+| `GET /content/faq` | entries published in that language |
+| `GET /content/reviews` | **verified** reviews only |
+| `GET /content/articles?category=&page=&page_size=` | published in that language; `{items,total,page,page_size}` |
+| `GET /content/articles/{slug}` | `body_html, author, meta_description` + summary; `404` unless published in that language |
+
+## The free test
+
+The definition is a `TestDefinition` row the client approves in admin. Until then
+`available` is `false` and the site shows the callback form (the dev stack sets
+`WEBSITE_TEST_PREVIEW=1` for the owner's acceptance). The verdict is computed by
+`agent/rules` — the voice agent's routing table — from the intake facts the answers map
+to; lifestyle answers are stored, never scored.
+
+| Endpoint | Notes |
+|---|---|
+| `GET /test/definition?lang=` | `{available, draft, name, version, questions[{key,text,help,options[{key,label}]}]}` |
+| `POST /test/sessions` `{lang, …attribution}` | `201 {id (UUID), finished, answered[], result_key}`; `409` when not available |
+| `PUT /test/sessions/{id}/answers` `{answers: {key: option}}` | autosave, merges; `422` unknown question/option; `409` after finish |
+| `POST /test/sessions/{id}/finish` `{lang}` | `{result_key, cta (product|specialist|consult), title, paragraphs[], no_guarantee, kb[]}` — idempotent; `paragraphs` are the KB entries the rules name (verbatim), `no_guarantee` is Q9 for product results |
+| `POST /test/sessions/{id}/contact` `{wants_contact, name, phone, website}` | `Ha` → one Lead per person (session, then phone, then new) with status `test_done`, manager notified; `Yo'q` → recorded; `409` before finish |
+
+Stored answers are never returned by any endpoint.
+
+## Orders, events, callbacks
+
+| Endpoint | Notes |
+|---|---|
+| `POST /orders` `{variant_id, quantity 1–20, name, phone, region (code), district, address, delivery_method courier|pickup|post, comment, lang, …attribution, website}` | `201 {id (UUID), amount, currency}`; price snapshotted from the variant; Lead → `order_placed` (or `repeat` when the phone ordered before); manager notified; `404` inactive variant, `422` validation |
+| `POST /events` `{…attribution, events[≤20]{event, path, lang, ts}}` | `204`; `event` ∈ `page_view, viewed_product, test_started, test_abandoned, test_finished, checkout_started, checkout_abandoned, order_placed, callback_requested`; the lead is derived server-side from the session; 500 events per visit |
+| `POST /leads` `{name, phone, lang, …attribution, website}` | `201 {ok}`; callback request → Lead (one per person) + `callback_requested` event + notification |
+
+## Media
+
+`GET /media/<key>` streams uploaded files (product photos, certificates, article covers)
+from the `site-media` bucket with a day of caching; the website proxies `/media/*`.

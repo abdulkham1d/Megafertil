@@ -81,8 +81,17 @@ services:
     environment:
       <<: *crm-env
       KB_EMBEDDING_WARMUP: "1"  # the first KB search after a restart otherwise waits ~19 s
+      PUBLIC_TRUSTED_PROXIES: "1"  # the web container appends X-Forwarded-For
+      PUBLIC_CRM_URL: http://localhost:${CRM_PORT:-8000}
+      WEBSITE_TEST_PREVIEW: ${WEBSITE_TEST_PREVIEW:-0}
     ports:
       - "${CRM_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/public/content/settings', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
     volumes:
       - ../kb:/app/kb            # ingest writes INGEST_REPORT.md / entries.json back to the repo
       # multilingual-e5-large (~2.2 GB, downloaded once). Bind mount, not a named volume:
@@ -106,7 +115,8 @@ services:
     ports:
       - "${WEB_PORT:-8081}:3000"
     depends_on:
-      - crm
+      crm:
+        condition: service_healthy
 
   # ---- Consultant CRM UI (Phase 3b-1): React build served by nginx, /api proxied ----
   crm-ui:
