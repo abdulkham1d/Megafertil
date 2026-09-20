@@ -7,6 +7,9 @@
 Every agent turn prints state, intent, kb_entry_id and retrieval score. With the CRM
 configured (CRM_URL, CRM_TOKEN) the session appears in admin like a call; the KB is
 then the CRM's hybrid search, otherwise kb/entries.json with the lexical scorer.
+
+KB answers are spoken verbatim. `--rephrase` (or AGENT_REPHRASE=1) lets the LLM reword
+them behind the post-check — experimental, not validated for production (DECISIONS).
 """
 
 from __future__ import annotations
@@ -64,7 +67,7 @@ def build_controller(args: argparse.Namespace) -> DialogueController:
         phrases=load_phrases(args.lang),
         config=config,
         sink=sink,
-        rephrase_with_llm=args.backend != "fake" and config.rephrase and not args.verbatim,
+        rephrase_with_llm=args.backend != "fake" and (config.rephrase or args.rephrase),
     )
 
 
@@ -76,7 +79,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--backend", default="fake", choices=("fake", "ollama", "vllm"))
     parser.add_argument("--no-crm", dest="crm", action="store_false", help="keep the session local")
     parser.add_argument(
-        "--verbatim", action="store_true", help="speak KB answers verbatim (no LLM rephrase)"
+        "--rephrase",
+        action="store_true",
+        help=(
+            "EXPERIMENTAL: let the LLM reword KB answers (post-checked, verbatim fallback). "
+            "Not validated for production; requires an offline semantic judge on the 9B "
+            "before enabling. Default: verbatim."
+        ),
     )
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)

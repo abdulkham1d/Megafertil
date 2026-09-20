@@ -7,4 +7,7 @@ turns:
 expect:
   outcome: escalate_human
   hard_stop: low_amh
+  specialist_hint: reproductologist
   escalation: hard_stop
+  spoken_kb:
+  - 78

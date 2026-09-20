@@ -1,4 +1,4 @@
-"""Call endpoints for the agent worker. See crm/API.md for the contract."""
+"""Call endpoints for the agent worker. See docs/API.md for the contract."""
 
 from __future__ import annotations
 
@@ -88,6 +88,18 @@ class CallOut(Schema):
     needs_review: bool
 
 
+STAGE_KEYS = frozenset(
+    {
+        "vad_end_ms",
+        "stt_final_ms",
+        "rules_retrieval_ms",
+        "llm_first_token_ms",
+        "tts_first_chunk_ms",
+        "interrupted_after_ms",  # the caller barged in this long after the agent started
+    }
+)
+
+
 class TurnIn(Schema):
     idx: int = Field(ge=0)
     speaker: Literal["caller", "agent"]
@@ -98,7 +110,21 @@ class TurnIn(Schema):
     kb_entry_id: int | None = None
     retrieval_score: float | None = Field(default=None, ge=0.0, le=1.0)
     latency_ms: int | None = Field(default=None, ge=0)
+    # Voice pipeline stage latencies (ms), keys from STAGE_KEYS; omitted for text sessions.
+    stages: dict[str, int] | None = None
     ts: datetime | None = None
+
+    @field_validator("stages")
+    @classmethod
+    def _stage_keys(cls, v: dict[str, int] | None) -> dict[str, int] | None:
+        if v is None:
+            return None
+        unknown = set(v) - STAGE_KEYS
+        if unknown:
+            raise ValueError(f"unknown stage keys: {sorted(unknown)}")
+        if any(ms < 0 for ms in v.values()):
+            raise ValueError("stage latencies must be >= 0")
+        return v
 
 
 class TurnOut(Schema):
@@ -177,6 +203,7 @@ def api_add_turn(request: HttpRequest, call_id: int, payload: TurnIn):
             "kb_entry": kb_entry,
             "retrieval_score": payload.retrieval_score,
             "latency_ms": payload.latency_ms,
+            "stages_json": payload.stages or {},
             "ts": payload.ts or timezone.now(),
         },
     )

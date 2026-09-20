@@ -30,9 +30,30 @@ CONSULTANT_PERMISSIONS: tuple[str, ...] = (
     "calls.add_outboundtask",
     "calls.change_outboundtask",
     "kb.view_kbentry",
+    "kb.draft_uz_kbentry",  # Uzbek drafts in the CRM UI; approval stays with admin
     "escalations.view_escalation",
     "escalations.change_escalation",
 )
+
+
+ROLE_ADMIN = "admin"
+ROLE_CONSULTANT = "consultant"
+
+
+def role_of(user) -> str | None:
+    """The UI role of a user: superusers and members of the admin group are `admin`,
+    members of the consultant group `consultant`, everyone else has no role (and no
+    access to the CRM UI)."""
+    if not getattr(user, "is_authenticated", False) or not user.is_active:
+        return None
+    if user.is_superuser:
+        return ROLE_ADMIN
+    names = set(user.groups.values_list("name", flat=True))
+    if ADMIN_GROUP in names:
+        return ROLE_ADMIN
+    if CONSULTANT_GROUP in names:
+        return ROLE_CONSULTANT
+    return None
 
 
 def _permissions(labels: tuple[str, ...]) -> list[Permission] | None:

@@ -3,6 +3,11 @@ may only say it differently. A post-check rejects anything that adds digits,
 percentages, guarantee language or claims absent from the source; on rejection or any
 LLM failure the verbatim answer is spoken instead. needs_review entries never get here
 (the controller refuses to speak them at all).
+
+OPT-IN, OFF BY DEFAULT (AGENT_REPHRASE=1 / `--rephrase`). Not validated for production:
+the post-check is lexical and cannot judge meaning — on qwen3.5:0.8b it let a meaning
+shift through on Q79. Enabling it requires an offline semantic judge on the 9B model
+(docs/DECISIONS.md, 2026-09-18). Without a backend the answer is returned verbatim.
 """
 
 from __future__ import annotations

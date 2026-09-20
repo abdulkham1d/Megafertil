@@ -7,15 +7,17 @@ read it first.
 
 ## Status
 
-Build order (CLAUDE.md §11): **3a → 1 → 0 → 2 → 3b → 4 → 5**.
+Build order (CLAUDE.md §11): **3a → 1 → 2a → 3b-1 → 0 → 2b → 3b-2 → 4 → 5**.
 
 | Phase | Scope | State |
 |---|---|---|
 | 3a | CRM backend (Django admin + API + compose stack) | accepted 2026-09-18 |
-| 1 | KB ingest + retrieval + rules + text-mode agent | **built and verified** — owner to review |
+| 1 | KB ingest + retrieval + rules + text-mode agent | accepted 2026-09-18 (incl. 1.1) |
+| 2a | Voice plumbing on CPU, Russian (mic/WAV transports, Silero, faster-whisper, Piper, barge-in, recording, stage latencies) | built and verified 2026-09-19 — owner to do the mic session |
+| 3b-1 | Consultant CRM UI (`crm-ui/`: KB review with Uzbek drafts and approvals, calls with recordings and transcripts) | **built 2026-09-19** — owner to check |
 | 0 | STT/TTS validation benchmark | harness ready (`bench/`); postponed until audio can be recorded |
-| 2 | Voice pipeline (local) | after 0 |
-| 3b | Landing page | blocked until the client TZ (PDF) arrives |
+| 2b | Voice performance on the GPU (§3 latency targets) | after 0 |
+| 3b-2 | Landing page | blocked until the client TZ (PDF) arrives |
 | 4 | Telephony | blocked: needs a SIP trunk with ≥ 4 channels **and** Phase 0 reviewed |
 | 5 | Hardening | last |
 
@@ -23,12 +25,15 @@ Build order (CLAUDE.md §11): **3a → 1 → 0 → 2 → 3b → 4 → 5**.
 
 ```
 agent/      text-mode agent: llm/ (vllm, ollama, fake), lang/, intake/, rules/, dialogue/, chat.py
-crm/        Django 5 project: config/, core/, leads/, calls/, kb/ (+ kb/ingest), escalations/, API.md
+agent/voice/  Phase 2a voice loop: Pipecat pipeline, transports (local, wav), stt, tts, vad,
+            dialogue glue, recording, fixtures/ (plumbing WAVs, not a benchmark)
+crm/        Django 5 project: config/, core/, leads/, calls/, kb/ (+ kb/ingest), escalations/
+crm-ui/     React + TypeScript + Vite consultant UI (Phase 3b-1): src/ (pages, api, i18n), e2e/
 bench/      Phase 0 benchmark harness, LICENSES.md, REPORT.md   (see bench/README.md)
 kb/         source/ (client PDF, never edited), entries.json + INGEST_REPORT.md (generated)
-docs/       DECISIONS.md (every model/threshold/design choice), CHANGELOG.md
-infra/      docker-compose.yml, crm.Dockerfile, crm-entrypoint.sh, .env.example
-web/        arrives in Phase 3b
+docs/       DECISIONS.md (every model/threshold/design choice), CHANGELOG.md, API.md
+infra/      docker-compose.yml, crm.Dockerfile, crm-entrypoint.sh, crm-ui.Dockerfile, crm-ui.nginx.conf, .env.example
+web/        landing page, arrives in Phase 3b-2
 ```
 
 ## Run the CRM (Docker)
@@ -50,10 +55,11 @@ If another project already uses ports 8000 or 9001 on your machine, set `CRM_POR
 `MINIO_CONSOLE_PORT` in `infra/.env` (and match `DJANGO_CSRF_TRUSTED_ORIGINS`); the
 database and Redis ports are not published at all.
 
-That starts PostgreSQL (pgvector), Redis, MinIO, the CRM and a Celery worker; the CRM
-container runs migrations, compiles the Russian catalogue, creates the recordings
-bucket and the demo users (`admin` / `consultant`, passwords from `.env`), then serves
-http://localhost:8000/admin/ . MinIO's console is on http://localhost:9001/ .
+That starts PostgreSQL (pgvector), Redis, MinIO, the CRM, a Celery worker and the
+consultant UI; the CRM container runs migrations, compiles the Russian catalogue,
+creates the recordings bucket and the demo users (`admin` / `consultant`, passwords
+from `.env`), then serves http://localhost:8000/admin/ . The consultant UI is on
+http://localhost:8080/ (`CRM_UI_PORT`), MinIO's console on http://localhost:9001/ .
 
 Create two demo calls (Uzbek + Russian) with transcripts, intake, an escalation and a
 playable (silent) recording:
@@ -76,7 +82,7 @@ Issue an API token for the agent worker (printed once):
 docker compose -f infra/docker-compose.yml exec crm python manage.py create_service_token --name agent-worker
 ```
 
-The API contract is in [crm/API.md](crm/API.md).
+The API contract is in [docs/API.md](docs/API.md).
 
 ### What to check in admin
 
@@ -142,15 +148,133 @@ uv run python -m agent.chat --lang ru --backend fake --no-crm
 
 Every agent turn prints `state`, `intent`, `kb_entry_id`, retrieval `score` and, when it
 escalates, the reason. `--backend vllm` targets the production endpoint (`VLLM_URL`,
-`VLLM_MODEL`). `--verbatim` speaks KB answers as written (recommended for models under
-~4B, see DECISIONS). `--lang uz` refuses to start until the KB has Uzbek answers.
+`VLLM_MODEL`). `--lang uz` refuses to start until the KB has Uzbek answers.
 
-Tests, including the 32 persona conversations, run on the fake backend with no model
+KB answers are spoken **verbatim** in every backend, wrapped in a short acknowledgement
+and a follow-up from `agent/dialogue/phrases.yaml`. `--rephrase` (or `AGENT_REPHRASE=1`)
+lets the LLM reword them behind the post-check — experimental, **not validated for
+production; requires an offline semantic judge on the 9B before enabling** (DECISIONS).
+
+Tests, including the 33 persona conversations, run on the fake backend with no model
 and no database:
 
 ```bash
 uv run pytest agent
 ```
+
+### Retrieval regression set (opt-in, needs the running stack)
+
+`agent/tests/retrieval/regression.yaml` holds ~80 caller-style Russian paraphrases mapped
+to their KB entry (every section, the `needs_review` topics) plus 10 out-of-KB questions.
+It runs against the CRM's real hybrid search and prints top-1 accuracy, the score-band
+distribution and the misses; the baseline is recorded in `docs/DECISIONS.md`:
+
+```bash
+KB_REGRESSION=1 CRM_URL=http://localhost:8010 CRM_TOKEN=<token> uv run pytest agent/tests/retrieval -s -m regression
+```
+
+## Phase 2a: the voice loop on this laptop (CPU, Russian)
+
+Install the voice extra (Pipecat, faster-whisper, PyAudio, Piper):
+
+```bash
+uv sync --extra bench --extra crm --extra agent --extra voice
+```
+
+Models download on first use into `models/` (gitignored): faster-whisper `small`
+(~460 MB, MIT) and the Piper voice `ru_RU-denis-medium` (~60 MB, CC0). Silero VAD ships
+with Pipecat. Nothing over 1 GB.
+
+Talk to the agent through the microphone and speakers (the CRM mirrors the session as a
+call with the two-channel recording, the transcript, kb ids and per-stage latencies):
+
+```bash
+CRM_URL=http://localhost:8010 CRM_TOKEN=<token> uv run python -m agent.voice --backend ollama --transport local
+```
+
+```bash
+uv run python -m agent.voice --backend fake --transport local --no-crm
+```
+
+Say something like «Мы с мужем планируем ребёнка восемь месяцев», answer the intake
+questions, ask «Как правильно хранить препарат?», and interrupt the agent mid-sentence:
+the TTS stops within 300 ms and the cut sentence is logged (`interrupted_after_ms` on
+the Turn). Ctrl-C ends the session early (it is still finished in the CRM).
+
+The same loop, driven by the fake LLM with Piper-synthesised caller audio through the
+WAV transport (`agent/voice/fixtures/` — plumbing fixtures, never a benchmark):
+
+```bash
+uv run python -m agent.voice --backend fake --transport wav --script agent/voice/fixtures/session_ru.yaml --no-crm --out /tmp/agent.wav
+```
+
+`python -m agent.voice segment file.wav` prints the VAD segments of a file. Environment
+knobs: `VOICE_STT_MODEL` (tiny/base/small/medium), `VOICE_TTS_VOICE`
+(`ru_RU-denis-medium` | `ru_RU-dmitri-medium`), `VOICE_STT_PARTIAL_S` (streaming
+partials interval, 0 = off).
+
+Voice tests run on the fake LLM, a scripted STT and a tone TTS — no model, ~1.5 min
+because barge-in is measured in real time:
+
+```bash
+uv run pytest agent/tests/voice
+```
+
+The automated session with the real CPU models is opt-in (downloads < 1 GB):
+
+```bash
+VOICE_MODELS=1 uv run pytest agent/tests/voice/test_real_models.py -s
+```
+
+### Uzbek text status in the KB
+
+`KBEntry.uz_status` (`missing` | `draft` | `approved`) gates the Uzbek path: only
+approved Uzbek texts are searched, counted or spoken. In admin the KB list has an
+«Статус узбекского текста» filter and an admin-only action «Утвердить узбекский текст»
+(consultants do not see it). No translation is drafted by the code.
+
+## Phase 3b-1: the consultant CRM UI
+
+`crm-ui/` is the work tool for the client's reviewers and the consultants: the KB
+review screen (filters, Uzbek draft editor, approvals with an audit trail, keyboard
+previous/next) and the calls screens (filters, audio player, transcript with KB links
+and per-stage latencies). Russian UI strings live in `crm-ui/src/i18n/ru.json`; the
+Uzbek catalogue is added there later. It talks to the session-authenticated
+`/api/ui/` ([docs/API.md](docs/API.md), "CRM UI API"); roles are the Phase 3a groups.
+
+With the compose stack up it is already running on http://localhost:8080/ (the
+`crm-ui` service: nginx serving the build and proxying `/api` to the CRM). Log in
+with the demo users: `consultant` can save Uzbek drafts, `admin` can also approve
+Uzbek and Russian texts and clear the review flag.
+
+Development server (hot reload, `/api` proxied to the CRM on `CRM_PROXY_TARGET`,
+default `http://localhost:8010`):
+
+```bash
+cd crm-ui && npm install && npm run dev
+```
+
+Component tests (Vitest + Testing Library, no backend) and type check:
+
+```bash
+cd crm-ui && npm test && npm run typecheck
+```
+
+End-to-end smoke on the compose stack (Playwright, Chromium; once: `npm run
+e2e:install`). It logs in as consultant, saves an Uzbek draft on `E2E_ENTRY`
+(default Q3), approves it as admin, checks the list, opens `E2E_CALL` (default #6),
+plays the recording when there is one, follows a KB link, and restores the entry's
+Uzbek text at the end:
+
+```bash
+cd crm-ui && E2E_CONSULTANT_PASSWORD=<DEMO_CONSULTANT_PASSWORD> E2E_ADMIN_PASSWORD=<DEMO_ADMIN_PASSWORD> E2E_BASE_URL=http://localhost:8080 E2E_CALL=9 npm run e2e
+```
+
+After changing `crm-ui/` rebuild the container: `docker compose -f
+infra/docker-compose.yml up -d --build crm-ui`.
+
+The CRM API permission tests for the UI endpoints run with the rest of the Python
+suite (`uv run pytest crm`).
 
 ## Run tests and lint (laptop, no Docker)
 
@@ -179,8 +303,22 @@ cd crm && uv run python manage.py migrate && uv run python manage.py compile_tra
 
 ## Phase 0 benchmark
 
-Documented step by step in [bench/README.md](bench/README.md); it waits for recorded
-audio. The GPU container is behind a compose profile:
+Documented step by step in [bench/README.md](bench/README.md). Phone recordings go
+through `uv run python -m bench.prepare_recordings` (match, convert, quality report —
+`bench/RECORDING_PROTOCOL.md`), usable files are copied to `bench/audio/clean/` or
+`phone/`. The STT candidates run on this laptop's CPU too (the first, preliminary pass
+in `bench/REPORT.md` was made that way):
+
+```bash
+uv sync --extra bench --extra crm --extra agent --extra voice --extra stt
+```
+
+```bash
+uv run python -m bench.stt.convert rubaistt_v2_medium --quantization int8 && uv run python -m bench.stt.run --backend faster_whisper --condition clean --device cpu --compute-type int8 && uv run python -m bench.report
+```
+
+The listening test: `uv run python -m bench.tts.run --candidate piper_ru_denis piper_ru_dmitri --device cpu`, then `uv run python -m bench.tts.blind --lang ru` — give the listeners `bench/results/tts/listening_ru/` without `key.csv`, collect the `sheet.csv`, and `--unblind`.
+The GPU container for the full run is behind a compose profile:
 
 ```bash
 docker compose -f infra/docker-compose.yml --profile bench run --rm bench

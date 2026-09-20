@@ -77,6 +77,10 @@ class Turn(models.Model):
     )
     retrieval_score = models.FloatField(_("retrieval score"), null=True, blank=True)
     latency_ms = models.PositiveIntegerField(_("latency (ms)"), null=True, blank=True)
+    # Per-stage latencies in ms from the voice pipeline (Phase 2a): caller turns carry
+    # vad_end_ms / stt_final_ms, agent turns rules_retrieval_ms / llm_first_token_ms /
+    # tts_first_chunk_ms. Empty for text sessions and simulated calls.
+    stages_json = models.JSONField(_("stage latencies"), default=dict, blank=True)
     ts = models.DateTimeField(_("timestamp"))
 
     class Meta:
@@ -87,6 +91,22 @@ class Turn(models.Model):
 
     def __str__(self) -> str:
         return f"{self.call_id}/{self.idx} {self.speaker}"
+
+    @property
+    def stages_display(self) -> str:
+        """`vad 210 · stt 640 · rules 55 · llm 900 · tts 180` for the transcript table."""
+        labels = {
+            "vad_end_ms": "vad",
+            "stt_final_ms": "stt",
+            "rules_retrieval_ms": "rules",
+            "llm_first_token_ms": "llm",
+            "tts_first_chunk_ms": "tts",
+            "interrupted_after_ms": "interrupted",
+        }
+        parts = [
+            f"{labels[k]} {self.stages_json[k]}" for k in labels if k in (self.stages_json or {})
+        ]
+        return " · ".join(parts)
 
 
 class OutboundResult(models.TextChoices):

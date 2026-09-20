@@ -41,6 +41,7 @@ def entries_json(kb: ParsedKB) -> list[dict]:
             "answer_ru": e.answer,
             "question_uz": "",
             "answer_uz": "",
+            "uz_status": "missing",
             "risk_tier": risk_tier(e),
             "needs_review": needs_review(e),
             "active": True,

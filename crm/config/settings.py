@@ -131,6 +131,8 @@ RECORDINGS_LOCAL_DIR = Path(env("RECORDINGS_LOCAL_DIR", str(BASE_DIR / "recordin
 
 # ---- KB retrieval (Phase 1) ------------------------------------------------------
 KB_EMBEDDING_MODEL = env("KB_EMBEDDING_MODEL", "intfloat/multilingual-e5-large")
+# Load the embedding model at process start (web service only; see kb/apps.py).
+KB_EMBEDDING_WARMUP = env("KB_EMBEDDING_WARMUP", "0") == "1"
 # Fusion calibration (kb/retrieval.py); values from docs/DECISIONS.md.
 KB_RETRIEVAL_COS_LO = float(env("KB_RETRIEVAL_COS_LO", "0.86"))
 KB_RETRIEVAL_COS_HI = float(env("KB_RETRIEVAL_COS_HI", "0.965"))

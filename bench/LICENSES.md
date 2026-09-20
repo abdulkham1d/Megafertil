@@ -3,8 +3,8 @@
 CLAUDE.md section 4: every model in this repo must have its license recorded here,
 with a link, before it is used. "Open source on GitHub" is not "commercial use
 allowed". Verified 2026-09-17 against the Hugging Face model API (`cardData.license`,
-`gated`) and the GitHub repository API (`license.spdx_id`). Re-verify before Phase 2
-starts; licenses change.
+`gated`) and the GitHub repository API (`license.spdx_id`); the Phase 2a rows on
+2026-09-19 (HF API and PyPI `license_expression`). Re-verify before Phase 2b; licenses change.
 
 Status legend: **OK** = permissive, commercial use allowed · **UNVERIFIED** = terms not
 confirmed in writing, do not ship · **REJECTED** = non-commercial or inaccessible, do
@@ -17,6 +17,7 @@ not use even for a demo.
 | islomov/rubaistt_v2_medium | Apache-2.0 | yes | no | OK | https://huggingface.co/islomov/rubaistt_v2_medium |
 | OvozifyLabs/whisper-small-uz-v1 | Apache-2.0 | yes | no | OK | https://huggingface.co/OvozifyLabs/whisper-small-uz-v1 |
 | openai/whisper-large-v3-turbo | MIT | yes | no | OK | https://huggingface.co/openai/whisper-large-v3-turbo |
+| Systran/faster-whisper-small (CTranslate2 conversion of openai/whisper-small; Phase 2a CPU STT) | MIT | yes | no | OK | https://huggingface.co/Systran/faster-whisper-small |
 
 ## VAD
 
@@ -100,6 +101,9 @@ Owner confirms before Phase 1 (CLAUDE.md section 12: no silent swaps).
 | SYSTRAN/faster-whisper | MIT | https://github.com/SYSTRAN/faster-whisper |
 | OpenNMT/CTranslate2 | MIT | https://github.com/OpenNMT/CTranslate2 |
 | transformers (Hugging Face) | Apache-2.0 | https://github.com/huggingface/transformers |
+| piper-tts 1.8 on PyPI (OHF-Voice/piper1-gpl; Phase 2a TTS runtime, in-process, server-side only) | GPL-3.0-or-later (PyPI `license_expression`, verified 2026-09-19) | https://pypi.org/project/piper-tts/ |
+| PyAudio (local mic/speaker transport) | MIT | https://pypi.org/project/PyAudio/ |
+| onnxruntime (Silero VAD, Piper inference) | MIT | https://github.com/microsoft/onnxruntime |
 
 ## Rejected: the license traps CLAUDE.md warned about
 

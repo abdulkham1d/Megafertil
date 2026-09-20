@@ -19,6 +19,9 @@ class SearchIn(Schema):
     query: str = Field(min_length=1, max_length=2000)
     lang: Literal["uz", "ru"] = "ru"
     top_k: int = Field(default=3, ge=1, le=10)
+    # Diagnostic only (retrieval regression set): also rank needs_review entries. The
+    # agent never sets it, and the controller refuses to speak such a hit anyway.
+    include_review: bool = False
 
 
 class HitOut(Schema):
@@ -34,6 +37,8 @@ class HitOut(Schema):
     score: float
     vec_score: float
     fts_score: float
+    cosine: float | None = None
+    uz_status: str = "missing"
 
 
 class EntryOut(Schema):
@@ -47,11 +52,12 @@ class EntryOut(Schema):
     risk_tier: int
     needs_review: bool
     active: bool
+    uz_status: str
 
 
 @router.post("/search", response=list[HitOut], summary="Hybrid search over speakable KB questions")
 def api_search(request: HttpRequest, payload: SearchIn):
-    return search(payload.query, payload.lang, payload.top_k)
+    return search(payload.query, payload.lang, payload.top_k, include_review=payload.include_review)
 
 
 @router.get("/entries/{number}", response=EntryOut, summary="One KB entry by its number")
@@ -67,6 +73,7 @@ def api_status(request: HttpRequest):
         "speakable": speakable.count(),
         "languages": {
             "ru": speakable.exclude(answer_ru="").count(),
-            "uz": speakable.exclude(answer_uz="").count(),
+            # Uzbek: approved texts only (rule 11) — drafts are never spoken
+            "uz": speakable.filter(uz_status="approved").exclude(answer_uz="").count(),
         },
     }

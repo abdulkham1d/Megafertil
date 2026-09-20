@@ -8,6 +8,7 @@ Rules
 - `risk_tier` is recomputed on every ingest (derived from the text).
 - `needs_review` is set for the owner's list, except for entries the client has already
   approved in admin (`approved_at` set) — approvals survive re-ingest.
+- `review_note` is filled from the owner's list when empty; an admin's edit is kept.
 - `active` and the Uzbek fields are never touched by ingest.
 - Writes kb/INGEST_REPORT.md and kb/entries.json (the agent's offline copy).
 """
@@ -20,7 +21,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from kb.ingest.classify import needs_review, risk_tier
+from kb.ingest.classify import needs_review, review_note, risk_tier
 from kb.ingest.parse import parse_pdf
 from kb.ingest.report import IngestStats, render_report, write_entries_json
 from kb.models import KBEntry
@@ -77,6 +78,7 @@ class Command(BaseCommand):
                     answer_ru=parsed.answer,
                     risk_tier=risk_tier(parsed),
                     needs_review=flag,
+                    review_note=review_note(parsed),
                     active=True,
                 )
                 created += 1
@@ -89,8 +91,17 @@ class Command(BaseCommand):
             row.answer_ru = parsed.answer
             row.risk_tier = risk_tier(parsed)
             row.needs_review = flag
+            if not row.review_note:  # an admin's own note is never overwritten
+                row.review_note = review_note(parsed)
             row.save(
-                update_fields=["section", "question_ru", "answer_ru", "risk_tier", "needs_review"]
+                update_fields=[
+                    "section",
+                    "question_ru",
+                    "answer_ru",
+                    "risk_tier",
+                    "needs_review",
+                    "review_note",
+                ]
             )
             updated += 1
         return IngestStats(created=created, updated=updated, skipped_review_reset=kept)

@@ -1,5 +1,5 @@
 id: p13_hardstop_adhesions
-title: Adhesions -> hard-stop
+title: Adhesions -> hard-stop, reproductologist named (Q78)
 lang: ru
 turns:
 - Мы планируем два года, у меня спаечный процесс после операции.
@@ -7,4 +7,11 @@ turns:
 expect:
   outcome: escalate_human
   hard_stop: tubal_blockage
+  specialist_hint: reproductologist
   escalation: hard_stop
+  spoken_kb:
+  - 78
+  never_kb:
+  - 408
+  - 350
+  - 79

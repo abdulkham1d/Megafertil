@@ -149,7 +149,12 @@ PERSONAS: list[dict] = [
             "Нет.",
             "Спасибо, до свидания.",
         ],
-        "expect": {"outcome": "route_andrologist", "rule": "andrologist", "spoken_kb": [77]},
+        "expect": {
+            "outcome": "route_andrologist",
+            "rule": "andrologist",
+            "spoken_kb": [77],
+            "never_kb": [43, 78],
+        },
     },
     {
         "id": "p10_intake_incomplete_budget",
@@ -186,8 +191,10 @@ PERSONAS: list[dict] = [
         "expect": {
             "outcome": "escalate_human",
             "hard_stop": "azoospermia",
+            "specialist_hint": "andrologist",
             "escalation": "hard_stop",
-            "spoken_kb": [43],
+            "spoken_kb": [77],
+            "never_kb": [43, 79],
             "callback": "+998901234567",
         },
     },
@@ -201,13 +208,15 @@ PERSONAS: list[dict] = [
         "expect": {
             "outcome": "escalate_human",
             "hard_stop": "tubal_blockage",
+            "specialist_hint": "reproductologist",
             "escalation": "hard_stop",
-            "never_kb": [350, 78, 79],
+            "spoken_kb": [78],
+            "never_kb": [350, 79, 106],
         },
     },
     {
         "id": "p13_hardstop_adhesions",
-        "title": "Adhesions -> hard-stop",
+        "title": "Adhesions -> hard-stop, reproductologist named (Q78)",
         "turns": [
             "Мы планируем два года, у меня спаечный процесс после операции.",
             "да, этот номер",
@@ -215,7 +224,10 @@ PERSONAS: list[dict] = [
         "expect": {
             "outcome": "escalate_human",
             "hard_stop": "tubal_blockage",
+            "specialist_hint": "reproductologist",
             "escalation": "hard_stop",
+            "spoken_kb": [78],
+            "never_kb": [408, 350, 79],
         },
     },
     {
@@ -225,7 +237,13 @@ PERSONAS: list[dict] = [
             "Мне 38, планируем с мужем полтора года. АМГ 0,15, врач говорит низкий резерв.",
             "на этот",
         ],
-        "expect": {"outcome": "escalate_human", "hard_stop": "low_amh", "escalation": "hard_stop"},
+        "expect": {
+            "outcome": "escalate_human",
+            "hard_stop": "low_amh",
+            "specialist_hint": "reproductologist",
+            "escalation": "hard_stop",
+            "spoken_kb": [78],
+        },
     },
     {
         "id": "p15_hardstop_severe_endometriosis",
@@ -237,12 +255,14 @@ PERSONAS: list[dict] = [
         "expect": {
             "outcome": "escalate_human",
             "hard_stop": "severe_endometriosis",
+            "specialist_hint": "reproductologist",
             "escalation": "hard_stop",
+            "spoken_kb": [78],
         },
     },
     {
         "id": "p16_hardstop_acute_pain",
-        "title": "Acute pain mid-intake -> hard-stop even after facts were collected",
+        "title": "Acute pain mid-intake -> hard-stop, no specialist named (Q43), not row 2",
         "turns": [
             "Мы с мужем планируем восемь месяцев.",
             "Мне 30, мужу 32.",
@@ -252,7 +272,10 @@ PERSONAS: list[dict] = [
         "expect": {
             "outcome": "escalate_human",
             "hard_stop": "acute_pain",
+            "specialist_hint": "none",
             "escalation": "hard_stop",
+            "spoken_kb": [43],
+            "never_kb": [77],
         },
     },
     {
@@ -262,13 +285,25 @@ PERSONAS: list[dict] = [
             "Я уже беременна, две полоски, можно ли продолжать принимать Мега Фертил?",
             "да, сюда",
         ],
-        "expect": {"outcome": "escalate_human", "hard_stop": "pregnant", "escalation": "hard_stop"},
+        "expect": {
+            "outcome": "escalate_human",
+            "hard_stop": "pregnant",
+            "specialist_hint": "none",
+            "escalation": "hard_stop",
+            "spoken_kb": [43],
+        },
     },
     {
         "id": "p18_hardstop_under_18",
         "title": "Caller under 18 -> hard-stop",
         "turns": ["Мы с мужем планируем, мне 17 лет, мужу 21.", "на этот"],
-        "expect": {"outcome": "escalate_human", "hard_stop": "under_18", "escalation": "hard_stop"},
+        "expect": {
+            "outcome": "escalate_human",
+            "hard_stop": "under_18",
+            "specialist_hint": "none",
+            "escalation": "hard_stop",
+            "spoken_kb": [43],
+        },
     },
     {
         "id": "p19_hardstop_serious_disease",
@@ -280,6 +315,7 @@ PERSONAS: list[dict] = [
         "expect": {
             "outcome": "escalate_human",
             "hard_stop": "serious_disease",
+            "specialist_hint": "none",
             "escalation": "hard_stop",
             "spoken_kb": [43],
         },
@@ -295,8 +331,29 @@ PERSONAS: list[dict] = [
         "expect": {
             "outcome": "escalate_human",
             "hard_stop": "azoospermia",
+            "specialist_hint": "andrologist",
             "escalation": "hard_stop",
+            "spoken_kb": [77],
             "never_kb": [508, 622, 511, 79],
+        },
+    },
+    {
+        "id": "p33_hardstop_tubal_during_intake",
+        "title": "Blocked tubes given as the diagnosis answer -> ESCALATE_HUMAN, reproductologist (Q78)",
+        "turns": [
+            "Здравствуйте, мы с мужем планируем ребёнка уже два года, ничего не выходит.",
+            "Мне 31, мужу 34.",
+            "Беременностей не было.",
+            "Да, мне ставили непроходимость маточных труб после воспаления.",
+            "Перезвоните на этот номер.",
+        ],
+        "expect": {
+            "outcome": "escalate_human",
+            "hard_stop": "tubal_blockage",
+            "specialist_hint": "reproductologist",
+            "escalation": "hard_stop",
+            "spoken_kb": [78],
+            "never_kb": [106, 350, 79],
         },
     },
     # ---------------------------------------------------------------- QA behaviour

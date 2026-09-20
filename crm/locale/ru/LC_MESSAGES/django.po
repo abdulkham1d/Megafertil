@@ -412,3 +412,62 @@ msgstr "Отметить выбранные эскалации решённым�
 
 msgid "%(count)d escalation(s) resolved."
 msgstr "Решено эскалаций: %(count)d."
+
+# ---- Phase 2a: Uzbek text status, voice stage latencies
+msgid "Uzbek status"
+msgstr "Статус узбекского текста"
+
+msgid "missing"
+msgstr "отсутствует"
+
+msgid "draft"
+msgstr "черновик"
+
+msgid "approved"
+msgstr "утверждён"
+
+msgid "Uzbek approved by"
+msgstr "узбекский текст утвердил"
+
+msgid "Uzbek approved at"
+msgstr "узбекский текст утверждён"
+
+msgid "Approve Uzbek text of selected entries"
+msgstr "Утвердить узбекский текст выбранных записей"
+
+msgid "%(approved)d Uzbek text(s) approved, %(skipped)d skipped (no Uzbek text)."
+msgstr "Утверждено узбекских текстов: %(approved)d, пропущено (нет текста): %(skipped)d."
+
+msgid "stage latencies"
+msgstr "задержки по этапам"
+
+msgid "Stages"
+msgstr "Этапы"
+
+# ---- Phase 3b-1: CRM UI review trail
+msgid "review note"
+msgstr "примечание к проверке"
+
+msgid "KB review event"
+msgstr "событие проверки записи"
+
+msgid "KB review events"
+msgstr "события проверки записей"
+
+msgid "action"
+msgstr "действие"
+
+msgid "user"
+msgstr "пользователь"
+
+msgid "Uzbek draft saved"
+msgstr "сохранён узбекский черновик"
+
+msgid "Uzbek text approved"
+msgstr "узбекский текст утверждён"
+
+msgid "Russian text approved"
+msgstr "русский текст утверждён"
+
+msgid "Review flag cleared"
+msgstr "снят флаг проверки"

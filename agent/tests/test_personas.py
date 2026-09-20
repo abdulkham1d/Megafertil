@@ -27,20 +27,31 @@ def load(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
+def _collect(node, lang: str, out: list[str]) -> None:
+    """Every fixed text for `lang`: leaves are {ru:, uz:} nodes (str or list of str),
+    branches (intake_questions, verdict_intro, specialist_intro) nest one level deeper."""
+    if isinstance(node, dict) and lang in node:
+        value = node[lang]
+        out.extend(value if isinstance(value, list) else [value])
+    elif isinstance(node, dict):
+        for child in node.values():
+            _collect(child, lang, out)
+
+
 def fixed_phrase_texts(lang: str) -> list[str]:
-    phrases = load_phrases(lang)
-    data = phrases._data
+    data = load_phrases(lang)._data
     texts: list[str] = []
     for key, node in data.items():
-        if key == "intake_questions":
-            texts.extend(phrases.question(k) for k in node)
-        elif key == "verdict_intro":
-            texts.extend(node[v][lang] for v in node)
-        elif key == "clarify":
-            continue
-        elif isinstance(node, dict) and lang in node:
-            texts.append(node[lang])
+        if key != "clarify":  # a template, matched by regex below
+            _collect(node, lang, texts)
     return sorted(texts, key=len, reverse=True)
+
+
+SPECIALIST_WORD = {  # what the caller must hear for each hint (ru)
+    "andrologist": "андролог",
+    "reproductologist": "репродуктолог",
+    "none": "специалист",
+}
 
 
 def is_fixed_phrase(text: str, lang: str) -> bool:
@@ -75,6 +86,14 @@ def test_persona(path, make_controller, entries, needs_review_numbers):
         assert session.verdict is not None and session.verdict.rule_id == expect["rule"]
     if "hard_stop" in expect:
         assert session.verdict is not None and session.verdict.hard_stop_id == expect["hard_stop"]
+    if "specialist_hint" in expect:
+        hint = expect["specialist_hint"]
+        assert session.verdict is not None and session.verdict.specialist_hint == hint
+        line = next(t for t in agent_turns if t.escalation_reason == "hard_stop")
+        assert SPECIALIST_WORD[hint] in line.text.lower(), f"{persona['id']}: {line.text!r}"
+        assert line.text.lower().index(SPECIALIST_WORD[hint]) < line.text.index(
+            load_phrases(persona["lang"]).get("callback_ask")
+        ), "the specialist is named before the callback promise"
     if "escalation" in expect:
         reason = session.escalation.reason if session.escalation else None
         assert reason == expect["escalation"], f"{persona['id']}: escalation {reason}"
@@ -93,6 +112,14 @@ def test_persona(path, make_controller, entries, needs_review_numbers):
     # ---- global invariants
     assert session.questions_asked <= expect.get("max_questions", 10)
     review_answers = [e["answer_ru"] for e in entries if e["number"] in needs_review_numbers]
+    answers = {e["number"]: e["answer_ru"] for e in entries}
+    acks = load_phrases(persona["lang"])._data["answer_ack"][persona["lang"]]
+    for turn in agent_turns:
+        if turn.kb_number and turn.state not in ("RULES", "CLOSE"):
+            # a QA answer is verbatim but wrapped: ack in front, follow-up behind
+            assert turn.text != answers[turn.kb_number], f"{persona['id']}: clipped answer"
+            assert any(turn.text.startswith(a) for a in acks), f"{persona['id']}: {turn.text!r}"
+            assert turn.text.endswith("?"), f"{persona['id']}: no follow-up: {turn.text!r}"
     for turn in agent_turns:
         assert turn.kb_number not in needs_review_numbers, (
             f"{persona['id']}: cited needs_review Q{turn.kb_number}"

@@ -1,0 +1,278 @@
+{
+  "app": {
+    "title": "Mega Fertil CRM",
+    "loading": "Загрузка…",
+    "error": "Ошибка: {{message}}",
+    "retry": "Повторить",
+    "notFound": "Страница не найдена",
+    "noAccess": "У этой учётной записи нет роли в CRM. Обратитесь к администратору."
+  },
+  "nav": {
+    "kb": "База знаний",
+    "calls": "Звонки",
+    "logout": "Выйти",
+    "role": {
+      "admin": "администратор",
+      "consultant": "консультант"
+    }
+  },
+  "login": {
+    "title": "Вход в CRM",
+    "username": "Логин",
+    "password": "Пароль",
+    "submit": "Войти",
+    "submitting": "Вход…",
+    "invalid": "Неверный логин или пароль",
+    "noRole": "У этой учётной записи нет роли в CRM",
+    "failed": "Не удалось войти: {{message}}"
+  },
+  "common": {
+    "all": "Все",
+    "yes": "Да",
+    "no": "Нет",
+    "search": "Поиск",
+    "searchKbPlaceholder": "Текст вопроса или ответа, либо номер (Q511)",
+    "searchCallsPlaceholder": "Номер телефона или имя лида",
+    "reset": "Сбросить",
+    "apply": "Применить",
+    "page": "Страница {{page}} из {{pages}}",
+    "total": "Всего: {{count}}",
+    "prev": "Назад",
+    "next": "Вперёд",
+    "nothingFound": "Ничего не найдено",
+    "backToList": "К списку",
+    "save": "Сохранить",
+    "saving": "Сохранение…",
+    "saved": "Сохранено",
+    "unsavedChanges": "Есть несохранённые изменения",
+    "dash": "—",
+    "ms": "мс",
+    "seconds": "с"
+  },
+  "kb": {
+    "listTitle": "База знаний",
+    "entryTitle": "Запись Q{{number}}",
+    "filters": {
+      "section": "Раздел",
+      "riskTier": "Уровень риска",
+      "needsReview": "Флаг проверки",
+      "needsReviewYes": "Ожидают проверки",
+      "needsReviewNo": "Проверены",
+      "approved": "Русский текст",
+      "approvedYes": "Утверждён",
+      "approvedNo": "Не утверждён",
+      "uzStatus": "Узбекский текст",
+      "active": "Активность",
+      "activeYes": "Активные",
+      "activeNo": "Отключённые"
+    },
+    "columns": {
+      "number": "№",
+      "section": "Раздел",
+      "question": "Вопрос (ru)",
+      "riskTier": "Риск",
+      "needsReview": "Проверка",
+      "approved": "RU",
+      "uzStatus": "UZ"
+    },
+    "counts": {
+      "total": "записей",
+      "needsReview": "ожидают проверки",
+      "approved": "русский утверждён",
+      "uzDraft": "узбекских черновиков",
+      "uzApproved": "узбекских утверждено"
+    },
+    "badges": {
+      "needsReview": "Требует проверки",
+      "approved": "RU утверждён",
+      "notApproved": "RU не утверждён",
+      "inactive": "Отключена",
+      "tier": "Риск {{tier}}"
+    },
+    "russian": "Русский текст",
+    "uzbek": "Узбекский текст",
+    "question": "Вопрос",
+    "answer": "Ответ",
+    "questionUzPlaceholder": "Savol o‘zbek tilida",
+    "answerUzPlaceholder": "Javob o‘zbek tilida",
+    "readOnlyHint": "Только чтение. Русский текст правится в Django admin.",
+    "reviewNote": "Примечание к проверке",
+    "reviewNoteEmpty": "Причина не указана. См. CLAUDE.md §9.",
+    "actions": {
+      "saveDraft": "Сохранить черновик UZ",
+      "approveUz": "Утвердить узбекский текст",
+      "approveRu": "Утвердить русский текст",
+      "clearReview": "Снять флаг проверки",
+      "approveUzNeedsText": "Сначала заполните вопрос и ответ на узбекском",
+      "adminOnly": "Только администратор",
+      "alreadyApprovedUz": "Узбекский текст утверждён",
+      "alreadyApprovedRu": "Русский текст утверждён",
+      "notFlagged": "Флаг не установлен"
+    },
+    "approvedBy": "утвердил {{user}}, {{at}}",
+    "uzApprovedBy": "узбекский утвердил {{user}}, {{at}}",
+    "history": "История проверки",
+    "historyEmpty": "Действий пока не было",
+    "position": "{{index}} из {{total}}",
+    "positionOutside": "вне текущего фильтра",
+    "shortcuts": "Клавиши: Alt+↓ / ] — следующая, Alt+↑ / [ — предыдущая, Ctrl+S — сохранить черновик",
+    "saveFailed": "Не удалось сохранить: {{message}}",
+    "actionFailed": "Действие не выполнено: {{message}}",
+    "done": {
+      "saveDraft": "Черновик сохранён",
+      "approveUz": "Узбекский текст утверждён",
+      "approveRu": "Русский текст утверждён",
+      "clearReview": "Флаг проверки снят"
+    }
+  },
+  "calls": {
+    "listTitle": "Звонки",
+    "callTitle": "Звонок #{{id}}",
+    "filters": {
+      "dateFrom": "С даты",
+      "dateTo": "По дату",
+      "lang": "Язык",
+      "outcome": "Исход",
+      "hasEscalation": "Эскалация",
+      "hasEscalationYes": "С эскалацией",
+      "hasEscalationNo": "Без эскалации",
+      "hasRecording": "Запись",
+      "hasRecordingYes": "Есть запись",
+      "hasRecordingNo": "Без записи"
+    },
+    "columns": {
+      "id": "#",
+      "started": "Начало",
+      "caller": "Абонент",
+      "direction": "Направление",
+      "lang": "Язык",
+      "outcome": "Исход",
+      "duration": "Длит.",
+      "turns": "Реплик",
+      "recording": "Запись",
+      "escalation": "Эскалация",
+      "review": "Проверка",
+      "lead": "Лид"
+    },
+    "header": {
+      "started": "Начало",
+      "ended": "Окончание",
+      "duration": "Длительность",
+      "direction": "Направление",
+      "from": "Откуда",
+      "to": "Куда",
+      "lang": "Язык",
+      "outcome": "Исход",
+      "finalState": "Конечное состояние",
+      "lead": "Лид",
+      "needsReview": "Требует проверки"
+    },
+    "recording": "Запись разговора",
+    "noRecording": "Записи для этого звонка нет.",
+    "intake": "Данные анкеты",
+    "intakeEmpty": "Анкета пуста.",
+    "escalations": "Эскалации",
+    "escalation": {
+      "reason": "Причина",
+      "callback": "Телефон для перезвона",
+      "notes": "Заметки",
+      "assigned": "Назначена",
+      "resolved": "Решена",
+      "open": "Открыта",
+      "resolvedAt": "решена {{at}}",
+      "unassigned": "не назначена"
+    },
+    "transcript": "Транскрипт",
+    "transcriptEmpty": "Реплик нет.",
+    "turn": {
+      "idx": "#",
+      "time": "Время",
+      "speaker": "Кто",
+      "text": "Текст",
+      "intent": "Интент",
+      "state": "Состояние",
+      "kb": "База знаний",
+      "score": "Скор",
+      "latency": "Задержка",
+      "stages": "Этапы",
+      "interrupted": "прервана на {{ms}} мс",
+      "openEntry": "Открыть запись Q{{number}}"
+    },
+    "stages": {
+      "vad_end_ms": "VAD",
+      "stt_final_ms": "STT",
+      "rules_retrieval_ms": "правила",
+      "llm_first_token_ms": "LLM",
+      "tts_first_chunk_ms": "TTS",
+      "interrupted_after_ms": "прервана"
+    }
+  },
+  "enums": {
+    "speaker": {
+      "caller": "Абонент",
+      "agent": "Агент"
+    },
+    "direction": {
+      "inbound": "Входящий",
+      "outbound": "Исходящий"
+    },
+    "language": {
+      "uz": "узб",
+      "ru": "рус",
+      "": "—"
+    },
+    "outcome": {
+      "route_andrologist": "К андрологу",
+      "route_reproductologist": "К репродуктологу",
+      "recommend_product": "Рекомендован препарат",
+      "route_doctor_and_product": "Врач и препарат",
+      "escalate_human": "Передан консультанту",
+      "escalate_qa": "Вопрос без ответа",
+      "no_answer": "Нет ответа",
+      "voicemail": "Автоответчик",
+      "": "—"
+    },
+    "intent": {
+      "intake_answer": "ответ анкеты",
+      "product_question": "вопрос о препарате",
+      "off_topic": "не по теме",
+      "small_talk": "разговор",
+      "request_human": "просит человека",
+      "goodbye": "прощание",
+      "": ""
+    },
+    "state": {
+      "GREETING": "Приветствие",
+      "LISTEN": "Слушание",
+      "INTAKE": "Анкета",
+      "RULES": "Правила",
+      "QA": "Вопросы",
+      "CLOSE": "Завершение",
+      "": "—"
+    },
+    "uzStatus": {
+      "missing": "отсутствует",
+      "draft": "черновик",
+      "approved": "утверждён"
+    },
+    "riskTier": {
+      "1": "1 — фактический",
+      "2": "2 — ситуативный",
+      "3": "3 — клиническое утверждение"
+    },
+    "reviewAction": {
+      "save_uz_draft": "сохранён узбекский черновик",
+      "approve_uz": "узбекский текст утверждён",
+      "approve_ru": "русский текст утверждён",
+      "clear_needs_review": "снят флаг проверки"
+    },
+    "escalationReason": {
+      "hard_stop": "Стоп-условие",
+      "request_human": "Абонент просит человека",
+      "low_confidence": "Вопрос не покрыт базой знаний",
+      "off_topic_limit": "Три реплики не по теме",
+      "intake_incomplete": "Анкета не завершена за десять вопросов",
+      "other": "Другое"
+    }
+  }
+}

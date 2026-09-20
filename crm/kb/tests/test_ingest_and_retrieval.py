@@ -224,7 +224,10 @@ def test_kb_search_endpoint_uses_search(api_client, kb_entries, monkeypatch):
     from kb import api as kb_api
     from kb.retrieval import Hit
 
-    def fake_search(query, lang, top_k):
+    seen = {}
+
+    def fake_search(query, lang, top_k, *, include_review=False):
+        seen["include_review"] = include_review
         return [
             Hit(
                 entry_id=1,
@@ -239,6 +242,7 @@ def test_kb_search_endpoint_uses_search(api_client, kb_entries, monkeypatch):
                 score=0.91,
                 vec_score=0.8,
                 fts_score=0.6,
+                cosine=0.944,
             )
         ]
 
@@ -249,6 +253,13 @@ def test_kb_search_endpoint_uses_search(api_client, kb_entries, monkeypatch):
         content_type="application/json",
     )
     assert r.status_code == 200 and r.json()[0]["number"] == 511 and r.json()[0]["score"] == 0.91
+    assert r.json()[0]["cosine"] == 0.944 and seen["include_review"] is False
+    r = api_client.post(
+        "/api/kb/search",
+        data=json.dumps({"query": "капсулы", "lang": "ru", "include_review": True}),
+        content_type="application/json",
+    )
+    assert r.status_code == 200 and seen["include_review"] is True  # diagnostic flag
     r = api_client.post(
         "/api/kb/search",
         data=json.dumps({"query": "", "lang": "ru"}),

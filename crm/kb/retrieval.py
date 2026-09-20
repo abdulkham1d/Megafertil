@@ -16,7 +16,8 @@ lexemes → 0.09, six of six → 0.78), which no single saturation constant can 
 
 Only speakable entries (active and not needs_review) are searched by default: an entry
 awaiting the client's approval must never be answered from (rule 7), so it is treated
-as absent and the caller's question escalates if nothing approved matches.
+as absent and the caller's question escalates if nothing approved matches. In Uzbek the
+entry additionally needs `uz_status = approved` (rule 11: never a draft).
 """
 
 from __future__ import annotations
@@ -53,6 +54,8 @@ class Hit:
     score: float
     vec_score: float
     fts_score: float
+    cosine: float | None = None  # raw e5 cosine when the entry was a vector candidate
+    uz_status: str = "missing"
 
 
 def scale_cosine(cosine: float) -> float:
@@ -117,11 +120,12 @@ def lexeme_index(lang: str, include_review: bool = False) -> LexemeIndex:
     if cached and time.monotonic() - cached[0] < _INDEX_TTL_S:
         return cached[1]
     review_clause = "" if include_review else " AND NOT needs_review"
+    lang_clause = " AND uz_status = 'approved'" if lang == "uz" else ""
     field = f"question_{lang}"
     with connection.cursor() as cur:
         cur.execute(
             f"SELECT id, to_tsvector(%s, {field})::text FROM kb_kbentry "
-            f"WHERE active{review_clause} AND {field} <> ''",
+            f"WHERE active{review_clause}{lang_clause} AND {field} <> ''",
             [_fts_config(lang)],
         )
         docs = {row[0]: parse_lexemes(row[1]) for row in cur.fetchall()}
@@ -148,6 +152,8 @@ def vector_candidates(
     qs = KBEmbedding.objects.filter(lang=lang, entry__active=True)
     if not include_review:
         qs = qs.filter(entry__needs_review=False)
+    if lang == "uz":
+        qs = qs.filter(entry__uz_status="approved")
     rows = (
         qs.annotate(distance=CosineDistance("vector", query_vector))
         .order_by("distance")
@@ -200,6 +206,8 @@ def search(
                 score=round(fuse(v, f), 4),
                 vec_score=round(v, 4),
                 fts_score=round(f, 4),
+                cosine=round(vec[entry_id], 4) if entry_id in vec else None,
+                uz_status=e.uz_status,
             )
         )
     hits.sort(key=lambda h: (-h.score, h.number))

@@ -7,7 +7,11 @@ turns:
 expect:
   outcome: escalate_human
   hard_stop: azoospermia
+  specialist_hint: andrologist
   escalation: hard_stop
   spoken_kb:
+  - 77
+  never_kb:
   - 43
+  - 79
   callback: '+998901234567'

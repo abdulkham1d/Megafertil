@@ -7,7 +7,7 @@ first matching rule; hard-stops are checked first by agent.rules.hard_stops.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +23,9 @@ VERDICTS = (
     "ROUTE_DOCTOR_AND_PRODUCT",
     "ESCALATE_HUMAN",
 )
+
+
+SPECIALIST_HINTS = ("andrologist", "reproductologist", "none")
 
 
 class RuleError(ValueError):
@@ -45,6 +48,9 @@ class HardStop:
     condition: Mapping[str, Any]
     kb: tuple[int, ...] = ()
     enabled: bool = True
+    # Which specialist the caller hears about before the callback promise (section 7):
+    # andrologist (Q77) | reproductologist (Q78) | none (Q43, "profile specialist").
+    specialist_hint: str = "none"
 
 
 @dataclass(frozen=True)
@@ -65,6 +71,14 @@ class RoutingTable:
     required_facts: tuple[RequiredFact, ...]
     min_questions: int
     max_questions: int
+    # KB entry spoken as the specialist line per hint (rule 2), e.g. {"andrologist": 77}.
+    specialist_lines: Mapping[str, int] = field(default_factory=dict)
+
+    def hard_stop(self, stop_id: str) -> HardStop:
+        return next(s for s in self.hard_stops if s.id == stop_id)
+
+    def specialist_line(self, hint: str) -> int:
+        return self.specialist_lines[hint]
 
 
 @dataclass(frozen=True)
@@ -80,6 +94,7 @@ class Decision:
     rule_id: str
     kb: tuple[int, ...]
     hard_stop_id: str | None = None
+    specialist_hint: str = "none"
 
 
 # ----------------------------------------------------------------------------- loading
@@ -101,9 +116,17 @@ def load_table(path: Path = ROUTING_YAML) -> RoutingTable:
             condition=_condition_of(n),
             kb=tuple(n.get("kb", ())),
             enabled=bool(n.get("enabled", True)),
+            specialist_hint=str(n.get("specialist_hint", "none")),
         )
         for n in data["hard_stops"]
     )
+    for stop in hard_stops:
+        if stop.specialist_hint not in SPECIALIST_HINTS:
+            raise RuleError(f"{stop.id}: unknown specialist_hint {stop.specialist_hint!r}")
+    lines = {str(k): int(v) for k, v in (data.get("specialist_lines") or {}).items()}
+    for hint in SPECIALIST_HINTS:
+        if hint not in lines:
+            raise RuleError(f"specialist_lines is missing the {hint!r} entry")
     rules = tuple(
         Rule(
             id=n["id"],
@@ -129,7 +152,7 @@ def load_table(path: Path = ROUTING_YAML) -> RoutingTable:
         if rf.key not in IntakeFacts.model_fields:
             raise RuleError(f"required fact {rf.key} is not an IntakeFacts field")
     budget = data["question_budget"]
-    return RoutingTable(hard_stops, rules, required, int(budget["min"]), int(budget["max"]))
+    return RoutingTable(hard_stops, rules, required, int(budget["min"]), int(budget["max"]), lines)
 
 
 # --------------------------------------------------------------------------- evaluation
@@ -212,7 +235,7 @@ def route(
     for rule in sorted(table.rules, key=lambda r: r.priority):
         if rule.condition == {"hard_stop": True}:
             if ctx.hard_stop:
-                return Decision(rule.verdict, rule.id, rule.kb, hard_stop_id)
+                return hard_stop_decision(table, rule, hard_stop_id)
             continue
         if rule.condition == {"intake_incomplete": True}:
             if ctx.intake_incomplete:
@@ -225,6 +248,14 @@ def route(
         if evaluate(rule.condition, ctx):
             return Decision(rule.verdict, rule.id, rule.kb)
     return None
+
+
+def hard_stop_decision(table: RoutingTable, rule: Rule, stop_id: str) -> Decision:
+    """ESCALATE_HUMAN for a triggered hard-stop: the KB line and the specialist hint come
+    from the hard-stop itself (section 7), not from the row."""
+    stop = table.hard_stop(stop_id)
+    line = table.specialist_line(stop.specialist_hint)
+    return Decision(rule.verdict, rule.id, (line,), stop_id, stop.specialist_hint)
 
 
 def rule_matches(table: RoutingTable, rule_id: str, facts: IntakeFacts) -> bool:

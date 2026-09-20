@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from agent.intake.schema import IntakeFacts
-from agent.rules.hard_stops import hard_stop_matches, triggered
+from agent.rules.hard_stops import hard_stop_matches, specialist_hint, triggered
 
 CASES = [
     ("azoospermia", IntakeFacts(sperm_quality="azoospermia"), IntakeFacts(sperm_quality="reduced")),
@@ -57,6 +57,23 @@ def test_all_hard_stops_from_claude_md_exist(table):
         "serious_disease",
         "recurrent_miscarriage",
     }
+
+
+def test_specialist_hint_per_hard_stop(table):
+    """Section 7: the caller hears which specialist (Q77 / Q78) before the callback."""
+    expected = {
+        "azoospermia": "andrologist",
+        "tubal_blockage": "reproductologist",
+        "low_amh": "reproductologist",
+        "severe_endometriosis": "reproductologist",
+        "acute_pain": "none",  # either partner's pain; no specialist named (owner decision)
+        "pregnant": "none",
+        "under_18": "none",
+        "serious_disease": "none",
+        "recurrent_miscarriage": "reproductologist",
+    }
+    assert {s.id: specialist_hint(table, s.id) for s in table.hard_stops} == expected
+    assert table.specialist_lines == {"andrologist": 77, "reproductologist": 78, "none": 43}
 
 
 def test_proposed_recurrent_miscarriage_is_disabled_until_client_confirms(table):

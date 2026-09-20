@@ -20,7 +20,9 @@ RUN uv sync --frozen --no-dev --extra crm --extra retrieval --no-install-project
 COPY crm/ ./crm/
 COPY kb/source/ ./kb/source/
 COPY infra/crm-entrypoint.sh /usr/local/bin/crm-entrypoint
-RUN chmod +x /usr/local/bin/crm-entrypoint \
+# strip CR in case the script was edited on Windows (bash rejects a "bash\r" shebang)
+RUN sed -i 's/\r$//' /usr/local/bin/crm-entrypoint \
+    && chmod +x /usr/local/bin/crm-entrypoint \
     && useradd --create-home --uid 1000 app \
     && chown -R app:app /app
 USER app

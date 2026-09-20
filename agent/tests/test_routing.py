@@ -7,6 +7,7 @@ import pytest
 from agent.intake.schema import IntakeFacts, merge
 from agent.rules import hard_stops
 from agent.rules.routing import (
+    SPECIALIST_HINTS,
     RuleError,
     evaluate,
     intake_complete,
@@ -16,6 +17,7 @@ from agent.rules.routing import (
     rule_matches,
     rules_in_order,
 )
+from agent.tests.test_hard_stops import CASES as HARD_STOP_CASES
 
 COMPLETE = IntakeFacts(
     planning="both",
@@ -38,34 +40,36 @@ def test_table_shape(table):
     assert [r.id for r in rules_in_order(table)] == [
         "hard_stop",
         "andrologist",
-        "reproductologist_clinical",
         "reproductologist_history",
         "doctor_and_product",
         "product",
         "intake_incomplete",
     ]
-    assert [r.priority for r in rules_in_order(table)] == [1, 2, 3, 4, 5, 6, 7]
+    assert [r.priority for r in rules_in_order(table)] == [1, 2, 3, 4, 5, 6]
     assert (table.min_questions, table.max_questions) == (4, 10)
+    assert table.specialist_lines == {"andrologist": 77, "reproductologist": 78, "none": 43}
 
 
 # ---------------------------------------------------------------- row conditions
-def test_row2_andrologist(table):
+def test_row2_andrologist_is_varicocele_only(table):
+    """Azoospermia and acute pain are hard-stops, so the row keeps only varicocele 2-3."""
     assert rule_matches(table, "andrologist", facts(diagnoses=["varicocele_grade_2_3"]))
-    assert rule_matches(table, "andrologist", facts(sperm_quality="azoospermia"))
-    assert rule_matches(table, "andrologist", facts(acute_pain=True))
     assert not rule_matches(table, "andrologist", facts(diagnoses=["varicocele_grade_1"]))
+    assert not rule_matches(table, "andrologist", facts(sperm_quality="azoospermia"))
+    assert not rule_matches(table, "andrologist", facts(acute_pain=True))
     assert not rule_matches(table, "andrologist", facts(sperm_quality="reduced"))
 
 
-def test_row3_reproductologist_clinical(table):
-    for d in ("tubal_blockage", "adhesions", "endometriosis_severe", "low_amh"):
-        assert rule_matches(table, "reproductologist_clinical", facts(diagnoses=[d]))
-    assert rule_matches(table, "reproductologist_clinical", facts(amh=0.15))
-    assert not rule_matches(table, "reproductologist_clinical", facts(amh=0.2))
-    assert not rule_matches(table, "reproductologist_clinical", facts(diagnoses=["pcos"]))
+def test_hard_stop_conditions_appear_only_in_hard_stops(table):
+    """Owner decision 2026-09-18: a condition on the hard-stop list is in no routing row
+    (the old row 3 was deleted). Each hard-stop's positive facts alone match no row."""
+    rows = [r.id for r in table.rules if r.id != "hard_stop"]
+    for stop_id, positive, _negative in HARD_STOP_CASES:
+        for rule_id in rows:
+            assert not rule_matches(table, rule_id, positive), f"{rule_id} repeats {stop_id}"
 
 
-def test_row4_reproductologist_history(table):
+def test_row3_reproductologist_history(table):
     assert rule_matches(table, "reproductologist_history", facts(months_trying=25))
     assert not rule_matches(table, "reproductologist_history", facts(months_trying=24))
     for d in ("pcos", "endometriosis_mild", "other_female"):
@@ -73,7 +77,7 @@ def test_row4_reproductologist_history(table):
     assert not rule_matches(table, "reproductologist_history", facts(diagnoses=["other_male"]))
 
 
-def test_row5_doctor_and_product(table):
+def test_row4_doctor_and_product(table):
     assert rule_matches(table, "doctor_and_product", facts(months_trying=13, tests_done=[]))
     assert not rule_matches(table, "doctor_and_product", facts(months_trying=12, tests_done=[]))
     assert not rule_matches(
@@ -91,14 +95,14 @@ def test_row5_doctor_and_product(table):
     )
 
 
-def test_row6_product(table):
+def test_row5_product(table):
     assert rule_matches(table, "product", facts())  # pregravid preparation
     assert rule_matches(table, "product", facts(ivf_planned=True))
     assert rule_matches(table, "product", facts(sperm_quality="reduced"))
     assert not rule_matches(table, "product", IntakeFacts())  # nothing known -> no match
 
 
-def test_row1_and_row7_are_context_rows(table):
+def test_row1_and_row6_are_context_rows(table):
     ctx_rules = {r.id: r.condition for r in table.rules}
     assert ctx_rules["hard_stop"] == {"hard_stop": True}
     assert ctx_rules["intake_incomplete"] == {"intake_incomplete": True}
@@ -120,16 +124,39 @@ def test_route_precedence_hard_stop_first(table):
         and d.rule_id == "hard_stop"
         and d.hard_stop_id == "tubal_blockage"
     )
+    # the specialist line comes from the hard-stop's hint, not from a row (Q78)
+    assert d.specialist_hint == "reproductologist" and d.kb == (78,)
 
 
-def test_route_row3_is_shadowed_by_hard_stops(table):
-    """Row 3's conditions are all hard-stops (section 7); with hard-stops active the
-    verdict is ESCALATE_HUMAN, never ROUTE_REPRODUCTOLOGIST. Documented in DECISIONS."""
+def test_hard_stop_decision_names_the_specialist(table):
+    """Blocked tubes -> reproductologist (Q78); azoospermia -> andrologist (Q77);
+    pregnancy -> no specialist (Q43). The verdict is always ESCALATE_HUMAN."""
+    expected = {
+        "tubal_blockage": ("reproductologist", 78),
+        "low_amh": ("reproductologist", 78),
+        "severe_endometriosis": ("reproductologist", 78),
+        "azoospermia": ("andrologist", 77),
+        "acute_pain": ("none", 43),
+        "pregnant": ("none", 43),
+        "under_18": ("none", 43),
+        "serious_disease": ("none", 43),
+    }
+    for stop_id, (hint, line) in expected.items():
+        d = route(table, facts(), hard_stop_id=stop_id, questions_asked=0)
+        assert d.verdict == "ESCALATE_HUMAN" and d.hard_stop_id == stop_id
+        assert (d.specialist_hint, d.kb) == (hint, (line,)), stop_id
+    assert set(expected) == {s.id for s in table.hard_stops if s.enabled}
+    assert {s.specialist_hint for s in table.hard_stops} <= set(SPECIALIST_HINTS)
+
+
+def test_hard_stop_facts_never_reach_a_reproductologist_row(table):
+    """The former row 3 is gone: blocked tubes trigger the hard-stop and the
+    andrologist/reproductologist rows do not claim them."""
     f = facts(diagnoses=["tubal_blockage"])
     stop = hard_stops.triggered(table, f)
     assert stop is not None and stop.id == "tubal_blockage"
-    d = route(table, f, hard_stop_id=stop.id, questions_asked=4)
-    assert d.verdict == "ESCALATE_HUMAN"
+    assert route(table, f, hard_stop_id=stop.id, questions_asked=4).verdict == "ESCALATE_HUMAN"
+    assert not rule_matches(table, "reproductologist_history", f)
 
 
 def test_route_waits_for_minimum_questions(table):
@@ -199,14 +226,27 @@ def test_evaluate_operators():
         evaluate({"bogus": 1}, ctx)
 
 
-def test_load_table_rejects_bad_files(tmp_path):
+LINES = "specialist_lines: {andrologist: 77, reproductologist: 78, none: 43}\n"
+TAIL = "required_facts: [planning]\nquestion_budget: {min: 4, max: 10}\n"
+RULE = "  - {id: %s, priority: %d, verdict: RECOMMEND_PRODUCT, when: {field: planning, eq: both}}\n"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        LINES + "hard_stops: []\nrules:\n" + RULE % ("a", 2) + RULE % ("b", 1) + TAIL,
+        "hard_stops: []\nrules:\n" + RULE % ("a", 1) + TAIL,  # no specialist_lines
+        LINES
+        + "hard_stops:\n  - {id: x, specialist_hint: dentist, when: {field: pregnant, eq: true}}\n"
+        + "rules:\n"
+        + RULE % ("a", 1)
+        + TAIL,
+    ],
+    ids=["priorities", "missing-lines", "unknown-hint"],
+)
+def test_load_table_rejects_bad_files(tmp_path, text):
     bad = tmp_path / "r.yaml"
-    bad.write_text(
-        "hard_stops: []\nrules:\n  - {id: a, priority: 2, verdict: RECOMMEND_PRODUCT, when: {field: planning, eq: both}}\n"
-        "  - {id: b, priority: 1, verdict: RECOMMEND_PRODUCT, when: {field: planning, eq: both}}\n"
-        "required_facts: [planning]\nquestion_budget: {min: 4, max: 10}\n",
-        encoding="utf-8",
-    )
+    bad.write_text(text, encoding="utf-8")
     with pytest.raises(RuleError):
         load_table(bad)
 

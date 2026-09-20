@@ -65,15 +65,15 @@ phrases:
     domain_terms: []
   - id: uz_02
     lang: uz
-    text: "Erimning spermogrammasida harakatchanlik past, shifokor varikotsele ikkinchi daraja dedi."
+    text: "Erimning spermogrammasida harakatchanlik past, shifokor varikotsele ikkinchi daraja didi."
     domain_terms: [spermogramma, varikotsele]
   - id: uz_03
     lang: uz
-    text: "Men o'ttiz besh yoshdaman, AMG ko'rsatkichim nol butun o'ndan to'qqiz, Mega Fertil ichsam bo'ladimi?"
+    text: "Man o'ttiz besh yoshdaman, AMG ko'rsatkichim nol butun o'ndan to'qqiz, Mega Fertil ichsam bo'ladimi?"
     domain_terms: [AMG]
   - id: uz_04
     lang: uz
-    text: "Menda endometrioz bor, ginekolog operatsiya kerak deyapti."
+    text: "Manda endometrioz bor, ginekolog operatsiya qilish kere divotdi."
     domain_terms: [endometrioz]
   - id: uz_05
     lang: uz
@@ -99,7 +99,7 @@ phrases:
   - id: uz_10
     lang: uz
     mixed: true
-    text: "Salom, erimga Mega Fertil zakaz qilmoqchi edim, dostavka Toshkent bo'yicha bormi va narxi qancha?"
+    text: "Assalomu alekum, erimga Mega Fertil zakaz qilmoqchi edim, dostavka Toshkent bo'yicha bormi va narxi qancha?"
     domain_terms: []
 
 # Domain terms that must be covered, per language, in the spelling the reference

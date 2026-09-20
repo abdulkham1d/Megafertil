@@ -125,3 +125,41 @@ def test_full_worker_flow(api_client, kb_entries):
     )
     assert r.status_code == 200
     assert Call.objects.get(pk=call_id).turns.count() == 3
+
+
+@pytest.mark.django_db
+def test_turn_stage_latencies(api_client, call):
+    """Phase 2a: the voice pipeline posts per-stage latencies with each turn."""
+    url = f"/api/calls/{call.pk}/turns"
+    base = {"idx": 0, "speaker": "caller", "text": "hi", "lang": "ru", "state": "LISTEN"}
+    stages = {"vad_end_ms": 210, "stt_final_ms": 640}
+    r = post_json(api_client, url, {**base, "stages": stages})
+    assert r.status_code == 201
+    turn = Turn.objects.get(call=call, idx=0)
+    assert turn.stages_json == stages and turn.stages_display == "vad 210 · stt 640"
+    agent = {**base, "idx": 1, "speaker": "agent", "state": "RULES"}
+    r = post_json(
+        api_client,
+        url,
+        {
+            **agent,
+            "stages": {
+                "rules_retrieval_ms": 55,
+                "llm_first_token_ms": 900,
+                "tts_first_chunk_ms": 180,
+            },
+        },
+    )
+    assert r.status_code == 201
+    assert Turn.objects.get(call=call, idx=1).stages_display == "rules 55 · llm 900 · tts 180"
+    r = post_json(
+        api_client,
+        url,
+        {**agent, "stages": {"tts_first_chunk_ms": 180, "interrupted_after_ms": 2750}},
+    )
+    assert r.status_code == 200  # re-post of idx 1 after a barge-in
+    assert Turn.objects.get(call=call, idx=1).stages_display == "tts 180 · interrupted 2750"
+    assert post_json(api_client, url, {**base, "stages": {"bogus_ms": 1}}).status_code == 422
+    assert post_json(api_client, url, {**base, "stages": {"vad_end_ms": -1}}).status_code == 422
+    assert post_json(api_client, url, {**base, "idx": 2}).status_code == 201  # stages optional
+    assert Turn.objects.get(call=call, idx=2).stages_json == {}

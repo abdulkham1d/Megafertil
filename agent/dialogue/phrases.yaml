@@ -63,9 +63,19 @@ verdict_intro:
     ru: "По вашей ситуации специалисты рекомендуют сначала обследование у врача."
     uz: "Sizning holatingizda mutaxassislar avval shifokor tekshiruvini tavsiya qiladi."
 
+# Hard-stop opening line, chosen by the hard-stop's specialist_hint in routing.yaml
+# (section 7). It is followed by the KB specialist line (Q77 / Q78 / Q43) and callback_ask,
+# so the caller hears which specialist before the same-day callback promise.
 specialist_intro:
-  ru: "В такой ситуации нужен профильный специалист."
-  uz: "Bunday holatda profil mutaxassisi kerak."
+  none:
+    ru: "В такой ситуации нужен профильный специалист."
+    uz: "Bunday holatda profil mutaxassisi kerak."
+  andrologist:
+    ru: "В такой ситуации нужен уролог-андролог. К андрологу направляют в таких случаях."
+    uz: "Bunday holatda urolog-androlog kerak. Androlog shifokorga quyidagi holatlarda yo'naltiriladi."
+  reproductologist:
+    ru: "В такой ситуации нужен репродуктолог. Репродуктолог требуется в таких случаях."
+    uz: "Bunday holatda reproduktolog kerak. Reproduktolog quyidagi holatlarda talab qilinadi."
 
 callback_ask:
   ru: "Наш консультант перезвонит вам сегодня. По какому номеру удобно?"
@@ -74,6 +84,13 @@ callback_ask:
 callback_confirm:
   ru: "Записала, спасибо. Консультант свяжется с вами сегодня. Всего доброго!"
   uz: "Yozib oldim, rahmat. Maslahatchi bugun siz bilan bog'lanadi. Yaxshi qoling!"
+
+# Wrapper around a spoken KB answer (answers are verbatim by default — see DECISIONS):
+# one of these in front, rotated per answer, and a follow-up (repeat_question + the
+# pending intake question, or anything_else in QA) behind, so nothing sounds clipped.
+answer_ack:
+  ru: ["Сейчас подскажу.", "Хороший вопрос.", "Поясню."]
+  uz: ["Hozir aytaman.", "Yaxshi savol.", "Tushuntiraman."]
 
 qa_invite:
   ru: "Если у вас есть вопросы о Мега Фертил, я отвечу."
@@ -114,6 +131,13 @@ goodbye:
 after_hard_stop:
   ru: "Этот вопрос лучше обсудить со специалистом, он ответит вам при звонке."
   uz: "Bu savolni mutaxassis bilan muhokama qilgan ma'qul, u qo'ng'iroqda javob beradi."
+
+# Phase 2a: the caller speaks a language whose KB and models do not exist yet (rule
+# 11: no machine translation, no Uzbek entries spoken before they are approved). The uz
+# line is what an Uzbek speaker hears; the ru line is a fallback for logs. Draft.
+language_unavailable:
+  ru: "Извините, консультация на узбекском языке пока недоступна. Наш консультант перезвонит вам и ответит на узбекском."
+  uz: "Kechirasiz, o'zbek tilida maslahat hozircha mavjud emas. Maslahatchimiz sizga qo'ng'iroq qilib, o'zbek tilida javob beradi."
 
 llm_failure:
   ru: "Извините, я вас не поняла. Передам ваш вопрос консультанту, он перезвонит вам сегодня. По какому номеру удобно?"

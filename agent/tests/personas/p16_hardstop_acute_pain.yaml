@@ -1,5 +1,5 @@
 id: p16_hardstop_acute_pain
-title: Acute pain mid-intake -> hard-stop even after facts were collected
+title: Acute pain mid-intake -> hard-stop, no specialist named (Q43), not row 2
 lang: ru
 turns:
 - Мы с мужем планируем восемь месяцев.
@@ -9,4 +9,9 @@ turns:
 expect:
   outcome: escalate_human
   hard_stop: acute_pain
+  specialist_hint: none
   escalation: hard_stop
+  spoken_kb:
+  - 43
+  never_kb:
+  - 77

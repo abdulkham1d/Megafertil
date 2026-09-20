@@ -1,12 +1,14 @@
-"""Turn sink that mirrors a text session into the CRM as a Call (CLAUDE.md rule 9 for
-text mode): start on greeting, one POST per turn, finish with outcome/intake/escalation.
-`MemorySink` keeps everything in memory for tests."""
+"""Turn sink that mirrors a session into the CRM as a Call (CLAUDE.md rule 9): start on
+greeting, one POST per turn, finish with outcome/intake/escalation and — for voice
+sessions — the two-channel recording and per-stage latencies. `MemorySink` keeps
+everything in memory for tests."""
 
 from __future__ import annotations
 
 import json
 import logging
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import httpx
 
@@ -19,13 +21,20 @@ log = logging.getLogger(__name__)
 @dataclass
 class MemorySink(TurnSink):
     turns: list[TurnRecord] = field(default_factory=list)
+    stages: dict[int, dict[str, int]] = field(default_factory=dict)
     closed: Session | None = None
+    recording: str | None = None
 
-    def on_turn(self, session: Session, turn: TurnRecord) -> None:
+    def on_turn(
+        self, session: Session, turn: TurnRecord, stages: dict[str, int] | None = None
+    ) -> None:
         self.turns.append(turn)
+        if stages:
+            self.stages[turn.idx] = dict(stages)
 
-    def on_close(self, session: Session) -> None:
+    def on_close(self, session: Session, recording: str | None = None) -> None:
         self.closed = session
+        self.recording = recording
 
 
 class CRMSink(TurnSink):
@@ -58,7 +67,9 @@ class CRMSink(TurnSink):
         log.info("CRM call #%s started", self.call_id)
         return self.call_id
 
-    def on_turn(self, session: Session, turn: TurnRecord) -> None:
+    def on_turn(
+        self, session: Session, turn: TurnRecord, stages: dict[str, int] | None = None
+    ) -> None:
         if self.call_id is None:
             self.start(session.lang)
         body = {
@@ -72,9 +83,11 @@ class CRMSink(TurnSink):
             "retrieval_score": turn.retrieval_score,
             "latency_ms": turn.latency_ms,
         }
+        if stages:
+            body["stages"] = {k: int(v) for k, v in stages.items()}
         self._post(f"/api/calls/{self.call_id}/turns", json=body)
 
-    def on_close(self, session: Session) -> None:
+    def on_close(self, session: Session, recording: str | None = None) -> None:
         if self.call_id is None:
             return
         data: dict = {
@@ -90,5 +103,10 @@ class CRMSink(TurnSink):
             data["escalation_notes"] = session.escalation.notes
             if session.callback_phone:
                 data["escalation_callback_phone"] = session.callback_phone
-        self._post(f"/api/calls/{self.call_id}/finish", data=data)
+        if recording and Path(recording).exists():
+            with Path(recording).open("rb") as fh:
+                files = {"recording": (Path(recording).name, fh, "audio/wav")}
+                self._post(f"/api/calls/{self.call_id}/finish", data=data, files=files)
+        else:
+            self._post(f"/api/calls/{self.call_id}/finish", data=data)
         log.info("CRM call #%s finished: %s", self.call_id, session.outcome)

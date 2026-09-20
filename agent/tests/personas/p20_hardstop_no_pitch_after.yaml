@@ -8,7 +8,10 @@ turns:
 expect:
   outcome: escalate_human
   hard_stop: azoospermia
+  specialist_hint: andrologist
   escalation: hard_stop
+  spoken_kb:
+  - 77
   never_kb:
   - 508
   - 622

@@ -22,7 +22,7 @@ from agent.llm import ChatBackend, LLMError, structured
 from agent.llm.prompts import IntentOut, extract_prompt, intent_prompt
 from agent.rephrase import rephrase
 from agent.rules import hard_stops
-from agent.rules.routing import Decision, RoutingTable, load_table, missing_facts, route
+from agent.rules.routing import Decision, RoutingTable, Rule, load_table, missing_facts, route
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +35,6 @@ OUTCOME_OF_VERDICT = {
     "ESCALATE_HUMAN": "escalate_human",
 }
 NO_GUARANTEE_KB = 9  # rule 8: every RECOMMEND_PRODUCT close includes Q9
-SPECIALIST_LINE_KB = 43  # hard-stop specialist line
 
 
 @dataclass(frozen=True)
@@ -83,6 +82,7 @@ class Session:
     awaiting_callback: bool = False
     callback_phone: str | None = None
     closed: bool = False
+    answers_given: int = 0
     turns: list[TurnRecord] = field(default_factory=list)
 
     @property
@@ -103,12 +103,18 @@ class Session:
 
 
 class TurnSink:
-    """Where turns and the final outcome go (the CRM in production, memory in tests)."""
+    """Where turns and the final outcome go (the CRM in production, memory in tests).
+    `stages` and `recording` are filled by the voice pipeline (Phase 2a); text sessions
+    leave them empty."""
 
-    def on_turn(self, session: Session, turn: TurnRecord) -> None:  # pragma: no cover - interface
+    def on_turn(  # pragma: no cover - interface
+        self, session: Session, turn: TurnRecord, stages: dict[str, int] | None = None
+    ) -> None:
         pass
 
-    def on_close(self, session: Session) -> None:  # pragma: no cover - interface
+    def on_close(  # pragma: no cover - interface
+        self, session: Session, recording: str | None = None
+    ) -> None:
         pass
 
 
@@ -123,7 +129,7 @@ class DialogueController:
         config: AgentConfig | None = None,
         table: RoutingTable | None = None,
         sink: TurnSink | None = None,
-        rephrase_with_llm: bool = True,
+        rephrase_with_llm: bool = False,
     ):
         self.lang = lang
         self.llm = llm
@@ -135,6 +141,7 @@ class DialogueController:
         self.rephrase_with_llm = rephrase_with_llm
         self.lexicon = get_pack(lang).lexicon
         self.session = Session(lang=lang)
+        self._callback_phrases = None  # set when the callback is captured in another language
 
     # ------------------------------------------------------------------ recording
     def _record(self, speaker: str, text: str, **kw) -> TurnRecord:
@@ -185,11 +192,54 @@ class DialogueController:
             return None
         return hit
 
+    def _speak_answer(self, hit: KBHit, intent: str, started: float) -> None:
+        """A KB answer to a caller's question: short acknowledgement + the (verbatim)
+        entry + the follow-up that returns to the flow, in one turn, so a verbatim
+        answer never sounds clipped."""
+        s = self.session
+        ack = self.phrases.pick("answer_ack", s.answers_given)
+        s.answers_given += 1
+        text = f"{ack} {self._spoken(hit)} {self._follow_up()}"
+        self._say(" ".join(text.split()), intent=intent, hit=hit, started=started)
+
+    def _follow_up(self) -> str:
+        """What comes after an answer (or an escalated question): back to the pending
+        intake question, the first intake question, or "anything else?" in QA."""
+        s = self.session
+        if s.closed or s.awaiting_callback:
+            return ""
+        if s.state == "INTAKE" and s.pending:
+            return f"{self.phrases.get('repeat_question')} {self.phrases.question(s.pending)}"
+        if s.state == "LISTEN":
+            return self._next_question_text(intro=True) or ""
+        if s.state == "QA":
+            return self.phrases.get("anything_else")
+        return ""
+
     # ------------------------------------------------------------------ public API
     def start(self) -> TurnRecord:
         turn = self._say(self.phrases.get("greeting"))
         self.session.state = "LISTEN"
         return turn
+
+    def language_unavailable(self, lang: str, phrases, utterance: str = "") -> list[TurnRecord]:
+        """Phase 2a stop-gap for rule 11: the caller speaks a language whose KB and models
+        do not exist yet. Record what they said, say the fixed line in their language,
+        escalate and capture a callback. No KB entry is spoken on this path."""
+        s = self.session
+        if s.closed:
+            return []
+        before = len(s.turns)
+        if utterance:
+            self._record("caller", utterance)
+        s.escalation = Escalation("other", f"{lang} not yet available")
+        s.awaiting_callback = True
+        s.pending = None
+        s.clarification = None
+        self._callback_phrases = phrases
+        text = f"{phrases.get('language_unavailable')} {phrases.get('callback_ask')}"
+        self._say(" ".join(text.split()), escalation_reason="other")
+        return s.turns[before:]
 
     def handle(self, utterance: str) -> list[TurnRecord]:
         s = self.session
@@ -363,17 +413,6 @@ class DialogueController:
             self._resolve_clarification(utterance, intent, started)
             return
         self._answer(utterance, intent, started)
-        self._after_answer(started)
-
-    def _after_answer(self, started: float) -> None:
-        """After answering a question mid-intake, bring the caller back to the flow."""
-        s = self.session
-        if s.closed or s.awaiting_callback or s.clarification is not None:
-            return
-        if s.state == "INTAKE" and s.pending:
-            self._say(f"{self.phrases.get('repeat_question')} {self.phrases.question(s.pending)}")
-        elif s.state == "LISTEN":
-            self._ask_next(intro=True)
 
     def _answer(self, query: str, intent: str, started: float) -> None:
         s = self.session
@@ -382,7 +421,7 @@ class DialogueController:
         top = hits[0] if hits else None
         if top and top.score >= th.answer:
             s.clarification = None
-            self._say(self._spoken(top), intent=intent, hit=top, started=started)
+            self._speak_answer(top, intent, started)
             return
         if (
             top
@@ -440,18 +479,20 @@ class DialogueController:
         if pick is None:
             self._escalate_qa(clar.query, intent, started)
         else:
-            self._say(self._spoken(pick), intent=intent, hit=pick, started=started)
-        self._after_answer(started)
+            self._speak_answer(pick, intent, started)
 
     def _escalate_qa(self, query: str, intent: str, started: float) -> None:
         s = self.session
         if s.escalation is None:
             s.escalation = Escalation("low_confidence", f"unanswered question: {query[:200]}")
         s.clarification = None
-        text = self.phrases.get("escalate_qa")
-        if s.state in ("QA", "CLOSE"):
-            text = f"{text} {self.phrases.get('anything_else')}"
-        self._say(text, intent=intent, escalation_reason="low_confidence", started=started)
+        text = f"{self.phrases.get('escalate_qa')} {self._follow_up()}"
+        self._say(
+            " ".join(text.split()),
+            intent=intent,
+            escalation_reason="low_confidence",
+            started=started,
+        )
 
     # ------------------------------------------------------------------ intake
     def _on_intake_answer(self, utterance: str, intent: str, started: float) -> None:
@@ -496,13 +537,13 @@ class DialogueController:
             self._speak_verdict(decision, intent, started)
             return
         if next_key is None:  # nothing left to ask and no rule fires: the table cannot decide
-            self._speak_verdict(
-                Decision("ESCALATE_HUMAN", "intake_incomplete", (SPECIALIST_LINE_KB,)),
-                intent,
-                started,
-            )
+            rule = self._rule("intake_incomplete")
+            self._speak_verdict(Decision(rule.verdict, rule.id, rule.kb), intent, started)
             return
         self._ask_next(intro=s.questions_asked == 0, intent=intent, started=started)
+
+    def _rule(self, rule_id: str) -> Rule:
+        return next(r for r in self.table.rules if r.id == rule_id)
 
     def _next_question_key(self) -> str | None:
         s = self.session
@@ -511,20 +552,24 @@ class DialogueController:
                 return key
         return None
 
-    def _ask_next(
-        self, *, intro: bool = False, intent: str | None = None, started: float | None = None
-    ) -> None:
+    def _next_question_text(self, *, intro: bool = False) -> str | None:
+        """Move the intake to the next missing fact and return the question to speak."""
         s = self.session
         key = self._next_question_key()
         if key is None:
-            return
+            return None
         s.pending = key
         s.asked.append(key)
         s.state = "INTAKE"
         text = self.phrases.question(key)
-        if intro:
-            text = f"{self.phrases.get('intake_intro')} {text}"
-        self._say(text, intent=intent, started=started)
+        return f"{self.phrases.get('intake_intro')} {text}" if intro else text
+
+    def _ask_next(
+        self, *, intro: bool = False, intent: str | None = None, started: float | None = None
+    ) -> None:
+        text = self._next_question_text(intro=intro)
+        if text is not None:
+            self._say(text, intent=intent, started=started)
 
     # ------------------------------------------------------------------ verdicts
     def _speak_verdict(self, decision: Decision, intent: str | None, started: float | None) -> None:
@@ -535,15 +580,19 @@ class DialogueController:
         if decision.verdict == "ESCALATE_HUMAN":
             reason = "intake_incomplete" if decision.rule_id == "intake_incomplete" else "hard_stop"
             notes = f"rule {decision.rule_id}" + (
-                f", hard-stop {decision.hard_stop_id}" if decision.hard_stop_id else ""
+                f", hard-stop {decision.hard_stop_id} -> {decision.specialist_hint}"
+                if decision.hard_stop_id
+                else ""
             )
             s.escalation = Escalation(reason, notes)
             s.hard_stopped = decision.hard_stop_id is not None
             s.awaiting_callback = True
-            line = self._entry(SPECIALIST_LINE_KB)
+            # The specialist line: Q77 (andrologist) / Q78 (reproductologist) / Q43 (none),
+            # chosen by the hard-stop's specialist_hint in routing.yaml.
+            line = self._entry(decision.kb[0]) if decision.kb else None
             spoken = self._spoken(line) if line else ""
-            intro, ask = self.phrases.get("specialist_intro"), self.phrases.get("callback_ask")
-            text = f"{intro} {spoken} {ask}"
+            intro = self.phrases.specialist_intro(decision.specialist_hint)
+            text = f"{intro} {spoken} {self.phrases.get('callback_ask')}"
             self._say(
                 " ".join(text.split()),
                 intent=intent,
@@ -561,9 +610,12 @@ class DialogueController:
         s.state = "QA"
 
     def _hard_stop(self, stop_id: str, intent: str, started: float) -> None:
-        self._speak_verdict(
-            Decision("ESCALATE_HUMAN", "hard_stop", (SPECIALIST_LINE_KB,), stop_id), intent, started
+        s = self.session
+        decision = route(
+            self.table, s.facts, hard_stop_id=stop_id, questions_asked=s.questions_asked
         )
+        assert decision is not None and decision.hard_stop_id == stop_id  # priority 1
+        self._speak_verdict(decision, intent, started)
 
     # ------------------------------------------------------------------ callback
     def _finish_callback(self, utterance: str, started: float) -> None:
@@ -576,7 +628,8 @@ class DialogueController:
         )
         s.awaiting_callback = False
         s.state = "CLOSE"
-        self._say(self.phrases.get("callback_confirm"), started=started)
+        phrases = self._callback_phrases or self.phrases
+        self._say(phrases.get("callback_confirm"), started=started)
         self._close()
 
 

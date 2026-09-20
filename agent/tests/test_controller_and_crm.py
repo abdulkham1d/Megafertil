@@ -104,6 +104,31 @@ def test_uz_session_requires_uz_kb(kb):
     assert kb.has_language("ru") and not kb.has_language("uz")
 
 
+def test_uz_status_gates_the_uzbek_path():
+    """Phase 2a: the Uzbek path may only speak entries whose Uzbek text is approved."""
+    base = {
+        "question_ru": "Как хранить препарат?",
+        "answer_ru": "Сухо.",
+        "question_uz": "Preparatni qanday saqlash kerak?",
+        "answer_uz": "Quruq joyda.",
+        "needs_review": False,
+        "active": True,
+        "risk_tier": 1,
+    }
+    entries = [
+        {**base, "number": 1, "uz_status": "approved"},
+        {**base, "number": 2, "uz_status": "draft"},
+        {**base, "number": 3},  # no uz_status at all -> missing
+    ]
+    kb = InMemoryKB(entries, lang_packs=("ru", "uz"))
+    assert kb.has_language("uz")
+    assert [h.number for h in kb.search("qanday saqlash", "uz", 5)] == [1]
+    assert kb.get(1, "uz").speakable and not kb.get(2, "uz").speakable
+    assert not kb.get(3, "uz").speakable and kb.get(2, "ru").speakable
+    draft_only = InMemoryKB([entries[1]], lang_packs=("ru", "uz"))
+    assert not draft_only.has_language("uz")
+
+
 def test_phrases_have_both_languages():
     ru, uz = load_phrases("ru"), load_phrases("uz")
     for key in ru.question_keys:
@@ -182,6 +207,7 @@ def test_http_kb_client():
                         "score": 0.9,
                         "vec_score": 0.8,
                         "fts_score": 0.5,
+                        "uz_status": "draft",
                     }
                 ],
             )
@@ -219,6 +245,7 @@ def test_http_kb_client():
         and hits[0].score == 0.9
         and hits[0].speakable
     )
+    assert hits[0].uz_status == "draft"  # carried through; irrelevant for a ru hit
     q9 = kb.get(9, "ru")
     assert q9.entry_id == 3 and q9.answer == "a9" and q9.speakable
     assert kb.get(999, "ru") is None

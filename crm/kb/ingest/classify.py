@@ -17,6 +17,23 @@ from kb.ingest.parse import ParsedEntry
 
 NEEDS_REVIEW_NUMBERS: frozenset[int] = frozenset({65, 112, 193, 233, 348, 381, 399})
 
+# Why each entry is flagged (CLAUDE.md §9), shown to the reviewer in the CRM UI. Russian
+# because the client reads it next to the Russian entry text.
+_PERCENT = "Конкретный процент успеха без ссылки на источник. Клиент подтверждает цифру и источник или убирает её."
+_GUARANTEE = "Формулировка-гарантия. Противоречит Q9: ни один честный специалист не даёт стопроцентной гарантии."
+REVIEW_NOTES: dict[int, str] = {
+    65: _GUARANTEE + " («гарантирует правильное деление ДНК…»)",
+    112: "Обещание результата («ваша пара обязательно будет следующей»). Противоречит Q9.",
+    193: _PERCENT + " (86,7 %)",
+    233: _GUARANTEE + " («на 100 % страхует»). Кроме того, волчья пасть и заячья губа не являются "
+    "дефектами нервной трубки — фактическая ошибка.",
+    348: _PERCENT + " («до 80 %+»)",
+    381: _PERCENT + " («более чем у 80 % пар»)",
+    399: _PERCENT
+    + " («в 80 % таких случаев»); «наш комплекс решает именно эту задачу» звучит как гарантия.",
+}
+assert set(REVIEW_NOTES) == NEEDS_REVIEW_NUMBERS
+
 FACTUAL_SECTIONS = (
     "Приём, дозировки, безопасность и совместимость",
     "Покупка, сертификация, логистика и общие вопросы",
@@ -43,3 +60,7 @@ def risk_tier(entry: ParsedEntry) -> int:
 
 def needs_review(entry: ParsedEntry) -> bool:
     return entry.number in NEEDS_REVIEW_NUMBERS
+
+
+def review_note(entry: ParsedEntry) -> str:
+    return REVIEW_NOTES.get(entry.number, "")

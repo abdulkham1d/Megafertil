@@ -32,6 +32,17 @@ class Phrases:
     def verdict_intro(self, verdict: str) -> str:
         return self._pick(self._data["verdict_intro"][verdict])
 
+    def specialist_intro(self, hint: str) -> str:
+        """Hard-stop opening line per specialist hint (andrologist | reproductologist | none)."""
+        return self._pick(self._data["specialist_intro"][hint])
+
+    def pick(self, key: str, index: int) -> str:
+        """One of several equivalent phrasings, rotated deterministically by `index`."""
+        options = self._pick(self._data[key])
+        if isinstance(options, str):
+            return options
+        return options[index % len(options)]
+
     @property
     def question_keys(self) -> tuple[str, ...]:
         return tuple(self._data["intake_questions"])

@@ -22,7 +22,7 @@ case "${1:-web}" in
     fi
     # --insecure: serve admin static files even with DJANGO_DEBUG=0 (dev stack; a real
     # static server arrives with Phase 5 hardening)
-    exec python manage.py runserver --insecure 0.0.0.0:8000
+    exec python manage.py runserver --insecure --noreload 0.0.0.0:8000
     ;;
   worker)
     wait_for_db

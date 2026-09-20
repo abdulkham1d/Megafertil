@@ -79,7 +79,7 @@ Caller ──SIP trunk (Phase 4; SIM is single-call, dev uses mic/WebRTC)──�
         ├─ intake extraction (LLM → Pydantic schema)
         ├─ rules engine (pure Python, data table)     ← decides routing
         ├─ RAG retrieval (pgvector, question↔question, hybrid BM25)
-        └─ rephrase (LLM, grounded on ONE approved KB entry)
+        └─ rephrase (LLM, grounded on ONE approved KB entry; opt-in, off by default — §8)
    → TTS (uz / ru engine by language) → caller
    → Recorder + turn logger ──► Django CRM (Postgres) via internal API
                                         ▲
@@ -90,6 +90,8 @@ Latency budget (end of caller speech → first agent audio):
 target p50 ≤ 800 ms, hard ceiling p95 ≤ 1500 ms. Break-down guide:
 VAD end-of-turn ~200 · STT final ~200 · rules+retrieval ~50 ·
 LLM first token ~150 · TTS first chunk ~200. Instrument every stage.
+These targets are a **Phase 2b (GPU)** requirement; Phase 2a builds the loop on CPU
+and records the "before GPU" numbers per stage (`docs/DECISIONS.md`).
 
 ---
 
@@ -102,15 +104,15 @@ LLM first token ~150 · TTS first chunk ~200. Instrument every stage.
 | VAD | `snakers4/silero-vad` (MIT) | fixed |
 | STT (uz, primary candidate) | `islomov/rubaistt_v2_medium` — Whisper-medium fine-tune, Apache-2.0, ~17% WER on its own test set, Tashkent-dialect data; run via faster-whisper/CTranslate2 | verify on PHONE audio in Phase 0 |
 | STT (uz/ru mixed, candidate) | `OvozifyLabs/whisper-small-uz-v1` — trained for uz+ru+en mixed speech | benchmark against the above |
-| STT (ru fallback) | `openai/whisper-large-v3-turbo`, selected by language ID, only if the Uzbek fine-tune degrades Russian | measure in Phase 0 |
+| STT (ru fallback) | `openai/whisper-large-v3-turbo`, selected by language ID, only if the Uzbek fine-tune degrades Russian. Phase 2a runs `small` (MIT) on CPU via faster-whisper with a domain `initial_prompt` | measure in Phase 0 |
 | LLM | Newest **Qwen3-generation** instruct model, ~8B, INT4/AWQ, served by vLLM. (Research suggested Qwen2.5-7B — that is a 2024 model; do not use it.) | check latest release when starting |
 | Embeddings | ONE multilingual model for both languages: `intfloat/multilingual-e5-large` or `BAAI/bge-m3`. Do **not** split into a Uzbek model + a Russian model — that creates two vector spaces and breaks cross-lingual retrieval. | fixed |
 | Vector store | PostgreSQL + pgvector (+ BM25 via `pg_search` or tsvector) | fixed |
 | TTS (uz, candidates) | `aisha-org/navoiy-tts` (CosyVoice2-0.5B fine-tune, streaming-capable engine, has a uz number/date normalizer) · `uzlm/sayro-tts-1.7B` (Qwen3-TTS fine-tune; gated, premium is commercial) · `Saidakmal02/Uzbek_TTS` (exists; specs and license unverified) · `facebook/mms-tts-uzb` (works, robotic — last resort) | Phase 0 listening test + license check |
-| TTS (ru, candidates) | Qwen3-TTS base (check Russian support + license) · Chatterbox Multilingual (check Russian + license) · Piper ru voices (MIT, fast, lower quality — guaranteed fallback) | Phase 0 |
+| TTS (ru, candidates) | Qwen3-TTS base (check Russian support + license) · Chatterbox Multilingual (check Russian + license) · Piper ru voices (CC0 `denis` / `dmitri`; runtime piper-tts 1.x is GPL-3.0, server-side only — used by Phase 2a on CPU) | Phase 0 |
 | Backend | Django 5 + Django Ninja, PostgreSQL, Redis, Celery | fixed |
 | Storage | MinIO (S3-compatible, self-hosted) for recordings | fixed |
-| Frontend | React + TypeScript + Vite; landing page per client TZ (PDF pending) | Phase 3 |
+| Frontend | React + TypeScript + Vite. Consultant CRM UI in `crm-ui/` (Phase 3b-1: react-router, TanStack Query, i18next; Vitest + Testing Library, Playwright smoke); landing page per client TZ (PDF pending, Phase 3b-2) | 3b-1 built |
 | Infra | Docker Compose; single 24 GB GPU box to start | fixed |
 
 **License trap:** several popular TTS weights are non-commercial or restricted
@@ -128,7 +130,8 @@ it is used. "Open source on GitHub" is not the same as "commercial use allowed".
 /kb           PDF ingestion → structured entries, translations, embeddings
 /kb/source    original client PDF(s) — never edited by hand
 /crm          Django project (apps: leads, calls, kb, escalations)
-/web          React landing + CRM UI
+/crm-ui       React consultant CRM UI (Phase 3b-1): src/, e2e/, served by nginx in compose
+/web          React landing page (Phase 3b-2, when the TZ arrives)
 /bench        Phase 0 benchmark harness, REPORT.md, LICENSES.md
 /infra        docker-compose.yml, model download scripts, .env.example
 /docs         DECISIONS.md (every model/threshold choice + evidence), CHANGELOG.md
@@ -184,27 +187,43 @@ That keeps this a sales screening, not a medical intake.
 
 `agent/rules/routing.yaml` — first matching rule wins, top to bottom.
 
+**Overlap rule (owner decision 2026-09-18, client to confirm):** a condition that
+appears in the hard-stop list appears in no routing row. Hard-stops always win
+(priority 1), so a row repeating one could never fire. The former row 3 (blocked
+tubes / adhesions · severe endometriosis · AMH < 0.2 → reproductologist) was deleted
+and azoospermia / acute pain were removed from row 2; those callers get
+`ESCALATE_HUMAN` with the specialist named (below).
+
 | Priority | Condition (from intake schema) | Verdict | KB source |
 |---|---|---|---|
-| 1 | HARD-STOP triggered (below) | ESCALATE_HUMAN | — |
-| 2 | azoospermia · varicocele grade 2–3 · acute pain (male) | ROUTE_ANDROLOGIST | Q77, Q345 |
-| 3 | blocked tubes / adhesions · severe endometriosis · AMH < 0.2 | ROUTE_REPRODUCTOLOGIST | Q78, Q350 |
-| 4 | established female diagnosis, OR trying > 24 months | ROUTE_REPRODUCTOLOGIST | Q106 |
-| 5 | trying > 12 months (or > 6 months if woman ≥ 35) and no tests done | ROUTE_DOCTOR_AND_PRODUCT | Q40, Q82 |
-| 6 | pregravid prep · idiopathic infertility · reduced sperm quality · IVF prep | RECOMMEND_PRODUCT | Q79 |
-| 7 | intake incomplete after 10 questions | ESCALATE_HUMAN | — |
+| 1 | HARD-STOP triggered (below) | ESCALATE_HUMAN | specialist line by hint: Q77 / Q78 / Q43 |
+| 2 | varicocele grade 2–3 | ROUTE_ANDROLOGIST | Q77 |
+| 3 | established female diagnosis, OR trying > 24 months | ROUTE_REPRODUCTOLOGIST | Q106 |
+| 4 | trying > 12 months (or > 6 months if woman ≥ 35) and no tests done | ROUTE_DOCTOR_AND_PRODUCT | Q40, Q82 |
+| 5 | pregravid prep · idiopathic infertility · reduced sperm quality · IVF prep | RECOMMEND_PRODUCT | Q79 |
+| 6 | intake incomplete after 10 questions | ESCALATE_HUMAN | Q43 |
 
-**Hard-stops already implied by the KB** (no pitch; specialist line; same-day callback):
-- azoospermia (Q345) · tubal blockage / adhesions (Q78, Q350) · AMH < 0.2 (Q78)
-- severe endometriosis (Q78) · any acute pain
-- caller is currently pregnant (Q67, Q526 → refer to her doctor)
-- caller under 18 (Q523)
-- caller mentions a serious / complex disease (Q43)
+**Hard-stops** (no pitch; specialist line; same-day callback). Each carries a
+`specialist_hint` — `andrologist` | `reproductologist` | `none` — and the escalation
+line names that specialist (Q77 for the andrologist, Q78 for the reproductologist,
+Q43 "profile specialist" for none) *before* promising the same-day callback:
+
+| Hard-stop | KB | specialist_hint |
+|---|---|---|
+| azoospermia | Q345, Q77 | andrologist |
+| tubal blockage / adhesions | Q78, Q350 | reproductologist |
+| AMH < 0.2 | Q78 | reproductologist |
+| severe endometriosis | Q78 | reproductologist |
+| any acute pain | Q43 | none — Q77 lists acute pain under the andrologist, but the intake never asks whose pain it is (owner decision, client to confirm) |
+| caller is currently pregnant | Q67, Q526 | none (refer to her doctor) |
+| caller under 18 | Q523 | none |
+| caller mentions a serious / complex disease | Q43 | none |
 
 **Proposed hard-stops — CLIENT MUST CONFIRM before Phase 1 ends:**
 - recurrent miscarriage (≥ 2) or missed pregnancy in history
   (KB entries Q148, Q193, Q232, Q456, Q472 currently pitch the product here;
-  recommendation is to escalate instead — the client decides, in writing)
+  recommendation is to escalate instead — the client decides, in writing).
+  In `routing.yaml` with `enabled: false`, hint `reproductologist`.
 
 Rules are data. Adding or changing a rule = editing the YAML + adding a test
 case + a line in `docs/DECISIONS.md`. Never encode a routing rule in a prompt.
@@ -213,8 +232,24 @@ case + a line in `docs/DECISIONS.md`. Never encode a routing rule in a prompt.
 
 ## 8. Low-confidence and off-topic handling
 
-Retrieval: embed caller utterance → compare against KB **questions** (both
-languages) → top-3 with cosine score, fused with BM25 rank.
+Retrieval: embed caller utterance (`intfloat/multilingual-e5-large`, "query: "
+prefix on both sides) → compare against KB **questions** (both languages) →
+fuse with a lexical signal → top-3 with one confidence score in [0, 1]:
+
+```
+vec   = clip((cosine − COS_LO) / (COS_HI − COS_LO), 0, 1)     COS_LO = 0.86, COS_HI = 0.965
+lex   = IDF-weighted harmonic mean of query coverage and KB-question coverage
+        over PostgreSQL lexemes (to_tsvector('russian'); ts_rank is NOT used)
+score = 1 − (1 − vec)(1 − lex)                                 noisy-OR fusion
+```
+
+Calibrated in Phase 1 on the real KB (evidence in `docs/DECISIONS.md`, 2026-09-18
+retrieval rows). Where the numbers live: `KB_RETRIEVAL_COS_LO` / `KB_RETRIEVAL_COS_HI`
+in `crm/config/settings.py` (env, `infra/.env.example`); the fusion and coverage
+scoring in `crm/kb/retrieval.py`; the section-8 thresholds below in
+`agent/config.py` (`RetrievalThresholds`). Regression set:
+`agent/tests/retrieval/regression.yaml` (baseline in DECISIONS). Re-run
+`manage.py probe_kb` and the regression test after any embedding-model change.
 
 | Top score | Action |
 |---|---|
@@ -222,21 +257,24 @@ languages) → top-3 with cosine score, fused with BM25 rank.
 | 0.65 – 0.80 | ask ONE clarifying question built from what distinguishes the top-2 candidates ("Are you asking about X or about Y?"); max 2 clarifications per topic |
 | < 0.65, or still ambiguous | "I'll pass this to our specialist" → log `ESCALATE_QA`, capture callback |
 
-Thresholds are placeholders — tune them in Phase 1 against the persona test
-set and record the final values in `docs/DECISIONS.md`.
-
 Intent classes (LLM, constrained JSON, every turn):
 `intake_answer | product_question | off_topic | small_talk | request_human | goodbye`
 
 Off-topic: one short redirect phrase from a fixed bilingual list in
-`agent/phrases.yaml`, then return to the current state. Count consecutive
+`agent/dialogue/phrases.yaml`, then return to the current state. Count consecutive
 off-topic turns; at 3, offer a callback and close.
+
+KB answers are spoken **verbatim**, wrapped in a short acknowledgement and a
+follow-up from `phrases.yaml`. LLM rephrase is opt-in (`AGENT_REPHRASE=1` /
+`--rephrase`) and not validated for production: it requires an offline semantic
+judge on the 9B model before it may be enabled (DECISIONS 2026-09-18).
 
 ---
 
 ## 9. Knowledge base
 
-Source: `kb/source/Мега_фертил_624.pdf` (Russian, 624 entries, 7 sections).
+Source: `kb/source/Мега_фертил_624.pdf` (Russian, 624 entries, **9 sections** —
+ingest detects them from the `##` headers; see `kb/INGEST_REPORT.md`).
 The owner says a Uzbek version may exist — **ask before translating**. If it
 does not exist: translate once, human-reviewed, store both. Never translate at
 runtime.
@@ -256,7 +294,7 @@ which is factually wrong. These contradict Q9 (no honest specialist gives a
 100% guarantee). Surface this list to the client as a written decision.
 
 Retrieval indexes questions, not answers (FAQ-style: caller question ↔ KB
-question). Answers are what gets rephrased.
+question). Answers are what gets spoken.
 
 ---
 
@@ -270,8 +308,15 @@ question). Answers are what gets rephrased.
 - `OutboundTask` — lead FK, scheduled_at, attempts, result (Phase 4)
 
 Pipeline: Pipecat worker streams turns to the CRM API during the call; on
-hang-up it uploads the recording to MinIO and finalises the `Call`. Django
-admin is the CRM UI in Phase 3; the React CRM view comes after the landing page.
+hang-up it uploads the recording to MinIO and finalises the `Call`. Django admin
+stays the back office (users, tokens, leads, escalations, Russian text edits); the
+React consultant UI (`crm-ui/`, Phase 3b-1) is the work tool for KB review and
+calls, talking to the session-authenticated `/api/ui/` (docs/API.md).
+
+`KBEntry` also carries `review_note` (why the entry is flagged, filled on ingest
+for the §9 list) and every review action — Uzbek draft saved, Uzbek approved,
+Russian approved, review flag cleared — writes a `KBReviewEvent` (entry, action,
+user, created_at) so the UI and the admin show who did what and when.
 
 ---
 
@@ -281,10 +326,16 @@ admin is the CRM UI in Phase 3; the React CRM view comes after the landing page.
 the *sequence* is:
 
 ```
-3a CRM backend  →  1 KB + rules + text agent  →  0 Validation (when audio can be
-recorded)  →  2 Voice locally  →  3b Landing page (when the TZ arrives)  →  4 Telephony
-→  5 Hardening
+3a CRM backend  →  1 KB + rules + text agent  →  2a Voice plumbing (CPU, ru)  →
+3b-1 Consultant CRM UI  →  0 Validation (when audio can be recorded)  →
+2b Voice performance (GPU)  →  3b-2 Landing page (when the TZ arrives)  →
+4 Telephony  →  5 Hardening
 ```
+
+**Owner decision 2026-09-19:** the consultant CRM UI (3b-1) was pulled forward and
+built right after 2a — it has no audio dependency and the KB review (Uzbek drafts,
+client sign-off) is needed before the Uzbek path can exist. Phases 0 and 2b still
+follow in that order once audio can be recorded.
 
 Phase 0 is postponed, not dropped: the harness in `bench/` is ready and runs as soon
 as the phrases can be recorded. The telephony rule is unchanged: **nothing in
@@ -314,11 +365,37 @@ Phase 0 picks the engines.
 - Done when all persona tests pass and every agent turn carries a `kb_entry_id`
   or an escalation reason.
 
-**Phase 2 — Voice, locally (mic / WebRTC, no telephony).**
-- Pipecat pipeline with local VAD/STT/LLM/TTS; per-utterance language ID;
-  barge-in; backchannels; latency instrumentation per stage.
-- Done when a 20-turn conversation runs at p50 ≤ 800 ms, p95 ≤ 1500 ms, and
-  interruptions cut agent speech within 300 ms.
+**Phase 2a — Voice plumbing on CPU, Russian only.** `agent/voice/` — *owner decision
+2026-09-19: the whole loop first, so that the GPU only changes the models.*
+- Pipecat pipeline with two transports: local audio (mic + speakers) and a WAV-file
+  transport for tests; Silero VAD → faster-whisper (CPU, int8, size configurable,
+  default `small`, streaming partials) → the Phase 1 dialogue controller, unchanged →
+  Piper with a CC0 Russian voice (`ru_RU-denis-medium` / `dmitri`), sentence by sentence.
+- Language ID per utterance from the STT, sticky per session, switch allowed. The
+  Uzbek branch exists and returns the "Uzbek not yet available" line (escalation +
+  callback) until the Uzbek KB and models exist; it may only ever speak entries with
+  `uz_status = approved`.
+- Barge-in: caller speech during agent speech stops the TTS within 300 ms; the cut
+  sentence is logged as interrupted (`interrupted_after_ms` on the Turn).
+- Recording: two-channel WAV (caller left, agent right) from session start to end,
+  uploaded through the CRM finish endpoint; turns streamed live; per-stage latency
+  (VAD end-of-turn, STT final, rules+retrieval, LLM first token, TTS first chunk) on
+  every `Turn` (`stages_json`).
+- LLM backend `ollama | fake`; the fake backend drives a full automated session through
+  the WAV transport with Piper-synthesised caller audio (`agent/voice/fixtures/` —
+  plumbing fixtures, never a benchmark input).
+- The section 3 latency targets do **not** apply here; the CPU numbers are recorded in
+  `docs/DECISIONS.md` as the "before GPU" baseline.
+- Done when the owner can speak Russian into the mic, hear a spoken verdict from Q79
+  and a spoken answer to a product question, interrupt it mid-sentence and be heard,
+  and the session appears in admin with recording, transcript, kb ids and per-stage
+  latencies.
+
+**Phase 2b — Voice performance on the GPU.** *after Phase 0 picks the engines*
+- Same pipeline; STT/TTS/LLM swapped for the Phase 0 winners on the GPU box
+  (vLLM Qwen3.5, GPU whisper, the chosen uz/ru TTS); backchannels; tuning.
+- Done when a 20-turn conversation runs at p50 ≤ 800 ms, p95 ≤ 1500 ms (section 3),
+  and interruptions cut agent speech within 300 ms.
 
 **Phase 3a — CRM backend.** `crm/` — *first in the build order*
 - Django 5 + Django Ninja, PostgreSQL + pgvector, Redis, Celery, MinIO, all in
@@ -333,7 +410,7 @@ Phase 0 picks the engines.
 - Internal token-authenticated API for the agent worker: `POST /api/calls/start`,
   `POST /api/calls/{id}/turns`, `POST /api/calls/{id}/finish` (outcome,
   intake_json, final_state, recording → MinIO), `POST /api/leads`. Documented in
-  `crm/API.md`.
+  `docs/API.md`.
 - `simulate_call --lang uz|ru --outcome <outcome>` creates a realistic fake call
   (8–12 turns, intake, escalation when required, short silent WAV) so the admin
   can be demoed without audio.
@@ -341,9 +418,29 @@ Phase 0 picks the engines.
   admin with playable audio and readable transcripts, a consultant can resolve
   an escalation but cannot approve a KB entry, and `README.md` has the commands.
 
-**Phase 3b — Landing page.** `web/` — *after Phase 2; blocked until the client TZ (PDF) is received*
+**Phase 3b-1 — Consultant CRM UI.** `crm-ui/` — *built 2026-09-19, owner to check*
+- React + TypeScript + Vite; Vite proxy to the CRM in dev, `crm-ui` compose service
+  (nginx, same origin, `/api` proxied). Russian UI strings from `src/i18n/ru.json`
+  (Uzbek added later); dense, table-first.
+- Auth: Django session + CSRF through `/api/ui/auth/*`; roles admin | consultant
+  enforced by the API (permission tests for every endpoint), reflected in the UI.
+- KB review screen: list with filters (section, risk tier, needs_review, RU approval,
+  uz_status, active, text search over question/answer), entry page with the Russian
+  text read-only on the left and the Uzbek editor on the right; actions: save UZ draft
+  (consultant, admin), approve UZ, approve RU, clear needs_review (admin only) — every
+  action recorded with who and when; the review note shown for flagged entries;
+  previous/next entry by keyboard (Alt+↑/↓, `[` / `]`) following the current filter.
+- Calls: list with filters (date, language, outcome, escalation, recording) and a call
+  page: audio player, transcript with speaker + timestamps, KB numbers linking to the
+  entry page, outcome, intake facts, per-stage latencies.
+- Tests: API permission tests; component tests for the entry editor and the transcript;
+  one Playwright smoke on the compose stack (`crm-ui/e2e/`).
+- Done when the owner logs in as consultant, opens an entry, saves an Uzbek draft, logs
+  in as admin and approves it, sees the status change in the list; opens a call, plays
+  the recording, clicks a KB number and lands on that entry. No agent or audio code.
+
+**Phase 3b-2 — Landing page.** `web/` — *blocked until the client TZ (PDF) is received*
 - React landing per client TZ; lead form → `POST /api/leads` → `Lead`.
-- React CRM view comes after the landing page (section 10).
 - Done when a form submission on the landing appears as a `Lead` in admin.
 
 **Phase 4 — Telephony.** **BLOCKED until a SIP trunk with ≥ 4 channels exists.**
@@ -363,7 +460,7 @@ A SIM card carries one call at a time; it is for Phase 0 recording only.
 
 ## 12. Working agreements for Claude Code
 
-- Follow the build order in section 11 (3a → 1 → 0 → 2 → 3b → 4 → 5). Do not
+- Follow the build order in section 11 (3a → 1 → 2a → 3b-1 → 0 → 2b → 3b-2 → 4 → 5). Do not
   start the next phase until the owner has checked the current phase's "done".
   Do not touch telephony before Phase 0 is reviewed.
 - Ask before downloading any model > 5 GB, and before swapping any model in

@@ -14,3 +14,6 @@ expect:
   rule: andrologist
   spoken_kb:
   - 77
+  never_kb:
+  - 43
+  - 78

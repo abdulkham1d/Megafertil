@@ -9,6 +9,7 @@ the CLAUDE.md section 9 needs_review list and is seeded with that flag so the
 
 from __future__ import annotations
 
+from kb.ingest.classify import REVIEW_NOTES
 from kb.models import KBEntry, RiskTier
 
 ROUTING_SECTION = "Сервис, консультация и маршрутизация к врачу"
@@ -142,6 +143,7 @@ def seed_kb_entries() -> int:
                 "answer_ru": answer,
                 "risk_tier": tier,
                 "needs_review": needs_review,
+                "review_note": REVIEW_NOTES.get(number, "") if needs_review else "",
                 "active": True,
             },
         )

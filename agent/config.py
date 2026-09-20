@@ -56,9 +56,11 @@ class AgentConfig:
     retrieval: RetrievalThresholds = field(default_factory=RetrievalThresholds)
     policy: DialoguePolicy = field(default_factory=DialoguePolicy)
     endpoints: Endpoints = field(default_factory=Endpoints)
-    # Let the LLM reword KB answers (post-checked, verbatim fallback). Small models
-    # (< ~4B) drift semantically while passing the post-check; run them verbatim.
-    rephrase: bool = field(default_factory=lambda: env("AGENT_REPHRASE", "1") == "1")
+    # KB answers are spoken verbatim (wrapped in fixed phrases) in every backend. LLM
+    # rephrase is opt-in (AGENT_REPHRASE=1 or `--rephrase`) and NOT validated for
+    # production: the post-check is lexical and let a meaning shift through on the 0.8B
+    # model; it needs an offline semantic judge on the 9B before it can be enabled.
+    rephrase: bool = field(default_factory=lambda: env("AGENT_REPHRASE", "0") == "1")
     # Text sessions still create a Call; these are the placeholder numbers they carry.
     caller_number: str = "+998000000000"
     agent_number: str = "+998712000000"

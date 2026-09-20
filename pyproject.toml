@@ -41,6 +41,16 @@ retrieval = [
 agent = [
     "httpx>=0.27",
 ]
+# Phase 2a voice plumbing on CPU (agent/voice/): Pipecat (BSD-2) with Silero VAD (ONNX,
+# bundled), faster-whisper (MIT) and local mic/speaker I/O (PyAudio, MIT); Piper TTS
+# runtime 1.x from OHF-Voice/piper1-gpl (GPL-3.0, server-side only — docs/DECISIONS.md).
+voice = [
+    "pipecat-ai[silero,whisper,local]>=1.11",
+    "piper-tts>=1.8",
+    "httpx>=0.27",
+    "numpy>=1.26",
+    "soundfile>=0.12",
+]
 # STT candidates. Both backends need a CUDA build of torch on the GPU box.
 stt = [
     "faster-whisper>=1.1",
@@ -87,6 +97,8 @@ addopts = "-q --strict-markers"
 DJANGO_SETTINGS_MODULE = "config.settings"
 markers = [
     "gpu: needs a GPU and downloaded models (not run in CI)",
+    "regression: opt-in retrieval regression against the live CRM (KB_REGRESSION=1)",
+    "voice_models: opt-in voice session with faster-whisper + Piper on CPU (VOICE_MODELS=1)",
 ]
 
 [tool.coverage.run]
@@ -101,6 +113,7 @@ omit = [
     "crm/*/migrations/*",
     "crm/*/tests/*",
     "agent/tests/*",
+    "agent/voice/fixtures/*",
     "crm/config/asgi.py",
     "crm/config/wsgi.py",
     "crm/manage.py",

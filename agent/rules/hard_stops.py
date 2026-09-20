@@ -18,5 +18,9 @@ def triggered(table: RoutingTable, facts: IntakeFacts) -> HardStop | None:
 
 def hard_stop_matches(table: RoutingTable, stop_id: str, facts: IntakeFacts) -> bool:
     """A single hard-stop's condition, ignoring `enabled` (unit tests per hard-stop)."""
-    stop = next(s for s in table.hard_stops if s.id == stop_id)
-    return evaluate(stop.condition, Context(facts=facts))
+    return evaluate(table.hard_stop(stop_id).condition, Context(facts=facts))
+
+
+def specialist_hint(table: RoutingTable, stop_id: str) -> str:
+    """andrologist | reproductologist | none — who the caller is told to see (section 7)."""
+    return table.hard_stop(stop_id).specialist_hint

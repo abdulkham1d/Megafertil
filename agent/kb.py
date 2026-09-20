@@ -6,7 +6,9 @@ Two implementations of the same protocol:
               scores live on the same [0, 1] scale, so section-8 thresholds apply
 
 Both only ever return speakable entries (active, not needs_review) unless asked
-otherwise — rule 7 is enforced at the source, and again by the controller.
+otherwise — rule 7 is enforced at the source, and again by the controller. In Uzbek an
+entry is speakable only when its Uzbek text is approved (`uz_status`, Phase 2a): a
+draft is never spoken (rule 11).
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ from typing import Protocol
 import httpx
 
 from agent.config import ENTRIES_JSON
-from agent.lang import get_pack
+from agent.lang import available, get_pack
 
 
 @dataclass(frozen=True)
@@ -37,10 +39,14 @@ class KBHit:
     needs_review: bool
     active: bool
     score: float
+    cosine: float | None = None  # raw embedding cosine (CRM search only; diagnostics)
+    uz_status: str = "missing"  # missing | draft | approved — gates the Uzbek path
 
     @property
     def speakable(self) -> bool:
-        return self.active and not self.needs_review and bool(self.answer)
+        if not (self.active and not self.needs_review and bool(self.answer)):
+            return False
+        return self.lang != "uz" or self.uz_status == "approved"
 
 
 class KBSearch(Protocol):
@@ -168,10 +174,15 @@ class InMemoryKB:
             docs = {
                 n: e[f"question_{lang}"]
                 for n, e in self.entries.items()
-                if e.get(f"question_{lang}") and e.get("active", True) and not e.get("needs_review")
+                if e.get(f"question_{lang}")
+                and e.get("active", True)
+                and not e.get("needs_review")
+                and (lang != "uz" or e.get("uz_status") == "approved")
             }
             if docs:
-                self._indexes[lang] = LexicalIndex(docs, get_pack(lang).stopwords)
+                # a language without a pack yet (Uzbek) indexes with no stopwords
+                stopwords = get_pack(lang).stopwords if lang in available() else frozenset()
+                self._indexes[lang] = LexicalIndex(docs, stopwords)
 
     @classmethod
     def from_json(cls, path: Path = ENTRIES_JSON) -> InMemoryKB:
@@ -190,6 +201,7 @@ class InMemoryKB:
             needs_review=bool(e.get("needs_review")),
             active=bool(e.get("active", True)),
             score=score,
+            uz_status=str(e.get("uz_status", "missing")),
         )
 
     def has_language(self, lang: str) -> bool:
@@ -225,6 +237,8 @@ class HttpKB:
             needs_review=bool(d.get("needs_review")),
             active=bool(d.get("active", True)),
             score=float(d.get("score", 1.0)),
+            cosine=float(d["cosine"]) if d.get("cosine") is not None else None,
+            uz_status=str(d.get("uz_status", "missing")),
         )
 
     def has_language(self, lang: str) -> bool:
@@ -232,12 +246,15 @@ class HttpKB:
         r.raise_for_status()
         return r.json()["languages"].get(lang, 0) > 0
 
-    def search(self, query: str, lang: str, top_k: int = 3) -> list[KBHit]:
-        r = self._client.post(
-            f"{self.base_url}/api/kb/search",
-            json={"query": query, "lang": lang, "top_k": top_k},
-            headers=self._headers,
-        )
+    def search(
+        self, query: str, lang: str, top_k: int = 3, *, include_review: bool = False
+    ) -> list[KBHit]:
+        """`include_review` is for diagnostics (the retrieval regression set) only; the
+        controller never passes it and never speaks a needs_review hit."""
+        body: dict = {"query": query, "lang": lang, "top_k": top_k}
+        if include_review:
+            body["include_review"] = True
+        r = self._client.post(f"{self.base_url}/api/kb/search", json=body, headers=self._headers)
         r.raise_for_status()
         return [self._hit(d, lang) for d in r.json()]
 

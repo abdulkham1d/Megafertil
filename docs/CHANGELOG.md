@@ -3,6 +3,134 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Phase 0 intake — first phone recordings (2026-09-19)
+
+Added
+- `bench/prepare_recordings.py` (`python -m bench.prepare_recordings`): filename ↔
+  phrase-id matching with a mismatch report, ffmpeg conversion to 16 kHz mono PCM-16
+  with originals kept in `originals/`, and the quality report. `bench/audio_quality.py`:
+  levels, clipping, noise floor / SNR, edge silence, verdict ok / listen / unusable;
+  `check_audio` prints the same line. Tests on synthetic signals.
+- RECORDING_PROTOCOL.md: "leave air around the phrase", the intake command; recordings
+  folder gitignored (audio is never committed).
+
+Result of the first batch (20 M4A from the owner's iPhone): all ids matched, no
+clipping, 6 files clean, 13 start within 40–80 ms of the first word (whisper-small
+spot check lost the first word on ru_08, ru_10, uz_03, uz_07), uz_04 too quiet.
+Owner to re-record the six flagged files.
+
+First benchmark pass (preliminary, clean only, 14 phrases, CPU): 14 usable WAVs copied
+to `bench/audio/clean/`; the three STT candidates run through CTranslate2 int8 (the
+two fine-tunes also through transformers fp32); `bench.stt.convert` fixed to write the
+fast tokenizer; Piper denis/dmitri synthesised the 10 Russian answers; `bench.tts.blind`
+prepared the blinded Russian listening pack. `bench/REPORT.md` has the tables and
+preliminary recommendations: rubaistt for uz (22 % WER), turbo for ru (9.7 %),
+rubaistt romanises Russian, Ovozify dropped, int8 hurts the small model. The `stt`
+extra (transformers + CPU torch) is now part of the laptop sync.
+
+## Phase 3b-1 — consultant CRM UI (2026-09-19)
+
+Plan
+- Phase 3b split into 3b-1 (consultant CRM UI, now) and 3b-2 (landing page, blocked on
+  the client TZ); build order 3a → 1 → 2a → 3b-1 → 0 → 2b → 3b-2 → 4 → 5. CLAUDE.md
+  §4/§5/§10/§11/§12 updated. `crm/API.md` moved to `docs/API.md`.
+
+Added
+- `crm-ui/`: React 19 + TypeScript + Vite 7 app — login, KB list (section / risk tier /
+  needs_review / RU approval / uz_status / active filters, text or number search,
+  counters), KB entry page (Russian read-only left, Uzbek editor right, save draft /
+  approve UZ / approve RU / clear flag per permission, review note, audit history,
+  previous/next by keyboard following the filter), calls list (date / language /
+  outcome / escalation / recording filters, search) and call page (facts, audio
+  player, intake, escalations, transcript with KB links, scores, latencies and stages).
+  Russian strings in `src/i18n/ru.json`. Vite proxy to the CRM in dev.
+- CRM UI API `/api/ui/` (`config/ui_api.py`): session + CSRF auth (`core/ui_auth.py`),
+  `core/ui_api.py` (me / login / logout), `kb/ui_api.py` (meta, filtered list, numbers,
+  entry, PUT uz draft, approve-uz, approve, clear-review), `calls/ui_api.py` (list,
+  detail with turns/escalations/intake, recording stream). `core/pagination.py`.
+- `KBEntry.review_note`, `KBReviewEvent` audit rows written by the model methods
+  (`save_uz_draft`, `approve_uz`, `approve`, `clear_needs_review`), permission
+  `kb.draft_uz_kbentry` (consultant group), `core.roles.role_of`; admin shows the note
+  and the event log; ingest fills the notes (`REVIEW_NOTES`); migrations `kb 0004`,
+  `kb 0005` (back-fill). Russian catalogue extended.
+- Infra: `infra/crm-ui.Dockerfile`, `infra/crm-ui.nginx.conf`, compose service `crm-ui`
+  on `CRM_UI_PORT` (8080).
+- Tests: `core/tests/test_ui_auth.py`, `kb/tests/test_ui_api.py`,
+  `calls/tests/test_ui_api.py` (permissions on every endpoint, CSRF, filters, actions,
+  audit, recording ranges); `crm-ui/src/**/*.test.tsx` (EntryEditor, Transcript);
+  `crm-ui/e2e/smoke.spec.ts` (Playwright, compose stack, restores the entry).
+- Docs: `docs/API.md` "CRM UI API", README Phase 3b-1 section, DECISIONS rows.
+
+Verified on the compose stack: the smoke passes for consultant → draft → admin →
+approve → list status, and for call #9 (recording plays, Q79 link lands on the entry);
+call #6 (Phase 1 text session) has no recording, the page says so.
+
+## Phase 2a — voice plumbing on CPU, Russian (2026-09-19)
+
+Plan
+- Phase 2 split into 2a (plumbing, CPU) and 2b (performance, GPU); build order
+  3a → 1 → 2a → 0 → 2b → 3b → 4 → 5. CLAUDE.md §3/§11/§12 updated.
+
+Added
+- `agent/voice/`: Pipecat 1.11 pipeline (`session.py`), transports (`local` mic/speakers,
+  `wav` scripted caller + captured output), `stt.py` (faster-whisper small int8, language
+  ID ru/uz, domain prompt, streaming partials; `ScriptedSTT` test double), `tts.py`
+  (Piper `ru_RU-denis-medium` in-process; `ToneTTS` test double), `vad.py` (Silero +
+  standalone segmenter), `dialogue.py` (controller glue, language policy, Uzbek branch,
+  sentence ledger, speech tracker, voice sink), `recording.py` (2-channel WAV),
+  `stages.py` (per-stage timing), `frames.py`, `python -m agent.voice` CLI.
+- Plumbing fixtures `agent/voice/fixtures/` (Piper-synthesised caller lines + the session
+  script) with a README stating they are never a benchmark input; `make_fixtures.py
+  --check` validates them against the pipeline's whisper.
+- CRM: `Turn.stages_json` (+ API `stages`, admin column), `KBEntry.uz_status` with
+  `uz_approved_by/at`, `kb.approve_uz_kbentry` (admin only), admin filter + action,
+  Uzbek search/count/speakable gating; migrations `calls 0002`, `kb 0003`; ru catalogue.
+- Controller: additive `language_unavailable()`; sinks accept `stages` / `recording`;
+  `CRMSink` uploads the recording with the finish; `phrases.yaml` `language_unavailable`.
+- `ru` lexicon: partner age also matches "мужа 35" (what the STT returns for "мужу 35").
+- Tests `agent/tests/voice/`: assembly + transport swap, VAD segmentation on a synthetic
+  file, scripted WAV session (turn flow, stages, recording lifecycle, sink), barge-in
+  timing at real-time speed (187 ms measured, 300 ms budget), CRM sink with stages and
+  multipart recording + interrupted re-post, Uzbek branch, language policy; opt-in
+  `VOICE_MODELS=1` automated session with the real CPU models (`voice_models` marker).
+  CRM: `uz_status` gating (model, admin, API, retrieval, ingest), turn stages API.
+- `pyproject`: `voice` extra (`pipecat-ai[silero,whisper,local]`, `piper-tts`);
+  `bench/LICENSES.md` rows for faster-whisper-small (MIT), piper-tts 1.8 (GPL-3.0,
+  server-side only), PyAudio, onnxruntime.
+
+Verified: the automated fake-LLM session through the WAV transport with real
+faster-whisper + Piper reaches RECOMMEND_PRODUCT with Q79 spoken, answers the product
+question from Q512, is interrupted mid-verdict, closes with Q9, and produces the stereo
+recording with stage latencies on every turn. CPU baseline recorded in DECISIONS.
+
+## Phase 1.1 — corrections after the Phase 1 review (2026-09-18)
+
+Changed
+- CLAUDE.md synced to the code: §9 says 9 sections; §8 documents the calibrated fusion
+  (COS_LO 0.86 / COS_HI 0.965, coverage lexical, noisy-OR) with pointers to
+  `crm/config/settings.py`, `crm/kb/retrieval.py`, `agent/config.py`; §7 rewritten.
+- Routing overlap resolved (owner decision, client to confirm): no hard-stop condition
+  appears in a routing row. Old row 3 deleted, row 2 = varicocele grade 2–3 only, rows
+  renumbered 1–6. Every hard-stop has a `specialist_hint`; the escalation line names the
+  specialist via Q77 (andrologist) / Q78 (reproductologist) / Q43 (none) before the
+  same-day callback. `routing.yaml` v2, `routing.py` (`specialist_lines`,
+  `Decision.specialist_hint`), `hard_stops.specialist_hint`, controller, phrases.
+- Rephrase is opt-in (`--rephrase` / `AGENT_REPHRASE=1`; default verbatim in every
+  backend), documented as not validated for production. Every QA answer is wrapped:
+  acknowledgement + verbatim entry + follow-up, in one traceable turn.
+- `POST /api/kb/search` returns `cosine`; diagnostic `include_review` flag (API.md).
+
+Added
+- `agent/tests/retrieval/regression.yaml` (99 caller-style paraphrases, 6 needs_review
+  topic cases, 10 out-of-KB) + opt-in live test (`-m regression`, `KB_REGRESSION=1`)
+  printing top-1 accuracy, band distribution, false answers and misses; floors pinned to
+  the baseline (84.8 % top-1, 2 false answers, 7/10 out-of-KB below COS_LO — DECISIONS).
+- Persona p33 (blocked tubes given as the diagnosis answer → ESCALATE_HUMAN,
+  reproductologist, Q78); hard-stop personas assert the hint and that the specialist is
+  named before the callback; `AGENT_REPHRASE=0` in `.env.example`.
+- Tests: 364 collected (362 pass, 2 opt-in skips: PostgreSQL search, live regression),
+  91 % coverage, ruff clean.
+
 ## Phase 1 — KB, rules, text-mode agent (2026-09-18)
 
 Added

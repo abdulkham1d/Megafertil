@@ -1,12 +1,15 @@
-"""URL map: Django admin is the CRM UI; the Ninja API serves the agent worker."""
+"""URL map: the Ninja API at /api/ serves the agent worker (service token), /api/ui/
+serves the React CRM UI (session), and the Django admin stays as the back office."""
 
 from django.contrib import admin
 from django.urls import include, path
 
 from config.api import api
+from config.ui_api import ui_api
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/ui/", ui_api.urls),
     path("api/", api.urls),
     path("calls/", include("calls.urls")),
 ]

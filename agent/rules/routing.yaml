@@ -6,43 +6,71 @@
 #                                                  contains_any, count_at_least
 #   {any: [cond, ...]}   {all: [cond, ...]}   {hard_stop: true}   {intake_incomplete: true}
 # Unknown facts (null) never satisfy a condition.
-version: 1
+#
+# Overlap rule (owner decision 2026-09-18, client to confirm): a condition that appears
+# in the hard-stop list appears nowhere in `rules`. Hard-stops always win (priority 1),
+# so a routing row that repeats one could never fire; the old "row 3" (blocked tubes /
+# severe endometriosis / AMH < 0.2 -> reproductologist) was deleted and azoospermia /
+# acute pain were removed from the andrologist row. What the caller hears instead is the
+# specialist named by `specialist_hint` (Q77 / Q78) followed by the same-day callback.
+version: 2
+
+# The KB entry spoken as the "specialist line" for each hint (rule 2: every spoken
+# answer traces to a KB entry).
+specialist_lines:
+  andrologist: 77
+  reproductologist: 78
+  none: 43
 
 hard_stops:
   # "no pitch; specialist line; same-day callback" — priority 1, evaluated after every
-  # caller turn, before anything else.
+  # caller turn, before anything else. `specialist_hint` picks the line the caller hears:
+  # andrologist (Q77) | reproductologist (Q78) | none (Q43, "profile specialist").
   - id: azoospermia
-    kb: [345]
+    kb: [345, 77]
+    specialist_hint: andrologist
     when: {field: sperm_quality, eq: azoospermia}
   - id: tubal_blockage
     kb: [78, 350]
+    specialist_hint: reproductologist
     when: {field: diagnoses, contains_any: [tubal_blockage, adhesions]}
   - id: low_amh
     kb: [78]
+    specialist_hint: reproductologist
     any:
       - {field: amh, lt: 0.2}
       - {field: diagnoses, contains_any: [low_amh]}
   - id: severe_endometriosis
     kb: [78]
+    specialist_hint: reproductologist
     when: {field: diagnoses, contains_any: [endometriosis_severe]}
+  # Q77 lists acute pain under the andrologist, but the hard-stop covers either partner
+  # and the intake never asks whose pain it is — so no specialist is named (owner
+  # decision, client to confirm).
   - id: acute_pain
+    kb: [43]
+    specialist_hint: none
     when: {field: acute_pain, eq: true}
   - id: pregnant
     kb: [67, 526]
+    specialist_hint: none
     when: {field: pregnant, eq: true}
   - id: under_18
     kb: [523]
+    specialist_hint: none
     any:
       - {field: age_female, lt: 18}
       - {field: age_male, lt: 18}
   - id: serious_disease
     kb: [43]
+    specialist_hint: none
     when: {field: serious_disease, eq: true}
   # PROPOSED — the client must confirm in writing before this is enabled (section 7).
   # KB entries Q148, Q193, Q232, Q456, Q472 currently pitch the product in this case.
   - id: recurrent_miscarriage
     enabled: false
     kb: [148, 193, 232, 456, 472]
+    specialist_hint: reproductologist
     any:
       - {field: previous_pregnancies, count_at_least: {value: miscarriage, n: 2}}
       - {field: previous_pregnancies, contains_any: [missed]}
@@ -54,32 +82,21 @@ rules:
   - id: hard_stop
     priority: 1
     verdict: ESCALATE_HUMAN
-    kb: [43]
     when: {hard_stop: true}
   - id: andrologist
     priority: 2
     verdict: ROUTE_ANDROLOGIST
-    kb: [77, 345]
-    any:
-      - {field: sperm_quality, eq: azoospermia}
-      - {field: diagnoses, contains_any: [varicocele_grade_2_3]}
-      - {field: acute_pain, eq: true}
-  - id: reproductologist_clinical
-    priority: 3
-    verdict: ROUTE_REPRODUCTOLOGIST
-    kb: [78, 350]
-    any:
-      - {field: diagnoses, contains_any: [tubal_blockage, adhesions, endometriosis_severe, low_amh]}
-      - {field: amh, lt: 0.2}
+    kb: [77]
+    when: {field: diagnoses, contains_any: [varicocele_grade_2_3]}
   - id: reproductologist_history
-    priority: 4
+    priority: 3
     verdict: ROUTE_REPRODUCTOLOGIST
     kb: [106]
     any:
       - {field: diagnoses, contains_any: [endometriosis_mild, pcos, other_female]}
       - {field: months_trying, gt: 24}
   - id: doctor_and_product
-    priority: 5
+    priority: 4
     verdict: ROUTE_DOCTOR_AND_PRODUCT
     kb: [82, 40]
     requires_complete_intake: true
@@ -91,7 +108,7 @@ rules:
               - {field: months_trying, gt: 6}
               - {field: age_female, ge: 35}
   - id: product
-    priority: 6
+    priority: 5
     verdict: RECOMMEND_PRODUCT
     kb: [79]
     requires_complete_intake: true
@@ -101,11 +118,12 @@ rules:
       - {field: sperm_quality, eq: reduced}
       - {field: planning, in: [female, male, both]}
   - id: intake_incomplete
-    priority: 7
+    priority: 6
     verdict: ESCALATE_HUMAN
+    kb: [43]
     when: {intake_incomplete: true}
 
-# Facts the intake must establish before rows 5-6 may fire. Conditional entries apply
+# Facts the intake must establish before rows 4-5 may fire. Conditional entries apply
 # only when `planning` includes that person. Order = order of questions asked.
 required_facts:
   - planning
