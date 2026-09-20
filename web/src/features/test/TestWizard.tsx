@@ -158,7 +158,7 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
   if (state.stage === "intro") {
     return (
       <div className="card p-6 md:p-8" data-testid="test-intro">
-        <h1 className="text-2xl font-bold md:text-3xl">{t("test.name")}</h1>
+        <h1 className="display-3">{t("test.name")}</h1>
         <p className="mt-3 text-ink-soft">{t("test.intro")}</p>
         {definition.draft && <p className="mt-3 text-sm text-muted">{t("test.draftNote")}</p>}
         {state.error && <p className="field-error mt-3" role="alert">{state.error}</p>}
@@ -194,7 +194,7 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
   if (state.stage === "thanks") {
     return (
       <div className="card p-6 text-center" data-testid="test-thanks">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-100 text-ok-600">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-tint text-ok">
           <Check size={26} weight="bold" aria-hidden="true" />
         </div>
         <p className="mt-4 text-lg font-semibold" tabIndex={-1} ref={(el) => { headingRef.current = el; }}>
@@ -217,14 +217,14 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
         <span aria-live="polite">{t("test.progress", { current, total })}</span>
         <span>{t("test.name")}</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-line" aria-hidden="true">
-        <div className="h-full rounded-full bg-brand-600 transition-[width] duration-300" style={{ width: `${(current / total) * 100}%` }} />
+      <div className="h-1 w-full overflow-hidden bg-line" aria-hidden="true">
+        <div className="h-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${(current / total) * 100}%` }} />
       </div>
       {question && (
         <div className="mt-6">
           <h2
             id="test-question-heading"
-            className="text-xl font-bold outline-none md:text-2xl"
+            className="display-3 outline-none"
             tabIndex={-1}
             ref={(el) => {
               headingRef.current = el;

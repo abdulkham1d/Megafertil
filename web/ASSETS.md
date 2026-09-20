@@ -27,3 +27,9 @@ tool, prompt, "replace with client asset: yes/no".
 ## Design iteration 2026-09-21
 
 No generated visuals were added. The three client photos carry the hero, the audience block, the trust band and the photo grid; decorative Higgsfield textures remain an option the owner asks for explicitly, listed here with their prompt when made.
+
+## Design pass 2 (2026-09-21)
+
+Still no generated visuals. Typefaces: Piazzolla and Onest (SIL OFL 1.1, no Reserved
+Font Name), subset and instanced by `scripts/fonts.py` into `src/fonts/` with the OFL
+texts beside them (`LICENSE-piazzolla.txt`, `LICENSE-onest.txt`).

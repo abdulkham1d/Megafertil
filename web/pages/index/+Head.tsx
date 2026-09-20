@@ -1,5 +1,5 @@
 import { PreloadImage } from "#src/components/PreloadImage";
 
 export default function Head() {
-  return <PreloadImage name="megafertil-180-front" sizes="(min-width: 768px) 50vw, 100vw" />;
+  return <PreloadImage name="megafertil-180-lifestyle" sizes="(min-width: 1024px) 66vw, (min-width: 768px) 58vw, 100vw" />;
 }

@@ -1,33 +1,41 @@
-// Trust (TZ §8): only what the client supplied. A typographic band, not a card grid:
-// the maker, the certificate count once documents are uploaded, the reviews policy.
-// No placeholder testimonials, no invented numbers, ever.
+// Trust (TZ §8): only what the client supplied, as a rule-separated fact strip — the
+// maker, the certificate count once documents are uploaded, the reviews policy.
+// No icons, no placeholder testimonials, no invented numbers, ever.
 import { useTranslation } from "react-i18next";
-import { Certificate, Factory, SealCheck } from "@phosphor-icons/react";
 import type { ProductMedia, Review } from "#src/lib/api";
 
 interface TrustBlockProps {
   media: ProductMedia[];
   reviews: Review[];
-  compact?: boolean;
 }
 
-export function TrustBlock({ media, reviews, compact = false }: TrustBlockProps) {
+export function TrustBlock({ media, reviews }: TrustBlockProps) {
   const { t } = useTranslation();
   const certificates = media.filter((m) => m.kind === "certificate");
   // Only facts that are true today: the certificate line appears once documents exist.
   const facts = [
-    { icon: Factory, text: t("trust.maker", { maker: t("brand.maker") }) },
-    ...(certificates.length ? [{ icon: Certificate, text: t("trust.certificates", { count: certificates.length }) }] : []),
-    { icon: SealCheck, text: reviews.length ? t("trust.reviews", { count: reviews.length }) : t("trust.reviewsPending") },
+    { label: t("trust.makerLabel"), text: t("brand.maker") },
+    ...(certificates.length
+      ? [
+          {
+            label: t("trust.certificatesLabel"),
+            text: t("trust.certificates", { count: certificates.length }),
+          },
+        ]
+      : []),
+    {
+      label: t("trust.reviewsLabel"),
+      text: reviews.length ? t("trust.reviews", { count: reviews.length }) : t("trust.reviewsPending"),
+    },
   ];
   return (
-    <ul className={"band grid gap-5 " + (compact ? "" : "md:grid-cols-2")} data-testid="trust">
-      {facts.map(({ icon: Icon, text }) => (
-        <li key={text} className="flex items-start gap-4">
-          <Icon size={26} weight="duotone" aria-hidden="true" className="mt-0.5 shrink-0 text-brand-600" />
-          <p className="text-base font-medium text-ink md:text-lg">{text}</p>
-        </li>
+    <dl className="rule grid gap-6 border-b border-line py-8 sm:grid-cols-2 md:grid-cols-3 md:gap-10 md:py-10" data-testid="trust">
+      {facts.map(({ label, text }) => (
+        <div key={label}>
+          <dt className="text-sm font-semibold text-muted">{label}</dt>
+          <dd className="mt-1 font-display text-[1.375rem] font-medium leading-tight text-ink md:text-[1.625rem]">{text}</dd>
+        </div>
       ))}
-    </ul>
+    </dl>
   );
 }

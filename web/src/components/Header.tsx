@@ -5,7 +5,10 @@ import { List, X } from "@phosphor-icons/react";
 import { LOCALES, LOCALE_NAMES, localizedPath, type Locale } from "#src/lib/locale";
 import { Link } from "./Link";
 
-const NAV: { key: "product" | "test" | "consultation" | "articles" | "faq"; href: string }[] = [
+const NAV: {
+  key: "product" | "test" | "consultation" | "articles" | "faq";
+  href: string;
+}[] = [
   { key: "product", href: "/megafertil" },
   { key: "test", href: "/test" },
   { key: "consultation", href: "/consultation" },
@@ -20,14 +23,14 @@ export function Header() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-surface focus:px-3 focus:py-2">
         {t("nav.skipToContent")}
       </a>
       <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-baseline gap-1 text-lg font-extrabold tracking-tight text-brand-800">
+        <Link href="/" className="flex items-baseline gap-1.5 font-display text-[1.375rem] font-medium leading-none text-ink">
           {t("brand.site")}
-          <span className="text-xs font-semibold uppercase tracking-wide text-amber-700">Premium</span>
+          <span className="font-sans text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-gold">Premium</span>
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -35,45 +38,40 @@ export function Header() {
             <Link
               key={item.key}
               href={item.href}
-              className="rounded-md px-3 py-2 text-sm font-medium text-ink-soft hover:bg-brand-50 hover:text-brand-700 aria-[current=page]:text-brand-700"
+              className="rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-ink-soft transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:decoration-gold-soft aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
             >
               {t(`nav.${item.key}`)}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <LanguageSwitch locale={locale} pathname={pageContext.urlPathname} />
-          <Link href="/order" className="btn-primary hidden !py-2.5 !min-h-11 md:inline-flex">
+          <Link href="/order" className="btn-primary hidden !min-h-11 !px-4 !py-2.5 md:inline-flex">
             {t("cta.order")}
           </Link>
           <button
             type="button"
-            className="btn-ghost !px-2.5 md:hidden"
+            className="btn-ghost !px-2 md:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? t("nav.close") : t("nav.menu")}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? <X size={24} weight="bold" /> : <List size={24} weight="bold" />}
+            {open ? <X size={24} weight="regular" /> : <List size={24} weight="regular" />}
           </button>
         </div>
       </div>
 
       {open && (
-        <nav id="mobile-nav" aria-label="Main" className="border-t border-line bg-surface md:hidden">
+        <nav id="mobile-nav" aria-label="Main" className="border-t border-line bg-paper md:hidden">
           <div className="container-page flex flex-col py-2">
             {NAV.map((item) => (
-              <Link
-                key={item.key}
-                href={item.href}
-                className="rounded-md px-3 py-3 text-base font-medium text-ink-soft hover:bg-brand-50"
-                onClick={() => setOpen(false)}
-              >
+              <Link key={item.key} href={item.href} className="rule px-1 py-3.5 text-lg font-medium text-ink first:border-t-0 aria-[current=page]:text-accent" onClick={() => setOpen(false)}>
                 {t(`nav.${item.key}`)}
               </Link>
             ))}
-            <Link href="/order" className="btn-primary mt-2" onClick={() => setOpen(false)}>
+            <Link href="/order" className="btn-primary mt-3 mb-2" onClick={() => setOpen(false)}>
               {t("cta.order")}
             </Link>
           </div>
@@ -86,22 +84,28 @@ export function Header() {
 function LanguageSwitch({ locale, pathname }: { locale: Locale; pathname: string }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center rounded-full border border-line p-0.5" role="group" aria-label={t("nav.language")}>
-      {LOCALES.map((code) => (
-        <a
-          key={code}
-          href={localizedPath(pathname, code)}
-          hrefLang={code}
-          lang={code}
-          aria-current={code === locale ? "true" : undefined}
-          className={
-            "rounded-full px-2.5 py-1 text-xs font-semibold uppercase " +
-            (code === locale ? "bg-brand-600 text-white" : "text-ink-soft hover:text-brand-700")
-          }
-          title={LOCALE_NAMES[code]}
-        >
-          {code}
-        </a>
+    <div className="flex items-center gap-0.5 text-sm font-semibold" role="group" aria-label={t("nav.language")}>
+      {LOCALES.map((code, i) => (
+        <span key={code} className="flex items-center">
+          {i > 0 && (
+            <span aria-hidden="true" className="px-1 text-muted">
+              /
+            </span>
+          )}
+          <a
+            href={localizedPath(pathname, code)}
+            hrefLang={code}
+            lang={code}
+            aria-current={code === locale ? "true" : undefined}
+            className={
+              "rounded-[var(--radius-control)] px-1.5 py-1 uppercase transition-colors duration-150 " +
+              (code === locale ? "text-ink underline decoration-gold-soft decoration-2 underline-offset-4" : "text-muted hover:text-ink")
+            }
+            title={LOCALE_NAMES[code]}
+          >
+            {code}
+          </a>
+        </span>
       ))}
     </div>
   );

@@ -2,7 +2,9 @@
 // does, folic acid vs Quatrefolic, men / women / couples, the course, safety. Every
 // block is verbatim KB text approved in the admin; the Q-chips show the sources.
 // Nothing here invents a claim: the copy is the data, the component only lays it out.
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
+import { Reveal } from "#src/components/Reveal";
 import { Section } from "#src/components/Section";
 import { SectionText } from "#src/components/content/SectionText";
 import type { BlockKind, ProductBlock } from "#src/lib/api";
@@ -17,13 +19,13 @@ export function byKind(blocks: ProductBlock[], kind: BlockKind): ProductBlock[] 
   return blocks.filter((b) => b.kind === kind);
 }
 
-export function SourceChips({ numbers }: { numbers: number[] }) {
+export function SourceChips({ numbers, onInk = false }: { numbers: number[]; onInk?: boolean }) {
   const { t } = useTranslation();
   if (numbers.length === 0) return null;
   return (
     <p className="mt-3 flex flex-wrap gap-1.5" aria-label={t("product.story.source")} data-testid="kb-chips">
       {numbers.map((n) => (
-        <span key={n} className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-semibold text-muted">
+        <span key={n} className={"chip " + (onInk ? "border-ink-muted/40 text-ink-muted" : "")}>
           Q{n}
         </span>
       ))}
@@ -31,12 +33,13 @@ export function SourceChips({ numbers }: { numbers: number[] }) {
   );
 }
 
-function BlockCard({ block, compact = false, hideTitle = false }: { block: ProductBlock; compact?: boolean; hideTitle?: boolean }) {
+function BlockCard({ block, compact = false, hideTitle = false, onInk = false }: { block: ProductBlock; compact?: boolean; hideTitle?: boolean; onInk?: boolean }) {
+  const title = compact ? "text-base font-semibold" : "text-xl font-semibold";
   return (
-    <article className={compact ? "border-t border-line pt-4" : ""} data-testid={`block-${block.slug}`}>
-      {!hideTitle && <h3 className={compact ? "text-base font-bold" : "text-xl font-bold"}>{block.title}</h3>}
-      <SectionText text={block.text} className={compact ? "mt-1 text-base" : hideTitle ? "text-lg" : "mt-2 text-lg"} />
-      <SourceChips numbers={block.source_kb} />
+    <article className={compact ? "rule pt-4" : ""} data-testid={`block-${block.slug}`}>
+      {!hideTitle && <h3 className={title + (onInk ? " text-paper" : "")}>{block.title}</h3>}
+      <SectionText text={block.text} className={(compact ? "mt-1 text-base" : hideTitle ? "text-lg" : "mt-2 text-lg") + (onInk ? " !text-ink-muted" : "")} />
+      <SourceChips numbers={block.source_kb} onInk={onInk} />
     </article>
   );
 }
@@ -56,29 +59,33 @@ export function ProductStory({ blocks }: ProductStoryProps) {
   return (
     <>
       {mechanism.length > 0 && (
-        <Section id="mechanism" title={t("product.story.mechanism")} tone="tinted">
-          <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+        <Section id="mechanism" title={t("product.story.mechanism")} tone="ink" layout="split">
+          <div className="grid gap-10 md:gap-12">
             {mechanism.map((block) => (
-              <BlockCard key={block.slug} block={block} />
+              <BlockCard key={block.slug} block={block} onInk />
             ))}
           </div>
         </Section>
       )}
 
       {components.length > 0 && (
-        <Section id="components" title={t("product.story.components")} intro={t("product.story.componentsIntro")}>
-          <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+        <Section id="components" title={t("product.story.components")} intro={t("product.story.componentsIntro")} space="loose">
+          <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
             {featured.map((block) => (
               <BlockCard key={block.slug} block={block} />
             ))}
           </div>
           {rest.length > 0 && (
-            <details className="group mt-8" data-testid="components-rest">
+            <details className="group mt-10" data-testid="components-rest">
               <summary className="btn-secondary inline-flex cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                <span className="group-open:hidden">{t("product.story.allComponents", { count: components.length })}</span>
+                <span className="group-open:hidden">
+                  {t("product.story.allComponents", {
+                    count: components.length,
+                  })}
+                </span>
                 <span className="hidden group-open:inline">{t("product.story.fewerComponents")}</span>
               </summary>
-              <div className="mt-6 grid gap-x-10 gap-y-5 md:grid-cols-2">
+              <div className="mt-8 grid gap-x-12 gap-y-6 md:grid-cols-2">
                 {rest.map((block) => (
                   <BlockCard key={block.slug} block={block} compact />
                 ))}
@@ -89,8 +96,8 @@ export function ProductStory({ blocks }: ProductStoryProps) {
       )}
 
       {comparison.length > 0 && (
-        <Section id="comparison" title={t("product.story.comparison")} tone="tinted">
-          <div className="max-w-3xl">
+        <Section id="comparison" title={t("product.story.comparison")} layout="split" space="tight">
+          <div className="max-w-[62ch]">
             {comparison.map((block) => (
               <BlockCard key={block.slug} block={block} hideTitle={comparison.length === 1} />
             ))}
@@ -100,17 +107,19 @@ export function ProductStory({ blocks }: ProductStoryProps) {
 
       {audience.length > 0 && (
         <Section id="audience" title={t("product.story.audience")}>
-          <div className={"grid gap-8 " + (audience.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2")}>
-            {audience.map((block) => (
-              <BlockCard key={block.slug} block={block} />
+          <Reveal stagger={60} className={"grid gap-10 md:gap-12 " + (audience.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2")}>
+            {audience.map((block, i) => (
+              <div key={block.slug} style={{ "--i": i } as CSSProperties}>
+                <BlockCard block={block} />
+              </div>
             ))}
-          </div>
+          </Reveal>
         </Section>
       )}
 
       {(course.length > 0 || safety.length > 0) && (
-        <Section id="course" title={t("product.story.course")} tone="tinted">
-          <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+        <Section id="course" title={t("product.story.course")} layout="split" space="tight">
+          <div className="grid gap-10">
             {[...course, ...safety].map((block) => (
               <BlockCard key={block.slug} block={block} />
             ))}
@@ -126,12 +135,12 @@ export function HowItWorksStrip({ blocks }: ProductStoryProps) {
   const mechanism = byKind(blocks, "mechanism");
   if (mechanism.length === 0) return null;
   return (
-    <div className="grid gap-6 md:grid-cols-2 md:gap-10" data-testid="how-it-works-strip">
+    <div className="grid gap-8 md:grid-cols-2 md:gap-12" data-testid="how-it-works-strip">
       {mechanism.map((block) => (
         <div key={block.slug}>
-          <h3 className="text-lg font-bold">{block.title}</h3>
-          <p className="mt-2 text-lg text-ink-soft">{firstParagraph(block.text)}</p>
-          <SourceChips numbers={block.source_kb} />
+          <h3 className="text-xl font-semibold text-paper">{block.title}</h3>
+          <p className="mt-2 max-w-[44ch] text-lg text-ink-muted">{firstParagraph(block.text)}</p>
+          <SourceChips numbers={block.source_kb} onInk />
         </div>
       ))}
     </div>

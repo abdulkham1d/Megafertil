@@ -1,42 +1,62 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "./Link";
 
+const LINKS: {
+  key: "product" | "test" | "consultation" | "articles" | "faq" | "order";
+  href: string;
+}[] = [
+  { key: "product", href: "/megafertil" },
+  { key: "test", href: "/test" },
+  { key: "consultation", href: "/consultation" },
+  { key: "articles", href: "/articles" },
+  { key: "faq", href: "/faq" },
+  { key: "order", href: "/order" },
+];
+
 export function Footer({ phone, telegram }: { phone?: string; telegram?: string }) {
   const { t } = useTranslation();
   const maker = t("brand.maker");
   return (
-    <footer className="mt-16 border-t border-line bg-surface">
-      <div className="container-page grid gap-8 py-10 md:grid-cols-3">
-        <div>
-          <p className="text-lg font-extrabold text-brand-800">{t("brand.site")}</p>
-          <p className="mt-2 max-w-xs text-sm text-muted">{t("brand.tagline")}</p>
+    <footer className="mt-20 border-t border-ink">
+      <div className="container-page grid gap-10 py-12 md:grid-cols-12 md:gap-8 md:py-16">
+        <div className="md:col-span-5">
+          <p className="font-display text-[2rem] font-medium leading-none text-ink">{t("brand.site")}</p>
+          <p className="mt-3 max-w-[36ch] text-base text-ink-soft">{t("brand.tagline")}</p>
         </div>
-        <nav aria-label="Footer" className="flex flex-col gap-2 text-sm">
-          <Link href="/megafertil" className="text-ink-soft hover:text-brand-700">{t("nav.product")}</Link>
-          <Link href="/test" className="text-ink-soft hover:text-brand-700">{t("nav.test")}</Link>
-          <Link href="/articles" className="text-ink-soft hover:text-brand-700">{t("nav.articles")}</Link>
-          <Link href="/faq" className="text-ink-soft hover:text-brand-700">{t("nav.faq")}</Link>
-          <Link href="/order" className="text-ink-soft hover:text-brand-700">{t("nav.order")}</Link>
+        <nav aria-label="Footer" className="md:col-span-4">
+          <ul className="columns-2 gap-8 text-base">
+            {LINKS.map((item) => (
+              <li key={item.key} className="py-1">
+                <Link href={item.href} className="text-ink-soft transition-colors duration-150 hover:text-ink">
+                  {t(`nav.${item.key}`)}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
-        <div className="text-sm text-ink-soft">
-          <p className="font-semibold">{t("footer.contacts")}</p>
+        <div className="text-base text-ink-soft md:col-span-3">
+          <p className="text-sm font-semibold text-muted">{t("footer.contacts")}</p>
           {phone && (
             <p className="mt-2">
-              <a href={`tel:${phone.replace(/\s+/g, "")}`} className="hover:text-brand-700">{phone}</a>
+              <a href={`tel:${phone.replace(/\s+/g, "")}`} className="transition-colors duration-150 hover:text-ink">
+                {phone}
+              </a>
             </p>
           )}
           {telegram && (
             <p className="mt-1">
-              <a href={telegram} rel="noopener" className="hover:text-brand-700">Telegram</a>
+              <a href={telegram} rel="noopener" className="transition-colors duration-150 hover:text-ink">
+                Telegram
+              </a>
             </p>
           )}
-          <p className="mt-3 text-muted">{t("footer.maker", { maker })}</p>
+          <p className="mt-3">{t("footer.maker", { maker })}</p>
         </div>
       </div>
       <div className="border-t border-line">
-        <div className="container-page flex flex-col gap-2 py-4 text-xs text-muted md:flex-row md:justify-between">
-          <p>{t("footer.legal")}</p>
-          <p>{t("footer.rights", { year: new Date().getFullYear(), maker })}</p>
+        <div className="container-page flex flex-col gap-2 py-5 text-sm text-muted md:flex-row md:justify-between">
+          <p className="max-w-[70ch]">{t("footer.legal")}</p>
+          <p className="shrink-0">{t("footer.rights", { year: new Date().getFullYear(), maker })}</p>
         </div>
       </div>
     </footer>

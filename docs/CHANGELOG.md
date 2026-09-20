@@ -3,6 +3,34 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Design pass 2 — typography, palette, layout, copy (2026-09-21)
+
+Owner verdict after the design iteration: the site still reads as generated. Audit
+first (`docs/DESIGN_AUDIT.md` §10, twelve tells with file/line), then in order:
+typography, colour, layout, copy, detail, motion. Visual and copy pass only: no new
+features, stack unchanged, slugs / nav / form labels / test ids / events frozen.
+
+Changed
+- Type: Piazzolla (display, static 500) + Onest (text, 400–700), self-hosted subsets
+  built by `web/scripts/fonts.py` (57 kB), metric-matched local fallbacks; scale
+  15 · 17 · 20 · 24 — 32 · 44 · 64/72, 62ch measures. Manrope removed.
+- Colour: warm paper, indigo-black ink, the packaging indigo as the only accent, gold as
+  the supporting tone; radii by role (6 / 10 / 14 px). No washes, no ramps.
+- Layout: `Section` with `space`, `layout="split"` and `tone="ink"`; editorial heroes
+  with the photo bleeding to the edge; labelled rows, staggered numbered list, fact
+  strip, split FAQ; one full-bleed dark band per page; no photo twice per page.
+- Copy (ru, uz): plain and specific from the KB's own numbers; one label per intent;
+  Uzbek apostrophes normalised; typographic spacing around dashes.
+- Detail: decorative icons removed, eyebrows removed, buttons lift by shadow, one focus
+  ring; motion = hero entrance + two staggered reveals, all CSS, reduced-motion safe.
+- `web/scripts/lighthouse.mjs` (mobile Lighthouse over Playwright's Chromium);
+  `blocks.test.tsx` for the audience rows, stagger indices, fact strip and section
+  rhythm (web 47 unit, e2e 9/9). Lighthouse `/` and `/megafertil` 91 / 100 / 100 / 100.
+
+Fixed
+- The hero image preload named the wrong photo on both pages (a second 62 kB image
+  before LCP).
+
 ## Design iteration — website, CRM UI, admin (2026-09-21)
 
 Owner decision 2026-09-20 after Phase 3b-2a was built: a design pass with

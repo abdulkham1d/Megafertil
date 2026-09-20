@@ -32,7 +32,7 @@ export function CallbackBlock({ locale, title }: { locale: Locale; title?: strin
   if (done) {
     return (
       <div className="card p-6 text-center" data-testid="callback-thanks">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-100 text-ok-600">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-tint text-ok">
           <Check size={26} weight="bold" aria-hidden="true" />
         </div>
         <p className="mt-4 text-lg font-semibold">{t("test.contact.thanks")}</p>

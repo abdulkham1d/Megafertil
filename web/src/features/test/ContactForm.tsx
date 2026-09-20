@@ -40,7 +40,7 @@ export function ContactForm({ title, submitLabel, busy, error, onSubmit }: Conta
 
   return (
     <form className="card p-5 md:p-6" onSubmit={submit} noValidate data-testid="contact-form">
-      {title && <h2 className="mb-4 text-xl font-bold">{title}</h2>}
+      {title && <h2 className="mb-4 text-xl font-semibold">{title}</h2>}
       <label className="field-label" htmlFor="contact-name">{t("test.contact.name")}</label>
       <input
         id="contact-name"

@@ -1,20 +1,76 @@
-/* Manrope Variable (OFL, self-hosted from @fontsource-variable/manrope). Only the
-   Cyrillic and Latin faces the site uses: the package's wght.css also declares
-   cyrillic-ext, greek, vietnamese and latin-ext, and the build preloads every file
-   it sees, which cost a phone ~36 kB of fonts it never renders. */
+/* Two self-hosted OFL faces (docs/DECISIONS.md, 2026-09-21): Piazzolla for display sizes
+   (static weight 500), Onest for everything else (variable 400-700). The files in
+   src/fonts/ are built by scripts/fonts.py from the @fontsource-variable packages: one
+   file per script, cut to the glyphs the site can show (57 kB for all four; the
+   packages' own files would be 102 kB and the build preloads every font it sees).
+   The Latin range carries the Uzbek apostrophes (U+02BB, U+02BC). CSP allows fonts
+   from self only. */
 @font-face {
-  font-family: "Manrope Variable";
+  font-family: "Piazzolla";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 800;
-  src: url("@fonts/manrope-cyrillic-wght-normal.woff2") format("woff2-variations");
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-weight: 500;
+  src: url("./fonts/piazzolla-display-cyrillic.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+04D8-04D9, U+04E8-04E9, U+2116;
 }
 @font-face {
-  font-family: "Manrope Variable";
+  font-family: "Piazzolla";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 800;
-  src: url("@fonts/manrope-latin-wght-normal.woff2") format("woff2-variations");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-weight: 500;
+  src: url("./fonts/piazzolla-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+02BB-02BC, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2122;
+}
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("./fonts/onest-text-cyrillic.woff2") format("woff2-variations");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+04D8-04D9, U+04E8-04E9, U+2116;
+}
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("./fonts/onest-text-latin.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+02BB-02BC, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2122;
+}
+
+/* Metric-matched fallbacks (scripts/fonts.py prints the numbers from the site's own copy):
+   text set in the local fallback occupies the same box as the web font, so the swap
+   moves nothing and the first paint is the final layout. Android has neither face and
+   falls through to its system serif / sans. */
+@font-face {
+  font-family: "Piazzolla Fallback";
+  src: local("Georgia");
+  size-adjust: 92.17%;
+  ascent-override: 120.43%;
+  descent-override: 33.63%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Piazzolla Fallback Times";
+  src: local("Times New Roman");
+  size-adjust: 100.76%;
+  ascent-override: 110.16%;
+  descent-override: 30.77%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Onest Fallback";
+  src: local("Segoe UI");
+  size-adjust: 99.23%;
+  ascent-override: 97.75%;
+  descent-override: 30.74%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Onest Fallback Arial";
+  src: local("Arial");
+  size-adjust: 98.03%;
+  ascent-override: 98.95%;
+  descent-override: 31.11%;
+  line-gap-override: 0%;
 }

@@ -27,7 +27,7 @@ describe("OrderForm", () => {
     await user.click(screen.getByRole("button", { name: "Больше" }));
     expect(screen.getByTestId("order-total").textContent).toBe("2 500 000 UZS");
     await user.click(screen.getByRole("radio", { name: /45 капсул/ }));
-    expect(screen.getByTestId("order-total")).toHaveTextContent("Цена по запросу");
+    expect(screen.getByTestId("order-total")).toHaveTextContent("Цену подтвердит менеджер");
   });
 
   it("blocks an incomplete order and explains each field", async () => {

@@ -16,7 +16,7 @@ export default function Page() {
         <TestWizard definition={definition} locale={locale} />
       ) : (
         <div>
-          <h1 className="text-2xl font-bold md:text-3xl">{t("test.name")}</h1>
+          <h1 className="display-3">{t("test.name")}</h1>
           <p className="mt-3 text-ink-soft">{t("test.draftNote")}</p>
           <div className="mt-6">
             <CallbackBlock locale={locale} />

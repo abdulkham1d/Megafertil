@@ -10,14 +10,16 @@ interface FaqProps {
 export function Faq({ items, emptyText }: FaqProps) {
   if (items.length === 0) return <p className="text-muted">{emptyText}</p>;
   return (
-    <div className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface" data-testid="faq">
+    <div className="border-b border-line" data-testid="faq">
       {items.map((item) => (
-        <details key={item.id} className="group px-5 py-4 open:bg-brand-50/40">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+        <details key={item.id} className="group rule py-1">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-3 text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
             <span>{item.question}</span>
-            <span aria-hidden="true" className="shrink-0 text-brand-600 transition-transform group-open:rotate-45">+</span>
+            <span aria-hidden="true" className="shrink-0 font-display text-[1.75rem] font-medium leading-none text-accent transition-transform duration-200 ease-out group-open:rotate-45">
+              +
+            </span>
           </summary>
-          <p className="mt-3 text-ink-soft">{item.answer}</p>
+          <p className="max-w-[62ch] pb-5 text-base text-ink-soft">{item.answer}</p>
         </details>
       ))}
     </div>

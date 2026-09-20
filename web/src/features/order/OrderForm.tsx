@@ -102,10 +102,10 @@ export function OrderForm({ variants, settings, locale, initialVariantId = null 
   if (placed) {
     return (
       <div className="card p-6 text-center md:p-8" data-testid="order-thanks">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-100 text-ok-600">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-tint text-ok">
           <Check size={26} weight="bold" aria-hidden="true" />
         </div>
-        <h2 className="mt-4 text-2xl font-bold">{t("order.thanksTitle")}</h2>
+        <h2 className="display-3 mt-4">{t("order.thanksTitle")}</h2>
         <p className="mt-2 text-ink-soft">{t("order.thanks")}</p>
         {placed.amount !== null && (
           <p className="mt-4 text-lg font-semibold">
@@ -221,7 +221,7 @@ export function OrderForm({ variants, settings, locale, initialVariantId = null 
                 key={method}
                 className={
                   "flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border px-4 py-2 " +
-                  (draft.delivery === method ? "border-brand-600 bg-brand-50" : "border-line-strong bg-surface")
+                  (draft.delivery === method ? "border-accent bg-accent-tint" : "border-line-strong bg-surface")
                 }
               >
                 <input
@@ -309,7 +309,7 @@ export function OrderForm({ variants, settings, locale, initialVariantId = null 
       {/* summary */}
       <aside className="md:col-span-5">
         <div className="card p-5 md:sticky md:top-24 md:p-6" data-testid="order-summary">
-          <h2 className="text-lg font-bold">{t("order.heading")}</h2>
+          <h2 className="text-xl font-semibold">{t("order.heading")}</h2>
           <dl className="mt-4 grid gap-2 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-muted">{t("order.variant")}</dt>
@@ -321,7 +321,7 @@ export function OrderForm({ variants, settings, locale, initialVariantId = null 
             </div>
             <div className="flex justify-between gap-4 border-t border-line pt-3 text-base">
               <dt className="font-semibold">{t("order.total")}</dt>
-              <dd className="font-bold" data-testid="order-total">
+              <dd className="font-semibold" data-testid="order-total">
                 {sum === null ? t("product.packs.priceOnRequest") : `${formatAmount(sum)} ${settings.currency}`}
               </dd>
             </div>

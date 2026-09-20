@@ -1,6 +1,8 @@
 // Product page — TZ §7 items 1–15 in that order. Sections 1–6 are admin-approved KB
 // text; 7 the published FAQ; 8–12 render only when the client uploaded the material
 // (photos, video, certificates) or a review was verified; 13–15 the three CTAs.
+// The hero mirrors the home page (photo on the left, bleeding to the edge); the story's
+// mechanism band is the page's one full-bleed ink section; rhythm varies per section.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useData } from "vike-react/useData";
@@ -22,6 +24,7 @@ import type { Data } from "./+data";
 // composition. The old "components" section is shown only while no component block exists.
 const BEFORE_STORY: SectionKey[] = ["what", "who", "goal"];
 const AFTER_STORY: SectionKey[] = ["composition", "components", "usage"];
+const HERO_PHOTO: ProductPhotoName = "megafertil-180-front";
 
 const CLIENT_PHOTOS: { name: ProductPhotoName; altKey: string }[] = [
   { name: "megafertil-180-front", altKey: "product.photos.front" },
@@ -51,30 +54,54 @@ export default function Page() {
   const images = mediaOf("image");
   const videos = mediaOf("video");
   const certificates = mediaOf("certificate");
+  const facts = [
+    { label: t("product.facts.maker"), value: t("brand.maker") },
+    ...(product.variants.length
+      ? [
+          {
+            label: t("product.facts.packs"),
+            value: product.variants.map((v) => v.title).join(" · "),
+          },
+        ]
+      : []),
+    { label: t("product.facts.form"), value: t("product.facts.formValue") },
+  ];
 
   return (
     <>
-      {/* 1 — name, positioning, photo (hero stack: maker, name, tagline, CTAs) */}
-      <section className="bg-surface">
-        <div className="container-page grid items-center gap-8 py-8 md:grid-cols-12 md:gap-10 md:py-16">
-          <div className="order-2 md:order-1 md:col-span-7">
-            <p className="text-sm font-semibold text-muted">{t("brand.maker")}</p>
-            <h1 className="display-1 mt-2">{product.name}</h1>
-            <p className="lead mt-5 max-w-[46ch]">{t("brand.tagline")}</p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row md:mt-9">
-              <Link href="/order" className="btn-primary">{t("cta.order")}</Link>
-              <Link href="/test" className="btn-secondary">{t("cta.test")}</Link>
-            </div>
-          </div>
-          <div className="order-1 md:order-2 md:col-span-5">
+      {/* 1 — name, positioning, photo: photo left bleeding to the edge, text right */}
+      <section className="overflow-x-clip pt-8 pb-6 md:pt-0 md:pb-4">
+        <div className="container-page grid gap-8 md:grid-cols-12 md:items-center md:gap-12">
+          <figure className="order-1 md:col-span-6 md:-ml-[max(2rem,calc((100vw-1200px)/2+2rem))]">
             <ProductPhoto
-              name="megafertil-180-lifestyle"
-              alt={t("product.photos.lifestyle180")}
-              sizes="(min-width: 768px) 42vw, 100vw"
+              name={HERO_PHOTO}
+              alt={t("product.photos.front")}
+              sizes="(min-width: 768px) 55vw, 100vw"
               priority
-              className="mx-auto h-auto w-full max-w-md rounded-[var(--radius-card)] object-cover md:max-w-none"
-              style={{ aspectRatio: "4 / 3", objectPosition: "center 45%" }}
+              className="photo aspect-[4/3] h-auto w-full md:aspect-square md:rounded-l-none"
+              style={{ objectPosition: "center 50%" }}
             />
+          </figure>
+          <div className="order-2 md:col-span-6 md:py-16">
+            <p className="text-sm font-semibold text-muted">{t("brand.maker")}</p>
+            <h1 className="display-1 mt-3 max-w-[12ch]">{product.name}</h1>
+            <p className="lead mt-6 max-w-[38ch]">{t("brand.tagline")}</p>
+            <div className="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+              <Link href="/order" className="btn-primary">
+                {t("cta.order")}
+              </Link>
+              <Link href="/test" className="link">
+                {t("cta.test")}
+              </Link>
+            </div>
+            <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-6 sm:grid-cols-3">
+              {facts.map((f) => (
+                <div key={f.label}>
+                  <dt className="text-sm text-muted">{f.label}</dt>
+                  <dd className="mt-0.5 text-base font-semibold text-ink">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>
@@ -87,14 +114,10 @@ export default function Page() {
 
       {/* 2–3 — approved sections before the story, each in its own layout family */}
       {before.map((section) => (
-        <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} tone={section.key === "who" ? "tinted" : "plain"}>
-          {section.key === "what" && <SectionText text={section.text} className="lead max-w-[62ch]" />}
+        <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} layout={section.key === "who" ? "stack" : "split"} space={section.key === "what" ? "base" : "tight"}>
+          {section.key === "what" && <SectionText text={section.text} className="lead max-w-[54ch]" />}
           {section.key === "who" && <SectionText text={section.text} columns className="text-lg" />}
-          {section.key === "goal" && (
-            <div className="band">
-              <SectionText text={section.text} className="max-w-[62ch] text-lg" />
-            </div>
-          )}
+          {section.key === "goal" && <SectionText text={section.text} className="max-w-[58ch] text-lg" />}
         </Section>
       ))}
 
@@ -102,56 +125,61 @@ export default function Page() {
       <ProductStory blocks={product.blocks} />
 
       {/* 4–6 — composition, (components while no blocks exist), usage */}
-      {after.map((section, i) => (
-        <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} tone={i % 2 === 0 ? "tinted" : "plain"}>
-          <SectionText text={section.text} labelled={section.key === "components"} columns={section.key === "composition"} className="max-w-3xl text-lg" />
+      {after.map((section) => (
+        <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} layout={section.key === "composition" ? "stack" : "split"} space="tight">
+          <SectionText
+            text={section.text}
+            labelled={section.key === "components"}
+            columns={section.key === "composition"}
+            className={section.key === "composition" ? "text-lg" : "max-w-[58ch] text-lg"}
+          />
         </Section>
       ))}
 
       {/* packs (TZ §14 entry point) */}
-      <Section title={t("product.packs.title")} tone="tinted">
+      <Section title={t("product.packs.title")} intro={t("home.packs.intro")} space="base">
         <PackCards variants={product.variants} settings={settings} />
       </Section>
 
       {/* 7 — FAQ, once entries are published in this language */}
       {faq.length > 0 && (
-        <Section id="faq" title={t("product.sections.faq")}>
-          <div className="max-w-3xl">
-            <Faq items={faq.slice(0, 6)} emptyText={t("faq.empty")} />
-            {faq.length > 6 && (
-              <Link href="/faq" className="btn-ghost mt-4">
+        <Section id="faq" title={t("product.sections.faq")} layout="split" space="tight">
+          <Faq items={faq.slice(0, 6)} emptyText={t("faq.empty")} />
+          {faq.length > 6 && (
+            <p className="mt-8">
+              <Link href="/faq" className="link">
                 {t("home.faqTeaser.all")}
               </Link>
-            )}
-          </div>
+            </p>
+          )}
         </Section>
       )}
 
       {/* 8 — photos (the hero shot is not repeated) */}
-      <Section id="photos" title={t("product.sections.photos")} tone="tinted">
+      <Section id="photos" title={t("product.sections.photos")} space="tight">
         <div className="grid grid-cols-2 gap-3 md:gap-5">
-          {CLIENT_PHOTOS.filter((photo) => photo.name !== "megafertil-180-lifestyle").map((photo) => (
+          {CLIENT_PHOTOS.filter((photo) => photo.name !== HERO_PHOTO).map((photo, i) => (
             <ProductPhoto
               key={photo.name}
               name={photo.name}
               alt={t(photo.altKey)}
               sizes="(min-width: 768px) 48vw, 50vw"
-              className="h-auto w-full rounded-[var(--radius-card)] object-cover"
+              className={"photo h-auto w-full " + (i === 0 ? "md:mt-10" : "")}
               style={{ aspectRatio: "4 / 3" }}
             />
           ))}
           {images.map((m) => (
-            <img key={m.url} src={m.url} alt={m.title} loading="lazy" className="h-auto w-full rounded-[var(--radius-card)] object-cover" style={{ aspectRatio: "3 / 4" }} />
+            <img key={m.url} src={m.url} alt={m.title} loading="lazy" className="photo h-auto w-full" style={{ aspectRatio: "3 / 4" }} />
           ))}
         </div>
       </Section>
 
       {/* 9 — video, only when uploaded */}
       {videos.length > 0 && (
-        <Section id="video" title={t("product.sections.video")}>
+        <Section id="video" title={t("product.sections.video")} space="tight">
           <div className="grid gap-4 md:grid-cols-2">
             {videos.map((m) => (
-              <video key={m.url} controls preload="metadata" className="w-full rounded-[var(--radius-card)] bg-ink" title={m.title}>
+              <video key={m.url} controls preload="metadata" className="photo w-full bg-ink" title={m.title}>
                 <source src={m.url} />
               </video>
             ))}
@@ -161,11 +189,11 @@ export default function Page() {
 
       {/* 10 — certificates, only when uploaded */}
       {certificates.length > 0 && (
-        <Section id="certificates" title={t("product.sections.certificates")} tone="tinted">
+        <Section id="certificates" title={t("product.sections.certificates")} space="tight">
           <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {certificates.map((m) => (
               <li key={m.url}>
-                <a href={m.url} target="_blank" rel="noopener" className="card block p-5 font-medium text-brand-700 hover:border-brand-300">
+                <a href={m.url} target="_blank" rel="noopener" className="card block p-5 font-semibold text-accent transition-colors duration-150 hover:border-ink">
                   {m.title || t("product.sections.certificates")}
                 </a>
               </li>
@@ -176,10 +204,10 @@ export default function Page() {
 
       {/* 11–12 — verified reviews and stories, only when they exist */}
       {reviews.length > 0 && (
-        <Section id="reviews" title={t("product.sections.reviews")} intro={t("product.verifiedOnly")}>
+        <Section id="reviews" title={t("product.sections.reviews")} intro={t("product.verifiedOnly")} space="tight">
           <ul className="grid gap-4 md:grid-cols-2">
             {reviews.map((r) => (
-              <li key={r.id} className="card p-5">
+              <li key={r.id} className="card p-6">
                 <p className="text-ink-soft">{r.text}</p>
                 <p className="mt-3 text-sm font-semibold">
                   {r.name}
@@ -191,19 +219,27 @@ export default function Page() {
         </Section>
       )}
 
-      <Section title={t("home.trust.title")} tone="tinted">
-        <TrustBlock media={product.media} reviews={reviews} />
-      </Section>
+      <section aria-label={t("trust.label")} className="py-6 md:py-10">
+        <div className="container-page">
+          <TrustBlock media={product.media} reviews={reviews} />
+        </div>
+      </section>
 
       {/* 13–15 — CTAs */}
-      <Section>
-        <div className="card bg-brand-800 p-6 text-white md:p-10">
-          <h2 className="text-2xl font-bold text-white md:text-3xl">{t("product.cta.title")}</h2>
-          <p className="mt-2 max-w-[60ch] text-brand-100">{t("product.cta.text")}</p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link href="/test" className="btn-primary !bg-white !text-brand-800 hover:!bg-brand-50">{t("cta.test")}</Link>
-            <Link href="/consultation" className="btn-secondary !border-brand-300 !text-white hover:!bg-brand-700">{t("cta.consult")}</Link>
-            <Link href="/order" className="btn-ghost !text-white hover:!bg-brand-700">{t("cta.order")}</Link>
+      <Section space="base">
+        <div className="max-w-[62ch]">
+          <h2 className="display-2">{t("product.cta.title")}</h2>
+          <p className="mt-5 text-lg text-ink-soft">{t("product.cta.text")}</p>
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+            <Link href="/test" className="btn-primary">
+              {t("cta.test")}
+            </Link>
+            <Link href="/consultation" className="btn-secondary">
+              {t("cta.consult")}
+            </Link>
+            <Link href="/order" className="link">
+              {t("cta.order")}
+            </Link>
           </div>
         </div>
       </Section>

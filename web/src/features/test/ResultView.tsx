@@ -19,7 +19,7 @@ export function ResultView({ result, onWantsContact, decided = null, headingRef 
     <div data-testid="test-result">
       <p className="text-sm font-semibold text-muted">{t("test.result.title")}</p>
       <h1
-        className="mt-1 text-2xl font-bold outline-none md:text-3xl"
+        className="display-2 mt-2 outline-none"
         tabIndex={-1}
         ref={(el) => {
           if (headingRef) headingRef.current = el;
@@ -44,7 +44,7 @@ export function ResultView({ result, onWantsContact, decided = null, headingRef 
 
       {decided === null ? (
         <div className="card mt-8 p-5" role="group" aria-labelledby="wants-contact">
-          <p id="wants-contact" className="text-lg font-semibold">{t("test.result.question")}</p>
+          <p id="wants-contact" className="text-xl font-semibold">{t("test.result.question")}</p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <button type="button" className="btn-primary" onClick={() => onWantsContact(true)} data-testid="contact-yes">
               {t("test.result.yes")}

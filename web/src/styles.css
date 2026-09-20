@@ -1,43 +1,52 @@
 @import "tailwindcss";
 
-/* Design tokens — derived from the packaging (deep indigo box, violet cell graphic,
-   amber "PREMIUM"), executed as a trust-first medical brand: cool neutrals, one accent.
-   Light theme only in Phase 3b-2a (docs/DECISIONS.md). */
+/* Design tokens (docs/DESIGN_AUDIT.md, audit 2 — 2026-09-21).
+   Two faces: Piazzolla for display sizes, Onest for everything else (src/fonts.css).
+   One palette: warm paper, indigo-black ink, the packaging indigo as the only accent
+   (buttons, links, focus, numerals), gold as the one supporting tone (the "Premium"
+   mark and hairlines). No tinted washes, no ramps. Light theme only. */
 @theme {
-  --font-sans: "Manrope Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-sans: "Onest", "Onest Fallback", "Onest Fallback Arial", "Segoe UI", Arial, system-ui, sans-serif;
+  --font-display: "Piazzolla", "Piazzolla Fallback", "Piazzolla Fallback Times", Georgia, "Times New Roman", serif;
 
-  --color-ink: #17142e;
-  --color-ink-soft: #3d3a58;
-  --color-muted: #6a6884;
-  --color-line: #e4e3ee;
-  --color-line-strong: #cfcde0;
-  --color-canvas: #f6f6fa;
-  --color-surface: #ffffff;
+  /* type scale: 15 · 17 · 20 · 24 (sans) — 32 · 44 · 64/72 (display, see .display-*) */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.3;
 
-  --color-brand-50: #f4f2fb;
-  --color-brand-100: #e8e4f7;
-  --color-brand-200: #cfc7ee;
-  --color-brand-300: #a99bdf;
-  --color-brand-500: #5b46bd;
-  --color-brand-600: #3f2f9f;
-  --color-brand-700: #32267f;
-  --color-brand-800: #261d61;
-  --color-brand-900: #1a1447;
+  --color-paper: #f6f3ec;
+  --color-surface: #fffdf9;
+  --color-ink: #1b1826;
+  --color-ink-soft: #454158;
+  --color-ink-muted: #b3aec4; /* secondary text on ink: 8.1:1 */
+  --color-muted: #66627a; /* on paper 5.3:1 */
+  --color-line: #e2ddd2;
+  --color-line-strong: #8f8a7c; /* input borders: 3.1:1 on paper */
 
-  --color-amber-500: #e09a1f;
-  --color-amber-700: #8a5a0b; /* text on white: 6.3:1 */
-  --color-amber-100: #fbeed3;
+  --color-accent: #3f2f9f; /* packaging indigo, on paper 8.9:1 */
+  --color-accent-deep: #32267f;
+  --color-accent-tint: #eeeafb; /* selected / hover state only */
+  --color-accent-on-ink: #b9acf1; /* links and chips on ink: 8.5:1 */
 
-  --color-ok-600: #1f7a4d;
-  --color-ok-100: #dff3e8;
-  --color-danger-600: #b3261e;
-  --color-danger-100: #fbe4e2;
+  --color-gold: #8a5a0b; /* text-safe supporting tone: 5.3:1 */
+  --color-gold-soft: #d3b46a; /* hairlines only, never text */
 
-  --radius-card: 16px;
-  --radius-control: 12px;
+  --color-ok: #1f7a4d;
+  --color-ok-tint: #dff3e8;
+  --color-danger: #b3261e;
+  --color-danger-tint: #fbe4e2;
 
-  --shadow-soft: 0 12px 32px -16px rgb(38 29 97 / 0.35);
-  --shadow-card: 0 1px 2px rgb(23 20 46 / 0.06), 0 8px 24px -12px rgb(38 29 97 / 0.25);
+  /* radii by role: controls are crisp, photos soften, only pills are round */
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-photo: 14px;
+
+  --shadow-lift: 0 10px 24px -14px rgb(27 24 38 / 0.35);
 }
 
 @layer base {
@@ -45,100 +54,128 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-canvas text-ink font-sans antialiased;
-    font-feature-settings: "ss01", "cv11";
+    @apply bg-paper text-ink font-sans antialiased;
   }
-  h1, h2, h3 {
+  h1,
+  h2 {
+    @apply font-display font-medium text-ink;
+    text-wrap: balance;
+  }
+  h3 {
     @apply text-ink;
     text-wrap: balance;
-    letter-spacing: -0.02em;
   }
   p {
     text-wrap: pretty;
   }
   ::selection {
-    background: var(--color-brand-100);
+    background: var(--color-accent-tint);
   }
   :focus-visible {
-    outline: 3px solid var(--color-brand-500);
+    outline: 3px solid var(--color-accent);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
     }
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
     }
   }
 }
 
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8;
+    @apply mx-auto w-full max-w-[1200px] px-4 sm:px-8;
   }
+
+  /* display sizes: the only places letter-spacing tightens */
+  .display-1 {
+    @apply font-display text-[2.75rem] font-medium leading-[1.02] md:text-[4rem] lg:text-[4.5rem];
+    letter-spacing: -0.02em;
+  }
+  .display-2 {
+    @apply font-display text-[2.125rem] font-medium leading-[1.08] md:text-[2.75rem];
+    letter-spacing: -0.015em;
+  }
+  .display-3 {
+    @apply font-display text-[1.75rem] font-medium leading-[1.15] md:text-[2rem];
+  }
+  .lead {
+    @apply text-lg text-ink-soft md:text-[1.375rem] md:leading-[1.45];
+  }
+  .measure {
+    max-width: 62ch;
+  }
+
   .btn,
   .btn-primary,
   .btn-secondary,
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 py-3 text-base font-semibold leading-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 py-3 text-base font-semibold leading-none transition-[background-color,color,border-color,box-shadow] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50;
     min-height: 48px;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white hover:bg-brand-700 hover:-translate-y-px;
-    box-shadow: 0 1px 2px rgb(38 29 97 / 0.2);
+    @apply bg-accent text-white hover:bg-accent-deep;
   }
   .btn-primary:hover {
-    box-shadow: var(--shadow-soft);
+    box-shadow: var(--shadow-lift);
+  }
+  .btn-primary:active {
+    box-shadow: none;
+    background-color: var(--color-ink);
   }
   .btn-secondary {
-    @apply border border-brand-200 bg-surface text-brand-700 hover:border-brand-300 hover:bg-brand-50 hover:-translate-y-px;
+    @apply border border-ink bg-transparent text-ink hover:bg-ink hover:text-paper;
+  }
+  .btn-secondary:active {
+    background-color: var(--color-ink-soft);
+    border-color: var(--color-ink-soft);
   }
   .btn-ghost {
-    @apply text-brand-700 hover:bg-brand-50;
+    @apply text-accent hover:bg-accent-tint;
   }
+  /* inline text link with a real underline; used for the second action in a pair */
+  .link {
+    @apply font-semibold text-accent underline decoration-accent/40 underline-offset-[0.2em] transition-colors duration-150 hover:text-accent-deep hover:decoration-accent-deep;
+  }
+
   .field-label {
     @apply mb-1.5 block text-sm font-semibold text-ink-soft;
   }
   .field-input {
-    @apply w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-muted focus:border-brand-500 focus:outline-none;
+    @apply w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none;
     min-height: 48px;
   }
   .field-error {
-    @apply mt-1.5 text-sm text-danger-600;
+    @apply mt-1.5 text-sm text-danger;
   }
   .card {
     @apply rounded-[var(--radius-card)] border border-line bg-surface;
   }
-  /* display type: one scale for every page headline (skill §4.1) */
-  .display-1 {
-    @apply text-[2.125rem] font-extrabold leading-[1.05] md:text-[2.5rem] lg:text-[2.75rem];
+  .photo {
+    @apply rounded-[var(--radius-photo)] object-cover;
   }
-  .display-2 {
-    @apply text-[1.75rem] font-bold leading-[1.1] md:text-4xl;
+  .rule {
+    @apply border-t border-line;
   }
-  .lead {
-    @apply text-lg leading-relaxed text-ink-soft md:text-xl;
-  }
-  /* section band: a light indigo wash instead of a card grid (skill §4.4) */
-  .band {
-    @apply rounded-[var(--radius-card)] bg-brand-50/70 px-6 py-8 md:px-10 md:py-12;
-  }
-  .step-number {
-    @apply font-extrabold leading-none tracking-tight text-brand-200;
-    font-size: 3.25rem;
-    font-variant-numeric: tabular-nums;
+  .chip {
+    @apply inline-block rounded-[var(--radius-control)] border border-line px-1.5 py-0.5 text-[0.8125rem] font-medium leading-tight text-muted;
   }
   .prose-site {
-    @apply text-ink-soft leading-relaxed;
+    @apply text-ink-soft;
   }
   .prose-site p + p {
     @apply mt-4;
   }
   .prose-site h2 {
-    @apply mt-8 mb-3 text-2xl font-bold;
+    @apply font-display mt-10 mb-3 text-[1.75rem] font-medium leading-[1.15] md:text-[2rem];
   }
   .prose-site h3 {
     @apply mt-6 mb-2 text-xl font-semibold;
@@ -146,16 +183,46 @@
   .prose-site ul {
     @apply my-4 list-disc pl-6;
   }
-  /* Reveal: only ever applied on the client, after mount (see components/Reveal.tsx) */
+  .prose-site a {
+    @apply font-semibold text-accent underline decoration-accent/40 underline-offset-[0.2em] hover:text-accent-deep;
+  }
+
+  /* Motion (transform + opacity only, ease-out, ≤ 400 ms; the reduced-motion rule in
+     @layer base zeroes every duration and delay). `.reveal` is applied on the client
+     only, after mount (components/Reveal.tsx). `.enter` runs once on page load. */
   .reveal {
     opacity: 0;
     transform: translateY(16px);
     transition:
-      opacity 0.45s ease-out,
-      transform 0.45s ease-out;
+      opacity 0.35s ease-out,
+      transform 0.35s ease-out;
   }
-  .reveal-shown {
+  .reveal-shown,
+  .reveal-stagger.reveal-shown > * {
     opacity: 1;
     transform: none;
+  }
+  /* staggered variant: the wrapper stays put, its direct children move in one after another */
+  .reveal-stagger > * {
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity 0.3s ease-out,
+      transform 0.3s ease-out;
+    transition-delay: calc(var(--stagger, 50ms) * var(--i, 0));
+  }
+  .enter {
+    animation: enter 0.3s ease-out both;
+    animation-delay: calc(50ms * var(--i, 0));
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }

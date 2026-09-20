@@ -334,6 +334,12 @@ APIs 404 on the site → no token in the bundle — and checks the CRM as admin:
 cd web && E2E_ADMIN_PASSWORD=<DEMO_ADMIN_PASSWORD> npm run e2e
 ```
 
+Fonts: Piazzolla (display) and Onest (text) are built into `web/src/fonts/` by
+`python web/scripts/fonts.py` (fontTools + brotli on the dev machine; the
+`@fontsource-variable` packages are devDependencies and the source). Re-run it after a
+copy change to refresh the fallback metrics it prints for `web/src/fonts.css`.
+Lighthouse: `node web/scripts/lighthouse.mjs <label>` (mobile, against 127.0.0.1, reports
+in `web/e2e-shots/lighthouse/<label>/`).
 Screenshots of the runs land in `web/e2e-shots/` (gitignored); `node web/scripts/shots.mjs
 <label>` captures every page at phone and desktop size in both languages (plus the CRM
 UI and admin when `E2E_ADMIN_PASSWORD` is set) for before/after comparisons

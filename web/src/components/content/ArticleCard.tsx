@@ -13,21 +13,22 @@ export function ArticleCard({ article }: ArticleCardProps) {
   const { t } = useTranslation();
   const locale = usePageContext().locale as Locale;
   return (
-    <article className="card flex h-full flex-col overflow-hidden">
+    <article className="flex h-full flex-col">
       {article.cover ? (
-        <img src={article.cover} alt="" loading="lazy" width={800} height={450} className="aspect-video w-full object-cover" />
+        <img src={article.cover} alt="" loading="lazy" width={800} height={600} className="photo aspect-[4/3] w-full" />
       ) : (
-        <div className="aspect-video w-full bg-brand-50" aria-hidden="true" />
+        <div className="photo aspect-[4/3] w-full border border-line bg-surface" aria-hidden="true" />
       )}
-      <div className="flex flex-1 flex-col p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{t(`articles.categories.${article.category}`)}</p>
-        <h2 className="mt-2 text-lg font-bold leading-snug">
-          <Link href={`/articles/${article.slug}`} className="hover:text-brand-700">
+      <div className="flex flex-1 flex-col pt-4">
+        <p className="text-sm text-muted">
+          {t(`articles.categories.${article.category}`)} · {formatDate(article.published_at, locale)}
+        </p>
+        <h2 className="mt-2 font-display text-xl font-medium leading-snug">
+          <Link href={`/articles/${article.slug}`} className="hover:text-accent">
             {article.title}
           </Link>
         </h2>
-        {article.lead && <p className="mt-2 line-clamp-3 text-sm text-ink-soft">{article.lead}</p>}
-        <p className="mt-auto pt-4 text-xs text-muted">{formatDate(article.published_at, locale)}</p>
+        {article.lead && <p className="mt-2 line-clamp-3 text-base text-ink-soft">{article.lead}</p>}
       </div>
     </article>
   );

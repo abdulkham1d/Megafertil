@@ -11,8 +11,8 @@ export default function Page() {
   const locale = usePageContext().locale as Locale;
   return (
     <div className="container-page py-8 md:py-12">
-      <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{t("order.title")}</h1>
-      <p className="mt-3 max-w-[60ch] text-ink-soft">{t("order.description")}</p>
+      <h1 className="display-2">{t("order.title")}</h1>
+      <p className="mt-4 max-w-[56ch] text-lg text-ink-soft">{t("order.description")}</p>
       <div className="mt-8">
         {variants.length ? (
           <OrderForm variants={variants} settings={settings} locale={locale} initialVariantId={initialVariantId} />

@@ -112,7 +112,7 @@ and records the "before GPU" numbers per stage (`docs/DECISIONS.md`).
 | TTS (ru, candidates) | Qwen3-TTS base (check Russian support + license) · Chatterbox Multilingual (check Russian + license) · Piper ru voices (CC0 `denis` / `dmitri`; runtime piper-tts 1.x is GPL-3.0, server-side only — used by Phase 2a on CPU) | Phase 0 |
 | Backend | Django 5 + Django Ninja, PostgreSQL, Redis, Celery | fixed |
 | Storage | MinIO (S3-compatible, self-hosted) for recordings | fixed |
-| Frontend | React + TypeScript + Vite. Consultant CRM UI in `crm-ui/` (Phase 3b-1: react-router, TanStack Query, i18next; Vitest + Testing Library, Playwright smoke). Public website in `web/` (Phase 3b-2a: Vike SSG + SSR with a Hono server, Tailwind v4, Phosphor icons, Manrope; CSS reveals, no animation library; i18next uz/ru; Vitest + Playwright) | 3b-1 built, 3b-2a built |
+| Frontend | React + TypeScript + Vite. Consultant CRM UI in `crm-ui/` (Phase 3b-1: react-router, TanStack Query, i18next; Vitest + Testing Library, Playwright smoke). Public website in `web/` (Phase 3b-2a: Vike SSG + SSR with a Hono server, Tailwind v4, Phosphor icons for functional glyphs only, Piazzolla + Onest self-hosted subsets; CSS reveals, no animation library; i18next uz/ru; Vitest + Playwright) | 3b-1 built, 3b-2a built |
 | Infra | Docker Compose; single 24 GB GPU box to start | fixed |
 
 **License trap:** several popular TTS weights are non-commercial or restricted

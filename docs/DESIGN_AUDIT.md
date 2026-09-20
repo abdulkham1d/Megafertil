@@ -120,3 +120,41 @@ motion stays CSS transitions/reveals under `prefers-reduced-motion`; density unc
 Deviations from the skill, recorded in DECISIONS: light theme only (TZ §19, no dark
 mode), em dashes allowed in Russian/Uzbek copy, no animation library, Higgsfield only
 for decorative textures.
+
+## 10. Audit 2 — "it still reads as generated" (2026-09-21, owner request)
+
+Owner verdict after the design iteration: the site still looks AI-generated. Second pass
+with the owner's checklist (centered hero + gradient blob, three equal cards, icon fonts
+everywhere, indigo/purple, one sans at every weight, uniform rounded-2xl, emoji, equal
+section rhythm, stock phrasing). Captures: `web/e2e-shots/audit2-before/` (before) and
+`web/e2e-shots/after-D/` (after, plus `_ba-*.png` side-by-side composites).
+
+Not present: gradient blob, lucide, Inter, emoji-as-icons, centered hero, dark mode.
+
+| # | Tell | Where it was | Resolution |
+|---|---|---|---|
+| 1 | One geometric sans (Manrope) at every weight; extrabold/bold/semibold/medium 6/25/22/11 uses | `styles.css`, `Header.tsx`, `PackCards.tsx`, `AudienceBlock.tsx` | Two faces: **Piazzolla** (display, static 500) + **Onest** (text, 400–700); weights 500/600 only, extrabold gone |
+| 2 | Nine Tailwind sizes 2–4 px apart (12…36) + 34/40/44 display; h1 44 px; no measure | `styles.css`, `megafertil/+Page.tsx` | Scale 15 · 17 · 20 · 24 (sans) — 32 · 44 · 64/72 (display); body 17 px / 1.6; `max-w-[62ch]` measures; letter-spacing only on display sizes |
+| 3 | Indigo on everything; canvas and ink both indigo-tinted; 9-step `brand-*` ramp, lavender washes | `styles.css`, `Faq.tsx`, `PackCards.tsx`, `Header.tsx` | Paper `#f6f3ec` / ink `#1b1826`; the packaging indigo only on buttons, links, focus and numerals; gold as the single supporting tone (Premium mark, current-nav rule); `accent-tint` only for selected states |
+| 4 | One radius (16 px cards/photos/bands, 12 px controls, 9 pills) | `styles.css`, `consultation/+Page.tsx` | Radii by role: controls 6, cards 10, photos 14, pills only for the category chips |
+| 5 | Identical section object, striped plain/tinted by `i % 2`; nothing full-bleed | `Section.tsx`, `megafertil/+Page.tsx` | `Section` gets `space` (48/72 · 64/112 · 96/160 px), `layout="split"` (title beside content) and `tone="ink"` (one full-bleed dark band per page: the mechanism story) |
+| 6 | Hero = headline + sub + two equal buttons, photo in a rounded box, on both pages | `index/+Page.tsx`, `megafertil/+Page.tsx` | Home: headline across, lead + one button + text link + fact line in a 4/8 grid, photo bleeding to the right edge. Product: photo bleeding to the left edge, name, tagline, button + link, a fact list (maker · packs · form) |
+| 7 | Same box-on-table photo twice in one scroll | `index/+Page.tsx`, `AudienceBlock.tsx` | Hero takes the 180-lifestyle shot, the audience block the 45-capsule pack, the product hero the pack shot; each photo once per page |
+| 8 | Template units: 2×2 numbered grid, two pack cards, 3-col footer, empty "Trust" section | `ProcessSteps.tsx`, `Footer.tsx`, `index/+Page.tsx` | Numbered list with display numerals, staggered; featured pack with an ink border; fact strip (`dl`, rules above and below) instead of a titled section; footer = wordmark + two link columns + contacts |
+| 9 | Decorative icons on list rows, mixed weights | `AudienceBlock.tsx`, `TrustBlock.tsx` | Removed; Phosphor stays only for functional icons (menu, stepper, check) at one weight |
+| 10 | Uppercase tracking-wide eyebrows | `Header.tsx`, `ArticleCard.tsx`, `@slug/+Page.tsx` | Only the "Premium" wordmark suffix keeps caps; article category is a normal meta line |
+| 11 | Stock copy ("Подготовка к планированию ребёнка — для вас обоих", "Персональный результат", "Доверие", "Подробнее" ×4, "Реальные истории клиентов") | `ru.json`, `uz.json` | Rewritten with the KB's own facts: three capsules a day (Q72), 400 mcg Quatrefolic (composition), 3–6 months (goal), 15 questions, packs from the API; one label per intent; uz apostrophes normalised to U+02BB/U+02BC; no-break space before em dashes |
+| 12 | One generic fade-up, no hero entrance, `active:scale` on every button, RadioCards override the focus ring | `styles.css`, `RadioCards.tsx` | Hero: lead, actions and fact line enter with a 50 ms stagger (300 ms, 12 px, the h1 stays static for LCP); two section reveals (process list, audience blocks) staggered 50–60 ms; buttons lift by shadow, press by colour; one global focus ring |
+
+Copy facts the client still owes (no claim was invented; the copy avoids them):
+- an ingredient count (the composition section lists 17 substances, the "who" section
+  adds iodine — contradiction, so the copy names substances instead of counting);
+- capsules per pack per day (the `dose` block is held back — the copy never says
+  "N days" for a pack);
+- prices and delivery terms (cards say the manager confirms the price).
+
+Fonts: `web/scripts/fonts.py` builds `web/src/fonts/` from the OFL packages (static
+Piazzolla 500, Onest 400–700, per-script subsets, 57 kB for all four files) and prints
+the metric overrides for the local fallbacks (`size-adjust`, `ascent-override`,
+`descent-override`) so the swap moves nothing. Lighthouse mobile after: `/` 91 / 100 /
+100 / 100, `/megafertil` 91 / 100 / 100 / 100 (LCP 3.0 s, CLS 0), e2e 9/9, web 47 unit.

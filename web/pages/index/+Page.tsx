@@ -1,10 +1,11 @@
-// Home (TZ §3): split hero with the real product photo and two CTAs, then one composed
-// block per job. Layout families never repeat: split hero → photo + rows → tinted band
-// → numbered grid → asymmetric offer cards → typographic band → accordion.
+// Home (TZ §3). Layout families never repeat: editorial hero (headline across, lead and
+// photo below on an asymmetric grid, photo bleeding to the right edge) → labelled rows
+// with the other pack photo → full-bleed ink band from the KB blocks → split section with
+// the numbered process → featured pack → fact strip → split FAQ. Rhythm varies per section.
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useData } from "vike-react/useData";
 import { Link } from "#src/components/Link";
-import { Reveal } from "#src/components/Reveal";
 import { Section } from "#src/components/Section";
 import { AudienceBlock } from "#src/components/content/AudienceBlock";
 import { Faq } from "#src/components/content/Faq";
@@ -15,6 +16,8 @@ import { HowItWorksStrip, byKind } from "#src/components/content/ProductStory";
 import { TrustBlock } from "#src/components/content/TrustBlock";
 import type { Data } from "./+data";
 
+const enter = (i: number): CSSProperties => ({ "--i": i }) as CSSProperties;
+
 export default function Page() {
   const { t } = useTranslation();
   const { product, faq, reviews, settings } = useData<Data>();
@@ -22,84 +25,90 @@ export default function Page() {
 
   return (
     <>
-      {/* hero: headline ≤ 2 lines on desktop, subtext ≤ 20 words, 1 primary + 1 secondary CTA */}
-      <section className="bg-surface">
-        <div className="container-page grid items-center gap-8 py-8 md:min-h-[calc(100dvh-4rem)] md:max-h-[820px] md:grid-cols-12 md:gap-10 md:py-16">
-          <div className="md:col-span-7">
-            <h1 className="display-1">{t("home.hero.headline")}</h1>
-            <p className="lead mt-5 max-w-[46ch]">{t("home.hero.sub")}</p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row md:mt-9">
-              <Link href="/test" className="btn-primary">{t("cta.test")}</Link>
-              <Link href="/megafertil" className="btn-secondary">{t("cta.learnMore")}</Link>
+      {/* hero: the headline is static (LCP); lead, actions and caption enter with a 50 ms stagger */}
+      <section className="overflow-x-clip pt-10 pb-8 md:pt-16 md:pb-0">
+        <div className="container-page">
+          <h1 className="display-1 max-w-[22ch]">{t("home.hero.headline")}</h1>
+          <div className="mt-8 grid gap-8 md:mt-12 md:grid-cols-12 md:gap-10">
+            <div className="md:col-span-5 md:pb-12 lg:col-span-4">
+              <p className="lead enter max-w-[40ch]" style={enter(1)}>
+                {t("home.hero.sub")}
+              </p>
+              <div className="enter mt-8 flex flex-col items-start gap-5" style={enter(2)}>
+                <Link href="/test" className="btn-primary">
+                  {t("cta.test")}
+                </Link>
+                <Link href="/megafertil" className="link">
+                  {t("cta.learnMore")}
+                </Link>
+              </div>
+              <p className="enter mt-10 text-sm text-muted md:mt-14" style={enter(3)}>
+                {t("home.hero.facts", {
+                  packs: product.variants.map((v) => v.title).join(", "),
+                })}
+              </p>
             </div>
-          </div>
-          <div className="md:col-span-5">
-            <div className="relative mx-auto max-w-md overflow-hidden rounded-[var(--radius-card)] bg-brand-50 md:max-w-none">
+            <figure className="md:col-span-7 md:-mr-[max(2rem,calc((100vw-1200px)/2+2rem))] lg:col-span-8">
               <ProductPhoto
-                name="megafertil-180-front"
+                name="megafertil-180-lifestyle"
                 alt={t("home.hero.photoAlt")}
-                sizes="(min-width: 768px) 42vw, 100vw"
+                sizes="(min-width: 1024px) 66vw, (min-width: 768px) 58vw, 100vw"
                 priority
-                className="h-auto w-full object-cover"
-                style={{ aspectRatio: "3 / 4", maxHeight: "68dvh", objectPosition: "center 40%" }}
+                className="photo h-auto w-full md:rounded-r-none"
+                style={{ aspectRatio: "4 / 3", objectPosition: "center 45%" }}
               />
-            </div>
+            </figure>
           </div>
         </div>
       </section>
 
-      <Section title={t("home.audience.title")}>
+      <Section title={t("home.audience.title")} space="base">
         <AudienceBlock />
       </Section>
 
       {mechanism.length > 0 && (
-        <Section title={t("home.how.storyTitle")} tone="tinted">
-          <Reveal>
-            <div className="band">
-              <HowItWorksStrip blocks={product.blocks} />
-              <Link href="/megafertil#mechanism" className="btn-secondary mt-8">{t("cta.learnMore")}</Link>
-            </div>
-          </Reveal>
+        <Section title={t("home.how.storyTitle")} tone="ink" layout="split" space="base">
+          <HowItWorksStrip blocks={product.blocks} />
+          <p className="mt-10">
+            <Link href="/megafertil#mechanism" className="link !text-accent-on-ink !decoration-accent-on-ink/50 hover:!text-paper">
+              {t("home.how.more")}
+            </Link>
+          </p>
         </Section>
       )}
 
-      <Section title={t("home.how.title")}>
+      <Section title={t("home.how.title")} intro={t("home.how.intro")} layout="split" space="loose">
         <ProcessSteps />
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row md:mt-12">
-          <Link href="/test" className="btn-primary">{t("cta.test")}</Link>
-          <Link href="/consultation" className="btn-secondary">{t("cta.consult")}</Link>
+        <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6 md:mt-12">
+          <Link href="/test" className="btn-primary">
+            {t("cta.test")}
+          </Link>
+          <Link href="/consultation" className="link">
+            {t("cta.consult")}
+          </Link>
         </div>
       </Section>
 
       {product.variants.length > 0 && (
-        <Section title={t("product.packs.title")} intro={t("home.packs.intro")} tone="tinted">
+        <Section title={t("product.packs.title")} intro={t("home.packs.intro")} space="tight">
           <PackCards variants={product.variants} settings={settings} />
         </Section>
       )}
 
-      <Section title={t("home.trust.title")}>
-        <div className="grid gap-8 md:grid-cols-12 md:gap-12">
-          <div className="md:col-span-7">
-            <TrustBlock media={product.media} reviews={reviews} compact />
-          </div>
-          <figure className="md:col-span-5">
-            <ProductPhoto
-              name="megafertil-45-lifestyle"
-              alt={t("product.photos.lifestyle45")}
-              sizes="(min-width: 768px) 40vw, 100vw"
-              className="h-auto w-full rounded-[var(--radius-card)] object-cover"
-              style={{ aspectRatio: "4 / 3", objectPosition: "center 55%" }}
-            />
-          </figure>
+      <section aria-label={t("trust.label")} className="py-6 md:py-10">
+        <div className="container-page">
+          <TrustBlock media={product.media} reviews={reviews} />
         </div>
-      </Section>
+      </section>
 
       {faq.length > 0 && (
-        <Section title={t("home.faqTeaser.title")} tone="tinted">
-          <div className="max-w-3xl">
-            <Faq items={faq} emptyText={t("faq.empty")} />
-            <Link href="/faq" className="btn-secondary mt-6">{t("home.faqTeaser.all")}</Link>
-          </div>
+        <Section title={t("home.faqTeaser.title")} layout="split" space="base">
+          <Faq items={faq} emptyText={t("faq.empty")} />
+          <p className="mt-8">
+            <Link href="/faq" className="link">
+              {t("home.faqTeaser.all")}
+            </Link>
+          </p>
         </Section>
       )}
     </>

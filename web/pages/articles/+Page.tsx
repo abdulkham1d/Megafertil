@@ -22,10 +22,10 @@ export default function Page() {
 
   return (
     <div className="container-page py-10 md:py-16">
-      <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{t("articles.heading")}</h1>
-      <p className="mt-3 max-w-[65ch] text-ink-soft">{t("articles.description")}</p>
+      <h1 className="display-2">{t("articles.heading")}</h1>
+      <p className="mt-4 max-w-[56ch] text-lg text-ink-soft">{t("articles.description")}</p>
 
-      <nav aria-label={t("articles.categoriesLabel")} className="mt-6 flex gap-2 overflow-x-auto pb-2">
+      <nav aria-label={t("articles.categoriesLabel")} className="mt-8 flex gap-2 overflow-x-auto pb-2">
         <Link href={href(null)} className={chip(category === null)} aria-current={category === null ? "page" : undefined}>
           {t("articles.categories.all")}
         </Link>
@@ -41,7 +41,7 @@ export default function Page() {
           {t("articles.empty")}
         </p>
       ) : (
-        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="articles">
+        <ul className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3" data-testid="articles">
           {page.items.map((article) => (
             <li key={article.slug}>
               <ArticleCard article={article} />
@@ -65,7 +65,7 @@ export default function Page() {
 
 function chip(active: boolean): string {
   return (
-    "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors " +
-    (active ? "border-brand-600 bg-brand-600 text-white" : "border-line-strong bg-surface text-ink-soft hover:border-brand-300")
+    "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 " +
+    (active ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink hover:text-ink")
   );
 }

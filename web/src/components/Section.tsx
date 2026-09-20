@@ -5,18 +5,36 @@ interface SectionProps {
   title?: string;
   intro?: string;
   children: ReactNode;
-  tone?: "plain" | "tinted";
+  /** `ink` is the one full-bleed dark band per page. */
+  tone?: "plain" | "ink";
+  /** Vertical rhythm varies between sections on purpose: 48/72, 64/112, 96/160 px. */
+  space?: "tight" | "base" | "loose";
+  /** `split` puts the title in a left column and the content beside it on desktop. */
+  layout?: "stack" | "split";
   className?: string;
 }
 
-/** Vertical rhythm for content sections; one headline, optional intro, no eyebrows. */
-export function Section({ id, title, intro, children, tone = "plain", className = "" }: SectionProps) {
+const SPACE = {
+  tight: "py-12 md:py-18",
+  base: "py-16 md:py-28",
+  loose: "py-24 md:py-40",
+} as const;
+
+/** A content section: one display headline, optional intro, no eyebrows, no cards around it. */
+export function Section({ id, title, intro, children, tone = "plain", space = "base", layout = "stack", className = "" }: SectionProps) {
+  const dark = tone === "ink";
+  const head = title ? (
+    <div className={layout === "split" ? "md:col-span-4" : ""}>
+      <h2 className={"display-2 max-w-[20ch] " + (dark ? "text-paper" : "")}>{title}</h2>
+      {intro && <p className={"mt-4 max-w-[52ch] text-base md:text-lg " + (dark ? "text-ink-muted" : "text-ink-soft")}>{intro}</p>}
+    </div>
+  ) : null;
+
   return (
-    <section id={id} className={(tone === "tinted" ? "bg-surface " : "") + "py-14 md:py-24 " + className}>
-      <div className="container-page">
-        {title && <h2 className="display-2 max-w-[32ch]">{title}</h2>}
-        {intro && <p className="mt-3 max-w-[60ch] text-base text-ink-soft md:text-lg">{intro}</p>}
-        <div className={title ? "mt-8 md:mt-12" : ""}>{children}</div>
+    <section id={id} className={(dark ? "bg-ink text-paper " : "") + SPACE[space] + " " + className}>
+      <div className={"container-page " + (layout === "split" ? "md:grid md:grid-cols-12 md:gap-10" : "")}>
+        {head}
+        <div className={layout === "split" ? "mt-8 md:col-span-8 md:mt-0" : title ? "mt-10 md:mt-14" : ""}>{children}</div>
       </div>
     </section>
   );

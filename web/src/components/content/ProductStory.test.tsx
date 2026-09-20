@@ -28,10 +28,10 @@ describe("ProductStory", () => {
     renderWithLocale(<ProductStory blocks={blocks} />, "ru");
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
-      "Как это работает",
+      "Почему три капсулы, а не одна",
       "Что делает каждый компонент",
       "Фолиевая кислота или Quatrefolic®",
-      "Кому и что даёт формула",
+      "Что получает мужчина и что — женщина",
       "Курс и безопасность",
     ]);
     const capsules = screen.getByTestId("block-capsules");

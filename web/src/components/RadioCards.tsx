@@ -74,9 +74,9 @@ export function RadioCards({ options, value, onChange, labelledBy, columns = 1, 
             onClick={() => onChange(option.key)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={
-              "rounded-[var(--radius-control)] border px-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 " +
+              "rounded-[var(--radius-control)] border px-4 text-left transition-colors duration-150 " +
               (size === "lg" ? "min-h-12 py-3 text-base " : "min-h-14 py-3 ") +
-              (active ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line-strong bg-surface hover:border-brand-300")
+              (active ? "border-accent bg-accent-tint text-ink" : "border-line-strong bg-surface hover:border-ink")
             }
           >
             <span className="block font-medium">{option.label}</span>
