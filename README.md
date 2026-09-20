@@ -334,7 +334,12 @@ APIs 404 on the site → no token in the bundle — and checks the CRM as admin:
 cd web && E2E_ADMIN_PASSWORD=<DEMO_ADMIN_PASSWORD> npm run e2e
 ```
 
-Screenshots of the runs land in `web/e2e-shots/` (gitignored). Lighthouse (mobile,
+Screenshots of the runs land in `web/e2e-shots/` (gitignored); `node web/scripts/shots.mjs
+<label>` captures every page at phone and desktop size in both languages (plus the CRM
+UI and admin when `E2E_ADMIN_PASSWORD` is set) for before/after comparisons
+(`docs/DESIGN_AUDIT.md`). The product story blocks (how it works, components,
+comparison, audience, course, safety) are seeded by `seed_website_demo` and approved
+per block in the admin; `couples` and `dose` wait for the client. Lighthouse (mobile,
 simulated slow 4G) on `/` and `/megafertil` scored 92 / 94 performance and 100 for
 accessibility, best practices and SEO on 2026-09-20 (`docs/DECISIONS.md`); re-run
 with `npx lighthouse http://localhost:8081/ --form-factor=mobile` (on this laptop

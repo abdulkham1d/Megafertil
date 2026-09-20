@@ -47,7 +47,9 @@ class Order(models.Model):
     unit_price = models.DecimalField(
         _("unit price"), max_digits=12, decimal_places=0, null=True, blank=True
     )
-    amount = models.DecimalField(_("amount"), max_digits=12, decimal_places=0, null=True, blank=True)
+    amount = models.DecimalField(
+        _("amount"), max_digits=12, decimal_places=0, null=True, blank=True
+    )
     currency = models.CharField(_("currency"), max_length=8, default="UZS")
     name = models.CharField(_("name"), max_length=120)
     phone = models.CharField(_("phone"), max_length=20, validators=[phone_validator])

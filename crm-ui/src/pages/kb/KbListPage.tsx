@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { fetchKbEntries, fetchKbMeta } from "../../api/kb";
 import { KB_FILTER_KEYS } from "../../api/types";
-import { Badge, ErrorLine, FilterSelect, Loading, Pager, uzTone } from "../../components/common";
+import { Badge, ErrorLine, FilterSelect, EmptyRow, Loading, Pager, uzTone } from "../../components/common";
 import { useUrlFilters } from "../../lib/searchParams";
 
 const PAGE_SIZE = 50;
@@ -150,11 +150,7 @@ export function KbListPage() {
             </thead>
             <tbody>
               {entries.data.items.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="muted">
-                    {t("common.nothingFound")}
-                  </td>
-                </tr>
+                <EmptyRow colSpan={7} />
               )}
               {entries.data.items.map((e) => (
                 <tr key={e.number} className={e.active ? "" : "inactive"} data-number={e.number}>

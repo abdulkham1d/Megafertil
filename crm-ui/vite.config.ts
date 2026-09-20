@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -9,6 +10,9 @@ const crmTarget = process.env.CRM_PROXY_TARGET ?? "http://localhost:8010";
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: { "@fonts": fileURLToPath(new URL("./node_modules/@fontsource-variable/manrope/files", import.meta.url)) },
+  },
   server: {
     port: 5173,
     proxy: {

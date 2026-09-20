@@ -250,16 +250,25 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "created_at",
+        "status",
         "name",
         "phone",
         "variant",
         "quantity",
         "amount",
-        "status",
+        "delivery_method",
         "region",
+        "lead_status",
     )
-    list_filter = ("status", "delivery_method", "region", "variant")
+    list_filter = ("status", "delivery_method", "region", "variant", "created_at")
+    list_select_related = ("variant", "lead")
+    date_hierarchy = "created_at"
     search_fields = ("phone", "name", "public_id")
+
+    @admin.display(description=_("lead status"), ordering="lead__status")
+    def lead_status(self, obj: Order) -> str:
+        return obj.lead.get_status_display() if obj.lead_id else ""
+
     readonly_fields = (
         "public_id",
         "unit_price",

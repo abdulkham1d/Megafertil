@@ -144,6 +144,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # Cyrillic strings are intentional
 "crm/kb/ingest/classify.py" = ["E501"]
 # Django declares options as mutable class attributes (Meta.permissions, admin filters).
 "crm/**/models.py" = ["RUF012"]
+"crm/**/models/*.py" = ["RUF012"]  # website models package (Meta.permissions / constraints)
 "crm/**/admin.py" = ["RUF012"]
 "crm/core/filters.py" = ["RUF012"]
 

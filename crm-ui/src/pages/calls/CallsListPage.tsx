@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { fetchCalls } from "../../api/calls";
 import { CALL_FILTER_KEYS, OUTCOMES } from "../../api/types";
-import { Badge, ErrorLine, FilterSelect, Loading, Pager } from "../../components/common";
+import { Badge, ErrorLine, FilterSelect, EmptyRow, Loading, Pager } from "../../components/common";
 import { formatDateTime, formatDuration } from "../../lib/format";
 import { useUrlFilters } from "../../lib/searchParams";
 
@@ -134,11 +134,7 @@ export function CallsListPage() {
             </thead>
             <tbody>
               {calls.data.items.length === 0 && (
-                <tr>
-                  <td colSpan={11} className="muted">
-                    {t("common.nothingFound")}
-                  </td>
-                </tr>
+                <EmptyRow colSpan={11} />
               )}
               {calls.data.items.map((c) => (
                 <tr key={c.id} data-call-id={c.id}>

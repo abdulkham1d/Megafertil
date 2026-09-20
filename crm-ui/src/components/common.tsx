@@ -21,9 +21,28 @@ export function ErrorLine({ error, onRetry }: { error: unknown; onRetry?: () => 
   );
 }
 
-export function Loading() {
+export function Loading({ rows = 6 }: { rows?: number }) {
   const { t } = useTranslation();
-  return <p className="muted pad">{t("app.loading")}</p>;
+  return (
+    <div className="skeleton" role="status" aria-label={t("app.loading")}>
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={i} />
+      ))}
+    </div>
+  );
+}
+
+/** Empty table body: what was searched and how to get results, not a bare dash. */
+export function EmptyRow({ colSpan, hint }: { colSpan: number; hint?: string }) {
+  const { t } = useTranslation();
+  return (
+    <tr>
+      <td colSpan={colSpan} className="empty">
+        <strong>{t("common.nothingFound")}</strong>
+        {hint ?? t("common.emptyHint")}
+      </td>
+    </tr>
+  );
 }
 
 export type Tone = "neutral" | "warn" | "ok" | "info" | "danger";

@@ -1,0 +1,45 @@
+/* Admin (jazzmin) colour lock: the packaging indigo is the one accent, like the site
+   and the consultant UI. Flatly's navy primary is overridden here only. */
+:root {
+  --mf-indigo: #3f2f9f;
+  --mf-indigo-dark: #32267f;
+  --mf-indigo-soft: #e8e4f7;
+}
+.btn-primary,
+.btn-primary:not(:disabled):not(.disabled):active,
+.btn-primary:focus {
+  background-color: var(--mf-indigo);
+  border-color: var(--mf-indigo);
+}
+.btn-primary:hover {
+  background-color: var(--mf-indigo-dark);
+  border-color: var(--mf-indigo-dark);
+}
+.btn-outline-primary {
+  color: var(--mf-indigo);
+  border-color: var(--mf-indigo);
+}
+.btn-outline-primary:hover,
+.btn-outline-primary:not(:disabled):not(.disabled):active {
+  background-color: var(--mf-indigo);
+  border-color: var(--mf-indigo);
+  color: #fff;
+}
+a,
+.content-wrapper a:not(.btn) {
+  color: var(--mf-indigo);
+}
+.nav-sidebar .nav-link.active {
+  background-color: var(--mf-indigo) !important;
+}
+.card-primary:not(.card-outline) > .card-header {
+  background-color: var(--mf-indigo);
+}
+.form-control:focus {
+  border-color: var(--mf-indigo);
+  box-shadow: 0 0 0 0.2rem rgba(63, 47, 159, 0.25);
+}
+.badge-primary,
+.bg-primary {
+  background-color: var(--mf-indigo) !important;
+}

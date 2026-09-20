@@ -87,7 +87,9 @@ def test_list_filters(consultant_client, calls):
         assert r.status_code == 200, r.content
         return [c["id"] for c in r.json()["items"]]
 
-    today = timezone.localdate()
+    # the "today" call was created an hour ago: derive the date from it, not from the
+    # clock, so the test does not fail in the hour after midnight
+    today = timezone.localdate(calls["today"].started_at)
     assert ids(lang="uz") == [calls["old_uz"].pk]
     assert ids(outcome="escalate_human") == [calls["ru_escalated"].pk]
     assert ids(has_escalation="true") == [calls["ru_escalated"].pk]

@@ -101,6 +101,7 @@ JAZZMIN_SETTINGS = {
     },
     "default_icon_parents": "fas fa-folder",
     "default_icon_children": "fas fa-circle",
+    "custom_css": "core/admin.css",  # colour lock: indigo primary (design iteration 2026-09-21)
 }
 
 JAZZMIN_UI_TWEAKS = {
@@ -116,12 +117,14 @@ JAZZMIN_UI_TWEAKS = {
     "navbar_fixed": True,
     "footer_fixed": False,
     "actions_sticky_top": True,
+    # one accent (skill §4.2 colour lock): "add" and "change" are both indigo, only
+    # destructive actions keep red
     "button_classes": {
         "primary": "btn-primary",
-        "secondary": "btn-outline-secondary",
-        "info": "btn-info",
-        "warning": "btn-warning",
+        "secondary": "btn-outline-primary",
+        "info": "btn-outline-primary",
+        "warning": "btn-outline-primary",
         "danger": "btn-danger",
-        "success": "btn-success",
+        "success": "btn-primary",
     },
 }

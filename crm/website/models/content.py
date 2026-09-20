@@ -310,14 +310,14 @@ class Article(models.Model):
     def __str__(self) -> str:
         return self.title_ru or self.title_uz or self.slug
 
-    def published_in(self, lang: str) -> bool:
-        return bool(getattr(self, f"published_{lang}") and getattr(self, f"title_{lang}"))
-
     def save(self, *args, **kwargs):
         # Bodies are HTML from the admin; sanitised on every save (website/html.py).
         self.body_uz = clean_article_html(self.body_uz)
         self.body_ru = clean_article_html(self.body_ru)
         super().save(*args, **kwargs)
+
+    def published_in(self, lang: str) -> bool:
+        return bool(getattr(self, f"published_{lang}") and getattr(self, f"title_{lang}"))
 
 
 class Review(models.Model):

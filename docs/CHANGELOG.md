@@ -3,6 +3,35 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Design iteration — website, CRM UI, admin (2026-09-21)
+
+Owner decision 2026-09-20 after Phase 3b-2a was built: a design pass with
+`design-taste-frontend` as the only design authority (Redesign - Preserve), audited
+first (`docs/DESIGN_AUDIT.md`, captures in `web/e2e-shots/`).
+
+Added
+- `ProductBlock`: the product story as admin-approved data (mechanism, 14 components,
+  folic acid vs Quatrefolic, men / women / couples, course, safety), seeded from verbatim
+  KB answers with their Q numbers; `couples` (tier-3 claim) and `dose` (KB contradiction)
+  stay unapproved for the client; `blocks` in `GET /api/public/content/product`;
+  `/megafertil` renders the story with Q-chips, the home page shows the mechanism strip.
+  Seed reruns void an approval when the KB text behind it changed.
+- Website: one display scale, section rhythm, tinted bands instead of card grids,
+  CTA states, recomposed home (split hero, audience rows, mechanism band, numbered
+  process, featured pack, trust band, FAQ) and product page (lead / columns / band
+  sections, story, photo grid). Lighthouse mobile `/` 92, `/megafertil` 93, a11y / best
+  practices / SEO 100. `web/scripts/shots.mjs` for before/after captures.
+- CRM UI: site tokens (indigo, Manrope), skeleton loading, composed empty states, focus
+  rings. Admin: one accent (indigo colour lock), manager columns and filters on leads and
+  orders.
+
+Fixed
+- `.gitignore` `models/` also ignored `crm/website/models/`: the website models package
+  is now committed (`/models/`).
+- Seed: rule 7 enforced on the Russian path (a flagged or inactive KB source aborts the
+  run); `source_kb` validated; reviewer notes kept on reruns.
+- A midnight-fragile date filter test in `calls`.
+
 ## Phase 3b-2a — MegaFertil website (2026-09-20)
 
 Plan
