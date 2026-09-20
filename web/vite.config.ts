@@ -17,5 +17,6 @@ export default defineConfig({
       "/api": { target: process.env.CRM_PROXY_TARGET ?? "http://localhost:8010", changeOrigin: false },
     },
   },
-  build: { sourcemap: false },
+  // no data: URIs — the CSP allows fonts and scripts from self only, so every asset is a file
+  build: { sourcemap: false, assetsInlineLimit: 0 },
 });

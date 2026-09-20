@@ -121,4 +121,16 @@
   .prose-site ul {
     @apply my-4 list-disc pl-6;
   }
+  /* Reveal: only ever applied on the client, after mount (see components/Reveal.tsx) */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity 0.45s ease-out,
+      transform 0.45s ease-out;
+  }
+  .reveal-shown {
+    opacity: 1;
+    transform: none;
+  }
 }

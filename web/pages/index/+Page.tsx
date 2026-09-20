@@ -1,26 +1,32 @@
 import { useTranslation } from "react-i18next";
+import { useData } from "vike-react/useData";
 import { Link } from "#src/components/Link";
 import { Section } from "#src/components/Section";
 import { Reveal } from "#src/components/Reveal";
+import { Faq } from "#src/components/content/Faq";
+import { PackCards } from "#src/components/content/PackCards";
+import { TrustBlock } from "#src/components/content/TrustBlock";
 import { ChatCircleText, ClipboardText, Package, UserCircle } from "@phosphor-icons/react";
+import type { Data } from "./+data";
 
 export default function Page() {
   const { t } = useTranslation();
+  const { product, faq, reviews, settings } = useData<Data>();
   const steps = t("home.how.steps", { returnObjects: true }) as { title: string; text: string }[];
   const stepIcons = [ClipboardText, UserCircle, ChatCircleText, Package];
   return (
     <>
       <section className="bg-surface">
-        <div className="container-page grid items-center gap-8 py-10 md:min-h-[calc(100dvh-4rem)] md:grid-cols-12 md:py-16">
-          <div className="order-2 md:order-1 md:col-span-6">
-            <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight md:text-5xl lg:text-6xl">{t("home.hero.headline")}</h1>
-            <p className="mt-5 max-w-[60ch] text-lg text-ink-soft md:text-xl">{t("home.hero.sub")}</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <div className="container-page grid items-center gap-6 py-8 md:min-h-[calc(100dvh-4rem)] md:grid-cols-12 md:gap-8 md:py-16">
+          <div className="md:col-span-6">
+            <h1 className="text-[2rem] font-extrabold leading-[1.05] tracking-tight md:text-5xl lg:text-6xl">{t("home.hero.headline")}</h1>
+            <p className="mt-4 max-w-[60ch] text-base text-ink-soft md:mt-5 md:text-xl">{t("home.hero.sub")}</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row md:mt-8">
               <Link href="/test" className="btn-primary">{t("cta.test")}</Link>
               <Link href="/megafertil" className="btn-secondary">{t("cta.learnMore")}</Link>
             </div>
           </div>
-          <div className="order-1 md:order-2 md:col-span-6">
+          <div className="md:col-span-6">
             <div className="relative mx-auto max-w-md overflow-hidden rounded-[var(--radius-card)] bg-brand-50 md:max-w-none">
               <img
                 src="/img/product/megafertil-180-front.webp"
@@ -69,16 +75,22 @@ export default function Page() {
         </ol>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <Link href="/test" className="btn-primary">{t("cta.test")}</Link>
-          <Link href="/order" className="btn-secondary">{t("cta.order")}</Link>
+          <Link href="/consultation" className="btn-secondary">{t("cta.consult")}</Link>
         </div>
       </Section>
 
-      <Section title={t("home.trust.title")}>
+      {product.variants.length > 0 && (
+        <Section title={t("product.packs.title")} intro={t("home.packs.intro")}>
+          <PackCards variants={product.variants} settings={settings} />
+        </Section>
+      )}
+
+      <Section title={t("home.trust.title")} tone="tinted">
         <div className="grid gap-6 md:grid-cols-12">
           <figure className="md:col-span-5">
             <img
               src="/img/product/megafertil-45-lifestyle.webp"
-              alt={t("home.hero.photoAlt")}
+              alt={t("product.photos.lifestyle45")}
               width={1086}
               height={1448}
               loading="lazy"
@@ -87,15 +99,20 @@ export default function Page() {
             />
           </figure>
           <div className="md:col-span-7">
-            <p className="text-lg text-ink-soft">{t("home.trust.maker", { maker: t("brand.maker") })}</p>
-            <p className="mt-4 text-muted">{t("home.trust.empty")}</p>
+            <TrustBlock media={product.media} reviews={reviews} compact />
+            <Link href="/megafertil" className="btn-ghost mt-4">{t("cta.learnMore")}</Link>
           </div>
         </div>
       </Section>
 
-      <Section title={t("home.faqTeaser.title")} tone="tinted">
-        <Link href="/faq" className="btn-secondary">{t("home.faqTeaser.all")}</Link>
-      </Section>
+      {faq.length > 0 && (
+        <Section title={t("home.faqTeaser.title")}>
+          <div className="max-w-3xl">
+            <Faq items={faq} emptyText={t("faq.empty")} />
+            <Link href="/faq" className="btn-secondary mt-6">{t("home.faqTeaser.all")}</Link>
+          </div>
+        </Section>
+      )}
     </>
   );
 }
