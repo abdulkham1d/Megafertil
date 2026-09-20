@@ -16,7 +16,7 @@ build/
 !.env.example
 
 # Models and large artifacts (downloaded by scripts, never committed)
-models/
+/models/
 *.pt
 *.bin
 *.safetensors

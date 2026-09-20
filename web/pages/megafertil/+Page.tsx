@@ -12,12 +12,16 @@ import { PackCards } from "#src/components/content/PackCards";
 import { SectionText } from "#src/components/content/SectionText";
 import { TrustBlock } from "#src/components/content/TrustBlock";
 import { ProductPhoto, type ProductPhotoName } from "#src/components/content/ProductPhoto";
+import { ProductStory, byKind } from "#src/components/content/ProductStory";
 import type { ProductMedia, SectionKey } from "#src/lib/api";
 import { track } from "#src/lib/attribution";
 import type { Locale } from "#src/lib/locale";
 import type { Data } from "./+data";
 
-const SECTION_ORDER: SectionKey[] = ["what", "who", "goal", "composition", "components", "usage"];
+// TZ §7 order; the product story (approved KB blocks) sits between "goal" and the
+// composition. The old "components" section is shown only while no component block exists.
+const BEFORE_STORY: SectionKey[] = ["what", "who", "goal"];
+const AFTER_STORY: SectionKey[] = ["composition", "components", "usage"];
 
 const CLIENT_PHOTOS: { name: ProductPhotoName; altKey: string }[] = [
   { name: "megafertil-180-front", altKey: "product.photos.front" },
@@ -34,13 +38,19 @@ export default function Page() {
     track("viewed_product", locale, "/megafertil");
   }, [locale]);
 
-  const sections = SECTION_ORDER.map((key) => product.sections.find((s) => s.key === key)).filter(
-    (s): s is NonNullable<typeof s> => Boolean(s),
-  );
-  const byKind = (kind: ProductMedia["kind"]) => product.media.filter((m) => m.kind === kind);
-  const images = byKind("image");
-  const videos = byKind("video");
-  const certificates = byKind("certificate");
+  const hasComponentBlocks = byKind(product.blocks, "component").length > 0;
+  const pick = (keys: SectionKey[]) =>
+    keys
+      .filter((key) => !(key === "components" && hasComponentBlocks))
+      .map((key) => product.sections.find((s) => s.key === key))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const before = pick(BEFORE_STORY);
+  const after = pick(AFTER_STORY);
+  const sections = [...before, ...after];
+  const mediaOf = (kind: ProductMedia["kind"]) => product.media.filter((m) => m.kind === kind);
+  const images = mediaOf("image");
+  const videos = mediaOf("video");
+  const certificates = mediaOf("certificate");
 
   return (
     <>
@@ -75,9 +85,19 @@ export default function Page() {
         </Section>
       )}
 
-      {/* 2–6 — approved sections */}
-      {sections.map((section, i) => (
+      {/* 2–3 — approved sections before the story */}
+      {before.map((section, i) => (
         <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} tone={i % 2 === 1 ? "tinted" : "plain"}>
+          <SectionText text={section.text} className="max-w-3xl text-lg" />
+        </Section>
+      ))}
+
+      {/* the product story: how it works, components, comparison, audience, course */}
+      <ProductStory blocks={product.blocks} />
+
+      {/* 4–6 — composition, (components), usage */}
+      {after.map((section, i) => (
+        <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} tone={i % 2 === 0 ? "tinted" : "plain"}>
           <SectionText text={section.text} labelled={section.key === "components"} className="max-w-3xl text-lg" />
         </Section>
       ))}

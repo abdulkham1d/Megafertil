@@ -101,9 +101,21 @@ export interface ProductSection {
   text: string;
 }
 
+export type BlockKind = "mechanism" | "component" | "comparison" | "audience" | "course" | "safety";
+
+/** Product storytelling block: verbatim KB text the client approved, with its Q numbers. */
+export interface ProductBlock {
+  kind: BlockKind;
+  slug: string;
+  title: string;
+  text: string;
+  source_kb: number[];
+}
+
 export interface Product {
   name: string;
   sections: ProductSection[];
+  blocks: ProductBlock[];
   variants: ProductVariant[];
   media: ProductMedia[];
 }

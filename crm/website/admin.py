@@ -17,6 +17,7 @@ from website.models import (
     Order,
     OrderStatus,
     Product,
+    ProductBlock,
     ProductMedia,
     ProductSection,
     ProductVariant,
@@ -99,6 +100,55 @@ class ProductSectionAdmin(admin.ModelAdmin):
             section.approve(request.user)
             count += 1
         self.message_user(request, _("%(count)d section(s) approved.") % {"count": count})
+
+
+@admin.register(ProductBlock)
+class ProductBlockAdmin(admin.ModelAdmin):
+    list_display = (
+        "__str__",
+        "kind",
+        "order",
+        "sources",
+        "approved",
+        "active",
+        "approved_by",
+        "updated_at",
+    )
+    list_filter = ("approved", "active", "kind")
+    list_editable = ("order", "active")
+    search_fields = ("slug", "title_ru", "title_uz", "text_ru", "text_uz")
+    readonly_fields = ("approved_by", "approved_at", "updated_at")
+    fieldsets = (
+        (
+            None,
+            {"fields": ("product", "kind", "slug", "order", "active", "source_kb", "review_note")},
+        ),
+        (_("Russian"), {"fields": ("title_ru", "text_ru")}),
+        (_("Uzbek"), {"fields": ("title_uz", "text_uz")}),
+        (_("Approval"), {"fields": ("approved", "approved_by", "approved_at", "updated_at")}),
+    )
+    actions = ("approve",)
+
+    @admin.display(description=_("KB sources"))
+    def sources(self, obj: ProductBlock) -> str:
+        return ", ".join(f"Q{n}" for n in obj.source_kb)
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = list(super().get_readonly_fields(request, obj))
+        if not request.user.has_perm("website.approve_productblock"):
+            fields.append("approved")
+        return fields
+
+    def has_approve_permission(self, request, obj=None):
+        return request.user.has_perm("website.approve_productblock")
+
+    @admin.action(description=_("Approve selected product blocks"), permissions=["approve"])
+    def approve(self, request, queryset):
+        count = 0
+        for block in queryset.filter(approved=False):
+            block.approve(request.user)
+            count += 1
+        self.message_user(request, _("%(count)d block(s) approved.") % {"count": count})
 
 
 @admin.register(FAQ)

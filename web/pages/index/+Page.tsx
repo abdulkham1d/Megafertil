@@ -7,6 +7,7 @@ import { Faq } from "#src/components/content/Faq";
 import { PackCards } from "#src/components/content/PackCards";
 import { TrustBlock } from "#src/components/content/TrustBlock";
 import { ProductPhoto } from "#src/components/content/ProductPhoto";
+import { HowItWorksStrip, byKind } from "#src/components/content/ProductStory";
 import { ChatCircleText, ClipboardText, Package, UserCircle } from "@phosphor-icons/react";
 import type { Data } from "./+data";
 
@@ -78,6 +79,13 @@ export default function Page() {
           <Link href="/consultation" className="btn-secondary">{t("cta.consult")}</Link>
         </div>
       </Section>
+
+      {byKind(product.blocks, "mechanism").length > 0 && (
+        <Section title={t("home.how.storyTitle")}>
+          <HowItWorksStrip blocks={product.blocks} />
+          <Link href="/megafertil#mechanism" className="btn-ghost mt-6">{t("cta.learnMore")}</Link>
+        </Section>
+      )}
 
       {product.variants.length > 0 && (
         <Section title={t("product.packs.title")} intro={t("home.packs.intro")}>

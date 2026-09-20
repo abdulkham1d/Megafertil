@@ -386,7 +386,7 @@ never overwrite them (first touch). Leads created from the site copy them.
 | Endpoint | Returns |
 |---|---|
 | `GET /content/settings` | `brand_name, phone, telegram, delivery_text, order_note, currency` |
-| `GET /content/product` | `name`, approved `sections[{key,text}]` (TZ §7 items 1–6), active `variants[{id,sku,title,capsules,price,old_price}]`, published `media[{kind,url,title}]` |
+| `GET /content/product` | `name`, approved `sections[{key,text}]` (TZ §7 items 1–6), approved + active `blocks[{kind,slug,title,text,source_kb}]` (product story: mechanism / component / comparison / audience / course / safety, text verbatim from the KB entries in `source_kb`), active `variants[{id,sku,title,capsules,price,old_price}]`, published `media[{kind,url,title}]` |
 | `GET /content/faq` | entries published in that language |
 | `GET /content/reviews` | **verified** reviews only |
 | `GET /content/articles?category=&page=&page_size=` | published in that language; `{items,total,page,page_size}` |

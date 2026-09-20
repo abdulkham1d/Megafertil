@@ -61,9 +61,18 @@ class SectionOut(Schema):
     text: str
 
 
+class BlockOut(Schema):
+    kind: str
+    slug: str
+    title: str
+    text: str
+    source_kb: list[int]
+
+
 class ProductOut(Schema):
     name: str
     sections: list[SectionOut]
+    blocks: list[BlockOut]
     variants: list[VariantOut]
     media: list[MediaOut]
 
@@ -149,7 +158,24 @@ def api_product(request: HttpRequest, params: Query[LangQuery]):
         for m in product.media.filter(published=True)
         if m.file
     ]
-    return {"name": product.name, "sections": sections, "variants": variants, "media": media}
+    blocks = [
+        {
+            "kind": b.kind,
+            "slug": b.slug,
+            "title": b.title(lang),
+            "text": b.text(lang),
+            "source_kb": [n for n in b.source_kb if isinstance(n, int)],
+        }
+        for b in product.blocks.approved()
+        if b.text(lang)
+    ]
+    return {
+        "name": product.name,
+        "sections": sections,
+        "blocks": blocks,
+        "variants": variants,
+        "media": media,
+    }
 
 
 @router.get("/faq", response=list[FaqOut], summary="Published FAQ entries")

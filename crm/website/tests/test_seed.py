@@ -8,7 +8,11 @@ import pytest
 from django.core.management import call_command
 
 from kb.models import KBEntry, UzStatus
-from website.management.commands.seed_website_demo import FAQ_SOURCES, SECTION_SOURCES
+from website.management.commands.seed_website_demo import (
+    BLOCK_SOURCES,
+    FAQ_SOURCES,
+    SECTION_SOURCES,
+)
 from website.models import FAQ, Product, ProductSection, ProductVariant, SectionKey
 
 pytestmark = pytest.mark.django_db
@@ -17,6 +21,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def kb_entries() -> dict[int, KBEntry]:
     numbers = {n for nums in SECTION_SOURCES.values() for n in nums} | set(FAQ_SOURCES)
+    numbers |= {n for spec in BLOCK_SOURCES for n in spec["sources"]}
     rows = {}
     for n in sorted(numbers):
         rows[n] = KBEntry.objects.create(

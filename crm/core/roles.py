@@ -42,6 +42,7 @@ CONSULTANT_PERMISSIONS: tuple[str, ...] = (
     "website.view_funnelevent",
     "website.view_product",
     "website.view_productsection",
+    "website.view_productblock",
     "website.view_productvariant",
     "website.view_productmedia",
     "website.view_faq",

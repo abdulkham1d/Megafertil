@@ -67,7 +67,8 @@
           "title": "Buyurtma va yetkazib berish",
           "text": "Buyurtmani saytda rasmiylashtiring, menejer tasdiqlaydi."
         }
-      ]
+      ],
+      "storyTitle": "Mega Fertile Premium qanday ishlaydi"
     },
     "trust": {
       "title": "Ishonch",
@@ -102,7 +103,8 @@
     "packs": {
       "title": "Qadoqlar",
       "capsules": "{{count}} kapsula",
-      "priceOnRequest": "Narxi so‘rov bo‘yicha"
+      "priceOnRequest": "Narxi so‘rov bo‘yicha",
+      "featured": "Asosiy qadoq"
     },
     "pack": "Qadoq",
     "verifiedOnly": "Faqat tasdiqlangan sharhlar ko‘rsatiladi.",
@@ -116,6 +118,18 @@
     "cta": {
       "title": "Keyingi qadam",
       "text": "Mega Fertile Premium sizga mos kelishini bilish uchun bepul testdan o‘ting yoki raqamingizni qoldiring — mutaxassis qo‘ng‘iroq qiladi."
+    },
+    "story": {
+      "mechanism": "Bu qanday ishlaydi",
+      "components": "Har bir komponent nima qiladi",
+      "componentsIntro": "Har bir komponentning roli, Perfect Pharma bilimlar bazasida yozilganidek.",
+      "allComponents_one": "Barcha {{count}} komponentni ko‘rsatish",
+      "allComponents_other": "Barcha {{count}} komponentni ko‘rsatish",
+      "fewerComponents": "Yig‘ish",
+      "comparison": "Foliy kislotasi yoki Quatrefolic®",
+      "audience": "Formula kimga nima beradi",
+      "course": "Kurs va xavfsizlik",
+      "source": "Bilimlar bazasidagi manba"
     }
   },
   "test": {

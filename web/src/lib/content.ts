@@ -13,7 +13,7 @@ export const EMPTY_SETTINGS: SiteSettings = {
   currency: "UZS",
 };
 
-export const EMPTY_PRODUCT: Product = { name: "Mega Fertile Premium", sections: [], variants: [], media: [] };
+export const EMPTY_PRODUCT: Product = { name: "Mega Fertile Premium", sections: [], blocks: [], variants: [], media: [] };
 
 export const loadSettings = (lang: Locale) => serverFetchOr<SiteSettings>(`/content/settings?lang=${lang}`, EMPTY_SETTINGS);
 export const loadProduct = (lang: Locale) => serverFetchOr<Product>(`/content/product?lang=${lang}`, EMPTY_PRODUCT);

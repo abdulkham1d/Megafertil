@@ -67,7 +67,8 @@
           "title": "Заказ и доставка",
           "text": "Оформите заказ на сайте, менеджер подтвердит."
         }
-      ]
+      ],
+      "storyTitle": "Как работает Mega Fertile Premium"
     },
     "trust": {
       "title": "Доверие",
@@ -102,7 +103,8 @@
     "packs": {
       "title": "Упаковки",
       "capsules": "{{count}} капсул",
-      "priceOnRequest": "Цена по запросу"
+      "priceOnRequest": "Цена по запросу",
+      "featured": "Основная упаковка"
     },
     "pack": "Упаковка",
     "verifiedOnly": "Показываются только подтверждённые отзывы.",
@@ -116,6 +118,19 @@
     "cta": {
       "title": "Что делать дальше",
       "text": "Пройдите бесплатный тест, чтобы понять, подходит ли вам Mega Fertile Premium, или оставьте номер — специалист перезвонит."
+    },
+    "story": {
+      "mechanism": "Как это работает",
+      "components": "Что делает каждый компонент",
+      "componentsIntro": "Роль каждого компонента, как её описывает база знаний Perfect Pharma.",
+      "allComponents_one": "Показать все {{count}} компонент",
+      "allComponents_few": "Показать все {{count}} компонента",
+      "allComponents_many": "Показать все {{count}} компонентов",
+      "fewerComponents": "Свернуть",
+      "comparison": "Фолиевая кислота или Quatrefolic®",
+      "audience": "Кому и что даёт формула",
+      "course": "Курс и безопасность",
+      "source": "Источник в базе знаний"
     }
   },
   "test": {

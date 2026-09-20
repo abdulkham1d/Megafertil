@@ -985,3 +985,45 @@ msgstr "Главная"
 
 msgid "Mega Fertil CRM — leads, calls, knowledge base, website"
 msgstr "Mega Fertil CRM — лиды, звонки, база знаний, сайт"
+
+msgid "%(count)d block(s) approved."
+msgstr "Утверждено блоков: %(count)d."
+
+msgid "Approval"
+msgstr "Утверждение"
+
+msgid "Approve selected product blocks"
+msgstr "Утвердить выбранные блоки"
+
+msgid "Audience"
+msgstr "Аудитория"
+
+msgid "Comparison"
+msgstr "Сравнение"
+
+msgid "Component"
+msgstr "Компонент"
+
+msgid "Course"
+msgstr "Курс"
+
+msgid "How it works"
+msgstr "Как это работает"
+
+msgid "KB sources"
+msgstr "Источники в базе знаний"
+
+msgid "Safety"
+msgstr "Безопасность"
+
+msgid "product block"
+msgstr "блок о продукте"
+
+msgid "product blocks"
+msgstr "блоки о продукте"
+
+msgid "source KB entries"
+msgstr "источники (записи базы знаний)"
+
+msgid "Must be a list of KB entry numbers."
+msgstr "Должен быть список номеров записей базы знаний."
