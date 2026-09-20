@@ -54,23 +54,23 @@ export default function Page() {
 
   return (
     <>
-      {/* 1 — name, positioning, photo */}
+      {/* 1 — name, positioning, photo (hero stack: maker, name, tagline, CTAs) */}
       <section className="bg-surface">
-        <div className="container-page grid items-center gap-8 py-10 md:grid-cols-12 md:py-16">
-          <div className="order-2 md:order-1 md:col-span-6">
+        <div className="container-page grid items-center gap-8 py-8 md:grid-cols-12 md:gap-10 md:py-16">
+          <div className="order-2 md:order-1 md:col-span-7">
             <p className="text-sm font-semibold text-muted">{t("brand.maker")}</p>
-            <h1 className="mt-2 text-4xl font-extrabold leading-[1.05] tracking-tight md:text-5xl">{product.name}</h1>
-            <p className="mt-5 max-w-[60ch] text-lg text-ink-soft md:text-xl">{t("brand.tagline")}</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <h1 className="display-1 mt-2">{product.name}</h1>
+            <p className="lead mt-5 max-w-[46ch]">{t("brand.tagline")}</p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row md:mt-9">
               <Link href="/order" className="btn-primary">{t("cta.order")}</Link>
               <Link href="/test" className="btn-secondary">{t("cta.test")}</Link>
             </div>
           </div>
-          <div className="order-1 md:order-2 md:col-span-6">
+          <div className="order-1 md:order-2 md:col-span-5">
             <ProductPhoto
               name="megafertil-180-lifestyle"
               alt={t("product.photos.lifestyle180")}
-              sizes="(min-width: 768px) 50vw, 100vw"
+              sizes="(min-width: 768px) 42vw, 100vw"
               priority
               className="mx-auto h-auto w-full max-w-md rounded-[var(--radius-card)] object-cover md:max-w-none"
               style={{ aspectRatio: "4 / 3", objectPosition: "center 45%" }}
@@ -85,20 +85,26 @@ export default function Page() {
         </Section>
       )}
 
-      {/* 2–3 — approved sections before the story */}
-      {before.map((section, i) => (
-        <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} tone={i % 2 === 1 ? "tinted" : "plain"}>
-          <SectionText text={section.text} className="max-w-3xl text-lg" />
+      {/* 2–3 — approved sections before the story, each in its own layout family */}
+      {before.map((section) => (
+        <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} tone={section.key === "who" ? "tinted" : "plain"}>
+          {section.key === "what" && <SectionText text={section.text} className="lead max-w-[62ch]" />}
+          {section.key === "who" && <SectionText text={section.text} columns className="text-lg" />}
+          {section.key === "goal" && (
+            <div className="band">
+              <SectionText text={section.text} className="max-w-[62ch] text-lg" />
+            </div>
+          )}
         </Section>
       ))}
 
       {/* the product story: how it works, components, comparison, audience, course */}
       <ProductStory blocks={product.blocks} />
 
-      {/* 4–6 — composition, (components), usage */}
+      {/* 4–6 — composition, (components while no blocks exist), usage */}
       {after.map((section, i) => (
         <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} tone={i % 2 === 0 ? "tinted" : "plain"}>
-          <SectionText text={section.text} labelled={section.key === "components"} className="max-w-3xl text-lg" />
+          <SectionText text={section.text} labelled={section.key === "components"} columns={section.key === "composition"} className="max-w-3xl text-lg" />
         </Section>
       ))}
 
@@ -121,17 +127,17 @@ export default function Page() {
         </Section>
       )}
 
-      {/* 8 — photos */}
+      {/* 8 — photos (the hero shot is not repeated) */}
       <Section id="photos" title={t("product.sections.photos")} tone="tinted">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-          {CLIENT_PHOTOS.map((photo) => (
+        <div className="grid grid-cols-2 gap-3 md:gap-5">
+          {CLIENT_PHOTOS.filter((photo) => photo.name !== "megafertil-180-lifestyle").map((photo) => (
             <ProductPhoto
               key={photo.name}
               name={photo.name}
               alt={t(photo.altKey)}
-              sizes="(min-width: 768px) 33vw, 50vw"
+              sizes="(min-width: 768px) 48vw, 50vw"
               className="h-auto w-full rounded-[var(--radius-card)] object-cover"
-              style={{ aspectRatio: "3 / 4" }}
+              style={{ aspectRatio: "4 / 3" }}
             />
           ))}
           {images.map((m) => (

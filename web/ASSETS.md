@@ -23,3 +23,7 @@ tool, prompt, "replace with client asset: yes/no".
 - product video — TZ §7.9 (self-hosted MP4; no YouTube embed without an owner decision)
 - verified reviews and real customer stories — TZ §7.11–12 (entered in admin, shown only when `verified`)
 - 1200×630 social preview image is derived from the front photo (`public/img/og.jpg`)
+
+## Design iteration 2026-09-21
+
+No generated visuals were added. The three client photos carry the hero, the audience block, the trust band and the photo grid; decorative Higgsfield textures remain an option the owner asks for explicitly, listed here with their prompt when made.

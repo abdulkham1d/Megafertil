@@ -31,11 +31,11 @@ export function SourceChips({ numbers }: { numbers: number[] }) {
   );
 }
 
-function BlockCard({ block, compact = false }: { block: ProductBlock; compact?: boolean }) {
+function BlockCard({ block, compact = false, hideTitle = false }: { block: ProductBlock; compact?: boolean; hideTitle?: boolean }) {
   return (
     <article className={compact ? "border-t border-line pt-4" : ""} data-testid={`block-${block.slug}`}>
-      <h3 className={compact ? "text-base font-bold" : "text-xl font-bold"}>{block.title}</h3>
-      <SectionText text={block.text} className={compact ? "mt-1 text-base" : "mt-2 text-lg"} />
+      {!hideTitle && <h3 className={compact ? "text-base font-bold" : "text-xl font-bold"}>{block.title}</h3>}
+      <SectionText text={block.text} className={compact ? "mt-1 text-base" : hideTitle ? "text-lg" : "mt-2 text-lg"} />
       <SourceChips numbers={block.source_kb} />
     </article>
   );
@@ -92,7 +92,7 @@ export function ProductStory({ blocks }: ProductStoryProps) {
         <Section id="comparison" title={t("product.story.comparison")} tone="tinted">
           <div className="max-w-3xl">
             {comparison.map((block) => (
-              <BlockCard key={block.slug} block={block} />
+              <BlockCard key={block.slug} block={block} hideTitle={comparison.length === 1} />
             ))}
           </div>
         </Section>
@@ -130,7 +130,7 @@ export function HowItWorksStrip({ blocks }: ProductStoryProps) {
       {mechanism.map((block) => (
         <div key={block.slug}>
           <h3 className="text-lg font-bold">{block.title}</h3>
-          <p className="mt-2 text-ink-soft">{firstParagraph(block.text)}</p>
+          <p className="mt-2 text-lg text-ink-soft">{firstParagraph(block.text)}</p>
           <SourceChips numbers={block.source_kb} />
         </div>
       ))}

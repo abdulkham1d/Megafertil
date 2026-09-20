@@ -56,7 +56,7 @@ COMPONENT_LABELS: dict[int, str] = {
 
 # Answers that read as fragments on their own get their KB question as the lead-in
 # (question and answer are both verbatim KB text).
-QUESTION_LEAD = {79, 620, 213, 161, 123, 226, 451, 14, 122}
+QUESTION_LEAD = {79, 620, 213, 161, 123, 226, 451, 14, 122, 235}
 
 # Sections that never get auto-approved (see the module docstring).
 NEVER_APPROVE = {SectionKey.USAGE}

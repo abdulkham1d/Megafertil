@@ -1,42 +1,47 @@
+// Home (TZ §3): split hero with the real product photo and two CTAs, then one composed
+// block per job. Layout families never repeat: split hero → photo + rows → tinted band
+// → numbered grid → asymmetric offer cards → typographic band → accordion.
 import { useTranslation } from "react-i18next";
 import { useData } from "vike-react/useData";
 import { Link } from "#src/components/Link";
-import { Section } from "#src/components/Section";
 import { Reveal } from "#src/components/Reveal";
+import { Section } from "#src/components/Section";
+import { AudienceBlock } from "#src/components/content/AudienceBlock";
 import { Faq } from "#src/components/content/Faq";
 import { PackCards } from "#src/components/content/PackCards";
-import { TrustBlock } from "#src/components/content/TrustBlock";
+import { ProcessSteps } from "#src/components/content/ProcessSteps";
 import { ProductPhoto } from "#src/components/content/ProductPhoto";
 import { HowItWorksStrip, byKind } from "#src/components/content/ProductStory";
-import { ChatCircleText, ClipboardText, Package, UserCircle } from "@phosphor-icons/react";
+import { TrustBlock } from "#src/components/content/TrustBlock";
 import type { Data } from "./+data";
 
 export default function Page() {
   const { t } = useTranslation();
   const { product, faq, reviews, settings } = useData<Data>();
-  const steps = t("home.how.steps", { returnObjects: true }) as { title: string; text: string }[];
-  const stepIcons = [ClipboardText, UserCircle, ChatCircleText, Package];
+  const mechanism = byKind(product.blocks, "mechanism");
+
   return (
     <>
+      {/* hero: headline ≤ 2 lines on desktop, subtext ≤ 20 words, 1 primary + 1 secondary CTA */}
       <section className="bg-surface">
-        <div className="container-page grid items-center gap-6 py-8 md:min-h-[calc(100dvh-4rem)] md:grid-cols-12 md:gap-8 md:py-16">
-          <div className="md:col-span-6">
-            <h1 className="text-[2rem] font-extrabold leading-[1.05] tracking-tight md:text-5xl lg:text-6xl">{t("home.hero.headline")}</h1>
-            <p className="mt-4 max-w-[60ch] text-base text-ink-soft md:mt-5 md:text-xl">{t("home.hero.sub")}</p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row md:mt-8">
+        <div className="container-page grid items-center gap-8 py-8 md:min-h-[calc(100dvh-4rem)] md:max-h-[820px] md:grid-cols-12 md:gap-10 md:py-16">
+          <div className="md:col-span-7">
+            <h1 className="display-1">{t("home.hero.headline")}</h1>
+            <p className="lead mt-5 max-w-[46ch]">{t("home.hero.sub")}</p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row md:mt-9">
               <Link href="/test" className="btn-primary">{t("cta.test")}</Link>
               <Link href="/megafertil" className="btn-secondary">{t("cta.learnMore")}</Link>
             </div>
           </div>
-          <div className="md:col-span-6">
+          <div className="md:col-span-5">
             <div className="relative mx-auto max-w-md overflow-hidden rounded-[var(--radius-card)] bg-brand-50 md:max-w-none">
               <ProductPhoto
                 name="megafertil-180-front"
                 alt={t("home.hero.photoAlt")}
-                sizes="(min-width: 768px) 50vw, 100vw"
+                sizes="(min-width: 768px) 42vw, 100vw"
                 priority
                 className="h-auto w-full object-cover"
-                style={{ aspectRatio: "3 / 4", maxHeight: "70dvh", objectPosition: "center 40%" }}
+                style={{ aspectRatio: "3 / 4", maxHeight: "68dvh", objectPosition: "center 40%" }}
               />
             </div>
           </div>
@@ -44,57 +49,39 @@ export default function Page() {
       </section>
 
       <Section title={t("home.audience.title")}>
-        <div className="grid gap-4 md:grid-cols-3">
-          {(["men", "women", "couples"] as const).map((key, i) => (
-            <Reveal key={key} delay={i * 0.06}>
-              <div className={"card h-full p-6 " + (i === 2 ? "bg-brand-800 text-white" : "")}>
-                <h3 className={"text-xl font-bold " + (i === 2 ? "text-white" : "")}>{t(`home.audience.${key}.title`)}</h3>
-                <p className={"mt-2 " + (i === 2 ? "text-brand-100" : "text-ink-soft")}>{t(`home.audience.${key}.text`)}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
+        <AudienceBlock />
       </Section>
 
-      <Section title={t("home.how.title")} tone="tinted">
-        <ol className="grid gap-6 md:grid-cols-4">
-          {steps.map((step, i) => {
-            const Icon = stepIcons[i] ?? ClipboardText;
-            return (
-              <li key={step.title} className="flex gap-4 md:block">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700 md:mb-4">
-                  <Icon size={22} weight="duotone" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-muted">{i + 1}</p>
-                  <h3 className="text-lg font-bold">{step.title}</h3>
-                  <p className="mt-1 text-ink-soft">{step.text}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+      {mechanism.length > 0 && (
+        <Section title={t("home.how.storyTitle")} tone="tinted">
+          <Reveal>
+            <div className="band">
+              <HowItWorksStrip blocks={product.blocks} />
+              <Link href="/megafertil#mechanism" className="btn-secondary mt-8">{t("cta.learnMore")}</Link>
+            </div>
+          </Reveal>
+        </Section>
+      )}
+
+      <Section title={t("home.how.title")}>
+        <ProcessSteps />
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row md:mt-12">
           <Link href="/test" className="btn-primary">{t("cta.test")}</Link>
           <Link href="/consultation" className="btn-secondary">{t("cta.consult")}</Link>
         </div>
       </Section>
 
-      {byKind(product.blocks, "mechanism").length > 0 && (
-        <Section title={t("home.how.storyTitle")}>
-          <HowItWorksStrip blocks={product.blocks} />
-          <Link href="/megafertil#mechanism" className="btn-ghost mt-6">{t("cta.learnMore")}</Link>
-        </Section>
-      )}
-
       {product.variants.length > 0 && (
-        <Section title={t("product.packs.title")} intro={t("home.packs.intro")}>
+        <Section title={t("product.packs.title")} intro={t("home.packs.intro")} tone="tinted">
           <PackCards variants={product.variants} settings={settings} />
         </Section>
       )}
 
-      <Section title={t("home.trust.title")} tone="tinted">
-        <div className="grid gap-6 md:grid-cols-12">
+      <Section title={t("home.trust.title")}>
+        <div className="grid gap-8 md:grid-cols-12 md:gap-12">
+          <div className="md:col-span-7">
+            <TrustBlock media={product.media} reviews={reviews} compact />
+          </div>
           <figure className="md:col-span-5">
             <ProductPhoto
               name="megafertil-45-lifestyle"
@@ -104,15 +91,11 @@ export default function Page() {
               style={{ aspectRatio: "4 / 3", objectPosition: "center 55%" }}
             />
           </figure>
-          <div className="md:col-span-7">
-            <TrustBlock media={product.media} reviews={reviews} compact />
-            <Link href="/megafertil" className="btn-ghost mt-4">{t("cta.learnMore")}</Link>
-          </div>
         </div>
       </Section>
 
       {faq.length > 0 && (
-        <Section title={t("home.faqTeaser.title")}>
+        <Section title={t("home.faqTeaser.title")} tone="tinted">
           <div className="max-w-3xl">
             <Faq items={faq} emptyText={t("faq.empty")} />
             <Link href="/faq" className="btn-secondary mt-6">{t("home.faqTeaser.all")}</Link>

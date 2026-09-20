@@ -51,6 +51,7 @@
   h1, h2, h3 {
     @apply text-ink;
     text-wrap: balance;
+    letter-spacing: -0.02em;
   }
   p {
     text-wrap: pretty;
@@ -86,10 +87,14 @@
     min-height: 48px;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white hover:bg-brand-700;
+    @apply bg-brand-600 text-white hover:bg-brand-700 hover:-translate-y-px;
+    box-shadow: 0 1px 2px rgb(38 29 97 / 0.2);
+  }
+  .btn-primary:hover {
+    box-shadow: var(--shadow-soft);
   }
   .btn-secondary {
-    @apply border border-brand-200 bg-surface text-brand-700 hover:border-brand-300 hover:bg-brand-50;
+    @apply border border-brand-200 bg-surface text-brand-700 hover:border-brand-300 hover:bg-brand-50 hover:-translate-y-px;
   }
   .btn-ghost {
     @apply text-brand-700 hover:bg-brand-50;
@@ -106,6 +111,25 @@
   }
   .card {
     @apply rounded-[var(--radius-card)] border border-line bg-surface;
+  }
+  /* display type: one scale for every page headline (skill §4.1) */
+  .display-1 {
+    @apply text-[2.125rem] font-extrabold leading-[1.05] md:text-[2.5rem] lg:text-[2.75rem];
+  }
+  .display-2 {
+    @apply text-[1.75rem] font-bold leading-[1.1] md:text-4xl;
+  }
+  .lead {
+    @apply text-lg leading-relaxed text-ink-soft md:text-xl;
+  }
+  /* section band: a light indigo wash instead of a card grid (skill §4.4) */
+  .band {
+    @apply rounded-[var(--radius-card)] bg-brand-50/70 px-6 py-8 md:px-10 md:py-12;
+  }
+  .step-number {
+    @apply font-extrabold leading-none tracking-tight text-brand-200;
+    font-size: 3.25rem;
+    font-variant-numeric: tabular-nums;
   }
   .prose-site {
     @apply text-ink-soft leading-relaxed;
