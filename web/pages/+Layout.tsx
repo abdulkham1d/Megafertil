@@ -8,21 +8,26 @@ import type { Locale } from "#src/lib/locale";
 import { Header } from "#src/components/Header";
 import { Footer } from "#src/components/Footer";
 import { StickyCta } from "#src/components/StickyCta";
+import { PageTracking } from "#src/components/PageTracking";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const pageContext = usePageContext();
   const locale = (pageContext.locale as Locale | undefined) ?? "uz";
   const i18n = getI18n(locale);
   const settings = pageContext.settings as { phone?: string; telegram?: string } | undefined;
+  // The sticky order/test bar makes no sense inside the test or the order form itself.
+  const path = pageContext.urlPathname;
+  const showSticky = !["/test", "/order", "/consultation"].includes(path);
   return (
     <I18nextProvider i18n={i18n}>
-      <div className="flex min-h-dvh flex-col pb-20 md:pb-0">
+      <div className={"flex min-h-dvh flex-col " + (showSticky ? "pb-20 md:pb-0" : "")}>
+        <PageTracking locale={locale} pathname={path} />
         <Header />
         <main id="main" className="flex-1">
           {children}
         </main>
         <Footer {...(settings?.phone ? { phone: settings.phone } : {})} {...(settings?.telegram ? { telegram: settings.telegram } : {})} />
-        <StickyCta />
+        {showSticky && <StickyCta />}
       </div>
     </I18nextProvider>
   );

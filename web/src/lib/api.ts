@@ -57,7 +57,7 @@ export function query(params: Record<string, string | number | undefined>): stri
   return s ? `?${s}` : "";
 }
 
-// ---- wire types (mirror crm/site/public_api.py) ------------------------------------
+// ---- wire types (mirror crm/website/public_content.py and public_forms.py) ------------------------------------
 
 export interface Attribution {
   session_id: string;
@@ -94,14 +94,16 @@ export interface ProductMedia {
   title: string;
 }
 
+export type SectionKey = "what" | "who" | "goal" | "composition" | "components" | "usage";
+
+export interface ProductSection {
+  key: SectionKey;
+  text: string;
+}
+
 export interface Product {
   name: string;
-  what: string;
-  who: string;
-  goal: string;
-  composition: string;
-  components: string;
-  usage: string;
+  sections: ProductSection[];
   variants: ProductVariant[];
   media: ProductMedia[];
 }
@@ -133,6 +135,7 @@ export interface ArticleSummary {
 export interface Article extends ArticleSummary {
   body_html: string;
   author: string;
+  meta_description: string;
 }
 
 export interface Page<T> {
@@ -157,21 +160,25 @@ export interface TestQuestion {
 export interface TestDefinition {
   version: number;
   draft: boolean;
+  available: boolean;
+  name: string;
   questions: TestQuestion[];
 }
 
 export interface TestSession {
   id: string;
-  answers: Record<string, string>;
   finished: boolean;
+  answered: string[];
   result_key: string | null;
 }
 
 export interface TestResult {
   result_key: string;
-  title: string;
-  text: string;
   cta: "consult" | "specialist" | "product";
+  title: string;
+  paragraphs: string[];
+  no_guarantee: string;
+  kb: number[];
 }
 
 export interface OrderIn extends Attribution {
@@ -189,21 +196,21 @@ export interface OrderIn extends Attribution {
 }
 
 export interface OrderOut {
-  id: number;
+  id: string;
   amount: number | null;
   currency: string;
 }
 
 export type FunnelEventName =
-  | "visited"
+  | "page_view"
   | "viewed_product"
   | "test_started"
   | "test_abandoned"
-  | "test_finished_no_phone"
-  | "result_no_order"
+  | "test_finished"
   | "checkout_started"
   | "checkout_abandoned"
-  | "order_placed";
+  | "order_placed"
+  | "callback_requested";
 
 export interface FunnelEventIn {
   event: FunnelEventName;
@@ -234,10 +241,10 @@ export const finishTestSession = (id: string, lang: Locale) =>
 export const sendTestContact = (
   id: string,
   payload: { name: string; phone: string; wants_contact: boolean; website?: string },
-) => api<{ lead_id: number | null }>("POST", `/test/sessions/${id}/contact`, payload);
+) => api<{ ok: boolean }>("POST", `/test/sessions/${id}/contact`, payload);
 
 export const placeOrder = (payload: OrderIn) => api<OrderOut>("POST", "/orders", payload);
 export const sendEvents = (attribution: Attribution, events: FunnelEventIn[]) =>
   api<void>("POST", "/events", { ...attribution, events });
 export const requestCallback = (payload: Attribution & { name: string; phone: string; lang: Locale; website?: string }) =>
-  api<{ lead_id: number }>("POST", "/leads", payload);
+  api<{ ok: boolean }>("POST", "/leads", payload);

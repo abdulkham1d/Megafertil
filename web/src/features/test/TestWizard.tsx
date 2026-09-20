@@ -1,0 +1,266 @@
+// The free test (TZ §4): intro → 15 screens → result → Ha / Yo'q → contact → thanks.
+// Answers are autosaved after every screen; the session id lives in localStorage so
+// an interrupted test resumes. The verdict is computed by the CRM (routing engine).
+import { useEffect, useReducer, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ArrowLeft, ArrowRight, Check } from "@phosphor-icons/react";
+import {
+  finishTestSession,
+  saveTestAnswers,
+  sendTestContact,
+  startTestSession,
+  type TestDefinition,
+  type TestResult,
+} from "#src/lib/api";
+import { captureAttribution, trackBeacon } from "#src/lib/attribution";
+import type { Locale } from "#src/lib/locale";
+import { Link } from "#src/components/Link";
+import { RadioCards } from "#src/components/RadioCards";
+import { ContactForm, type ContactValues } from "./ContactForm";
+import { ResultView } from "./ResultView";
+import {
+  allAnswered,
+  clearStored,
+  firstUnanswered,
+  initialState,
+  isAnswered,
+  loadStored,
+  reduce,
+  saveStored,
+} from "./wizard";
+
+interface TestWizardProps {
+  definition: TestDefinition;
+  locale: Locale;
+}
+
+export function TestWizard({ definition, locale }: TestWizardProps) {
+  const { t } = useTranslation();
+  const [state, dispatch] = useReducer(reduce, initialState);
+  const [result, setResult] = useState<TestResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [stored, setStored] = useState<ReturnType<typeof loadStored>>(null);
+  const [decided, setDecided] = useState<"yes" | "no" | null>(null);
+  const questions = definition.questions;
+  const total = questions.length;
+  const question = questions[state.index];
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const headingRef = useRef<HTMLElement | null>(null);
+
+  // Each new screen moves focus to its heading, so keyboard and screen-reader users
+  // hear where they are (scrolling alone only helps sighted users).
+  useEffect(() => {
+    if (state.stage === "intro") return;
+    headingRef.current?.focus({ preventScroll: false });
+  }, [state.stage, state.index]);
+
+  useEffect(() => {
+    setStored(loadStored(window.localStorage));
+  }, []);
+
+  // Leaving mid-test is a funnel event (TZ §9); pagehide is what phones actually fire.
+  useEffect(() => {
+    function onHide() {
+      const s = stateRef.current;
+      if (s.stage === "question" || s.stage === "finishing") trackBeacon("test_abandoned", locale);
+    }
+    window.addEventListener("pagehide", onHide);
+    return () => window.removeEventListener("pagehide", onHide);
+  }, [locale]);
+
+  async function start(resume: boolean) {
+    setBusy(true);
+    try {
+      if (resume && stored && !stored.finished) {
+        dispatch({ type: "start", sessionId: stored.sessionId, answers: stored.answers });
+        const idx = firstUnanswered(questions, stored.answers);
+        for (let i = 0; i < idx; i += 1) dispatch({ type: "next", total, from: i });
+        return;
+      }
+      const session = await startTestSession(locale, captureAttribution());
+      clearStored(window.localStorage);
+      dispatch({ type: "start", sessionId: session.id });
+      saveStored(window.localStorage, { sessionId: session.id, lang: locale, answers: {}, finished: false });
+    } catch {
+      dispatch({ type: "error", message: t("test.error") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function answer(value: string) {
+    if (!question) return;
+    dispatch({ type: "answer", key: question.key, value });
+  }
+
+  async function next() {
+    if (!question || !state.sessionId) return;
+    if (!isAnswered(state, question)) {
+      dispatch({ type: "error", message: t("test.required") });
+      return;
+    }
+    const answers = state.answers;
+    saveStored(window.localStorage, { sessionId: state.sessionId, lang: locale, answers, finished: false });
+    void saveTestAnswers(state.sessionId, { [question.key]: answers[question.key] as string }).catch(() => undefined);
+    if (state.index + 1 >= total) {
+      await finish(answers);
+      return;
+    }
+    dispatch({ type: "next", total, from: state.index });
+  }
+
+  async function finish(answers: Record<string, string>) {
+    if (!state.sessionId) return;
+    if (!allAnswered(questions, answers)) {
+      dispatch({ type: "goto", index: firstUnanswered(questions, answers) });
+      dispatch({ type: "error", message: t("test.required") });
+      return;
+    }
+    dispatch({ type: "finish" });
+    setBusy(true);
+    try {
+      await saveTestAnswers(state.sessionId, answers);
+      const r = await finishTestSession(state.sessionId, locale);
+      setResult(r);
+      saveStored(window.localStorage, { sessionId: state.sessionId, lang: locale, answers, finished: true });
+      dispatch({ type: "finished" });
+      window.scrollTo({ top: 0 });
+    } catch {
+      dispatch({ type: "error", message: t("test.error") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function wantsContact(yes: boolean) {
+    if (!state.sessionId) return;
+    setDecided(yes ? "yes" : "no");
+    dispatch({ type: "wants_contact", yes });
+    if (!yes) {
+      void sendTestContact(state.sessionId, { name: "", phone: "", wants_contact: false }).catch(() => undefined);
+    }
+  }
+
+  async function submitContact(values: ContactValues) {
+    if (!state.sessionId) return;
+    setBusy(true);
+    try {
+      await sendTestContact(state.sessionId, { ...values, wants_contact: true });
+      dispatch({ type: "thanks" });
+    } catch {
+      dispatch({ type: "error", message: t("test.error") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.stage === "intro") {
+    return (
+      <div className="card p-6 md:p-8" data-testid="test-intro">
+        <h1 className="text-2xl font-bold md:text-3xl">{t("test.name")}</h1>
+        <p className="mt-3 text-ink-soft">{t("test.intro")}</p>
+        {definition.draft && <p className="mt-3 text-sm text-muted">{t("test.draftNote")}</p>}
+        {state.error && <p className="field-error mt-3" role="alert">{state.error}</p>}
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          {stored && !stored.finished && Object.keys(stored.answers).length > 0 && (
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => start(true)}>
+              {t("test.resume")}
+            </button>
+          )}
+          <button type="button" className={stored && !stored.finished && Object.keys(stored.answers).length ? "btn-secondary" : "btn-primary"} disabled={busy} onClick={() => start(false)} data-testid="test-start">
+            {stored && !stored.finished && Object.keys(stored.answers).length ? t("test.restart") : t("test.start")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (state.stage === "result" || state.stage === "declined") {
+    return result ? <ResultView result={result} onWantsContact={wantsContact} decided={decided} headingRef={headingRef} /> : null;
+  }
+
+  if (state.stage === "contact" && result) {
+    return (
+      <div>
+        <ResultView result={result} onWantsContact={wantsContact} decided="yes" headingRef={headingRef} />
+        <div className="mt-6">
+          <ContactForm title={t("test.contact.title")} busy={busy} error={state.error} onSubmit={submitContact} />
+        </div>
+      </div>
+    );
+  }
+
+  if (state.stage === "thanks") {
+    return (
+      <div className="card p-6 text-center" data-testid="test-thanks">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-100 text-ok-600">
+          <Check size={26} weight="bold" aria-hidden="true" />
+        </div>
+        <p className="mt-4 text-lg font-semibold" tabIndex={-1} ref={(el) => { headingRef.current = el; }}>
+          {t("test.contact.thanks")}
+        </p>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <Link href="/megafertil" className="btn-secondary">{t("cta.learnMore")}</Link>
+          {result?.cta === "product" && <Link href="/order" className="btn-primary">{t("cta.order")}</Link>}
+        </div>
+      </div>
+    );
+  }
+
+  // question screens (and the "finishing" spinner state)
+  const current = state.index + 1;
+  const selected = question ? state.answers[question.key] : undefined;
+  return (
+    <div data-testid="test-question" data-question={question?.key}>
+      <div className="mb-4 flex items-center justify-between text-sm text-muted">
+        <span aria-live="polite">{t("test.progress", { current, total })}</span>
+        <span>{t("test.name")}</span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-line" aria-hidden="true">
+        <div className="h-full rounded-full bg-brand-600 transition-[width] duration-300" style={{ width: `${(current / total) * 100}%` }} />
+      </div>
+      {question && (
+        <div className="mt-6">
+          <h2
+            id="test-question-heading"
+            className="text-xl font-bold outline-none md:text-2xl"
+            tabIndex={-1}
+            ref={(el) => {
+              headingRef.current = el;
+            }}
+          >
+            {question.text}
+          </h2>
+          {question.help && (
+            <p id="test-question-help" className="mt-1 text-sm text-muted">
+              {question.help}
+            </p>
+          )}
+          <div className="mt-4">
+            <RadioCards
+              options={question.options.map((o) => ({ key: o.key, label: o.label }))}
+              value={selected ?? null}
+              onChange={answer}
+              labelledBy="test-question-heading"
+            />
+          </div>
+        </div>
+      )}
+      {state.error && (
+        <p className="field-error mt-3" role="alert">
+          {state.error}
+        </p>
+      )}
+      <div className="mt-6 flex items-center justify-between gap-3">
+        <button type="button" className="btn-ghost" onClick={() => dispatch({ type: "back" })} disabled={state.index === 0 || busy}>
+          <ArrowLeft size={18} aria-hidden="true" /> {t("test.back")}
+        </button>
+        <button type="button" className="btn-primary" onClick={next} disabled={busy} data-testid="test-next">
+          {busy ? t("test.saving") : current === total ? t("test.finish") : t("test.next")}
+          {!busy && <ArrowRight size={18} aria-hidden="true" />}
+        </button>
+      </div>
+    </div>
+  );
+}

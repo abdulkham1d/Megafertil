@@ -1,0 +1,110 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { TestDefinition, TestResult } from "#src/lib/api";
+import { renderWithLocale } from "#src/test/render";
+import { TestWizard } from "./TestWizard";
+import { loadStored, saveStored } from "./wizard";
+
+const api = vi.hoisted(() => ({
+  startTestSession: vi.fn(),
+  saveTestAnswers: vi.fn(),
+  finishTestSession: vi.fn(),
+  sendTestContact: vi.fn(),
+}));
+vi.mock("#src/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("#src/lib/api")>()), ...api }));
+
+const definition: TestDefinition = {
+  version: 1,
+  draft: true,
+  available: true,
+  name: "Test",
+  questions: [
+    { key: "planning", text: "Kim rejalashtiryapti?", help: "", options: [{ key: "both", label: "Ikkalamiz" }, { key: "female", label: "Ayol" }] },
+    { key: "pregnant", text: "Homiladormisiz?", help: "", options: [{ key: "no", label: "Yo'q" }, { key: "yes", label: "Ha" }] },
+  ],
+};
+
+const result: TestResult = {
+  result_key: "product",
+  cta: "product",
+  title: "Mos kelishi mumkin",
+  paragraphs: ["Q79"],
+  no_guarantee: "Q9",
+  kb: [79, 9],
+};
+
+describe("TestWizard", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    api.startTestSession.mockReset().mockResolvedValue({ id: "sess-1", finished: false, answered: [], result_key: null });
+    api.saveTestAnswers.mockReset().mockResolvedValue({ id: "sess-1", finished: false, answered: [], result_key: null });
+    api.finishTestSession.mockReset().mockResolvedValue(result);
+    api.sendTestContact.mockReset().mockResolvedValue({ ok: true });
+  });
+
+  it("starts a session, autosaves every screen, finishes and shows the server result", async () => {
+    const user = userEvent.setup();
+    renderWithLocale(<TestWizard definition={definition} locale="uz" />, "uz");
+    await user.click(screen.getByTestId("test-start"));
+    await screen.findByRole("radiogroup");
+    expect(api.startTestSession).toHaveBeenCalledTimes(1);
+    expect(loadStored(window.localStorage)?.sessionId).toBe("sess-1");
+
+    // "Next" without an answer stays on the screen with a hint
+    await user.click(screen.getByTestId("test-next"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Iltimos, javob tanlang");
+    expect(api.saveTestAnswers).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("radio", { name: "Ikkalamiz" }));
+    await user.click(screen.getByTestId("test-next"));
+    expect(api.saveTestAnswers).toHaveBeenLastCalledWith("sess-1", { planning: "both" });
+    expect(screen.getByTestId("test-question")).toHaveAttribute("data-question", "pregnant");
+    expect(loadStored(window.localStorage)?.answers).toEqual({ planning: "both" });
+
+    await user.click(screen.getByRole("radio", { name: "Yo'q" }));
+    await user.click(screen.getByTestId("test-next"));
+    await screen.findByTestId("test-result");
+    expect(api.finishTestSession).toHaveBeenCalledWith("sess-1", "uz");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mos kelishi mumkin");
+    expect(screen.getByText("Q9")).toBeInTheDocument();
+    expect(loadStored(window.localStorage)?.finished).toBe(true);
+
+    // Ha → contact form → thanks
+    await user.click(screen.getByTestId("contact-yes"));
+    await user.type(screen.getByLabelText("Ismingiz"), "Dilnoza");
+    await user.type(screen.getByLabelText("Telefon raqamingiz"), "901234567");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Yuborish" }));
+    await screen.findByTestId("test-thanks");
+    expect(api.sendTestContact).toHaveBeenCalledWith("sess-1", { name: "Dilnoza", phone: "+998901234567", website: "", wants_contact: true });
+  });
+
+  it("resumes a stored session at the first unanswered question without a new session", async () => {
+    saveStored(window.localStorage, { sessionId: "old-1", lang: "uz", answers: { planning: "female" }, finished: false });
+    const user = userEvent.setup();
+    renderWithLocale(<TestWizard definition={definition} locale="uz" />, "uz");
+    await user.click(await screen.findByRole("button", { name: "Davom ettirish" }));
+    await waitFor(() => expect(screen.getByTestId("test-question")).toHaveAttribute("data-question", "pregnant"));
+    expect(api.startTestSession).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("radio", { name: "Ha" }));
+    await user.click(screen.getByTestId("test-next"));
+    await screen.findByTestId("test-result");
+    expect(api.saveTestAnswers).toHaveBeenLastCalledWith("old-1", { planning: "female", pregnant: "yes" });
+  });
+
+  it("a failed finish shows the error and keeps the answers", async () => {
+    api.finishTestSession.mockRejectedValueOnce(new Error("boom"));
+    const user = userEvent.setup();
+    renderWithLocale(<TestWizard definition={definition} locale="ru" />, "ru");
+    await user.click(screen.getByTestId("test-start"));
+    await screen.findByRole("radiogroup");
+    await user.click(screen.getByRole("radio", { name: "Ikkalamiz" }));
+    await user.click(screen.getByTestId("test-next"));
+    await user.click(screen.getByRole("radio", { name: "Yo'q" }));
+    await user.click(screen.getByTestId("test-next"));
+    await screen.findByRole("alert");
+    expect(screen.getByTestId("test-question")).toHaveAttribute("data-question", "pregnant");
+    expect(screen.getByRole("radio", { name: "Yo'q" })).toHaveAttribute("aria-checked", "true");
+  });
+});

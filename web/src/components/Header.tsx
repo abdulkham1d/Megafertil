@@ -5,9 +5,10 @@ import { List, X } from "@phosphor-icons/react";
 import { LOCALES, LOCALE_NAMES, localizedPath, type Locale } from "#src/lib/locale";
 import { Link } from "./Link";
 
-const NAV: { key: "product" | "test" | "articles" | "faq"; href: string }[] = [
+const NAV: { key: "product" | "test" | "consultation" | "articles" | "faq"; href: string }[] = [
   { key: "product", href: "/megafertil" },
   { key: "test", href: "/test" },
+  { key: "consultation", href: "/consultation" },
   { key: "articles", href: "/articles" },
   { key: "faq", href: "/faq" },
 ];

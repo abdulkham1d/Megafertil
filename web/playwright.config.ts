@@ -14,6 +14,7 @@ export default defineConfig({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
+    reducedMotion: "reduce", // Reveal renders content immediately, so full-page screenshots are complete
     screenshot: "only-on-failure",
   },
   outputDir: "test-results",

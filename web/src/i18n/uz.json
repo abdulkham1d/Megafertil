@@ -15,7 +15,8 @@
     "menu": "Menyu",
     "close": "Yopish",
     "language": "Til",
-    "skipToContent": "Asosiy mazmunga o‘tish"
+    "skipToContent": "Asosiy mazmunga o‘tish",
+    "consultation": "Konsultatsiya"
   },
   "cta": {
     "test": "Bepul testdan o‘tish",
@@ -34,17 +35,38 @@
     },
     "audience": {
       "title": "Kimlar uchun",
-      "men": { "title": "Erkaklar uchun", "text": "Spermogramma ko‘rsatkichlari va reproduktiv salomatlik haqida o‘ylayotganlar." },
-      "women": { "title": "Ayollar uchun", "text": "Homiladorlikka tayyorgarlik ko‘rayotganlar." },
-      "couples": { "title": "Juftliklar uchun", "text": "Birga rejalashtirayotgan va uzoq vaqt natija kutayotganlar." }
+      "men": {
+        "title": "Erkaklar uchun",
+        "text": "Spermogramma ko‘rsatkichlari va reproduktiv salomatlik haqida o‘ylayotganlar."
+      },
+      "women": {
+        "title": "Ayollar uchun",
+        "text": "Homiladorlikka tayyorgarlik ko‘rayotganlar."
+      },
+      "couples": {
+        "title": "Juftliklar uchun",
+        "text": "Birga rejalashtirayotgan va uzoq vaqt natija kutayotganlar."
+      }
     },
     "how": {
       "title": "Bu qanday ishlaydi",
       "steps": [
-        { "title": "Bepul test", "text": "15 ta qisqa savol, telefonda 3 daqiqa." },
-        { "title": "Shaxsiy natija", "text": "Sizning holatingiz uchun keyingi qadam." },
-        { "title": "Mutaxassis bilan aloqa", "text": "Xohlasangiz, menejer siz bilan bog‘lanadi." },
-        { "title": "Buyurtma va yetkazib berish", "text": "Buyurtmani saytda rasmiylashtiring, menejer tasdiqlaydi." }
+        {
+          "title": "Bepul test",
+          "text": "15 ta qisqa savol, telefonda 3 daqiqa."
+        },
+        {
+          "title": "Shaxsiy natija",
+          "text": "Sizning holatingiz uchun keyingi qadam."
+        },
+        {
+          "title": "Mutaxassis bilan aloqa",
+          "text": "Xohlasangiz, menejer siz bilan bog‘lanadi."
+        },
+        {
+          "title": "Buyurtma va yetkazib berish",
+          "text": "Buyurtmani saytda rasmiylashtiring, menejer tasdiqlaydi."
+        }
       ]
     },
     "trust": {
@@ -52,7 +74,13 @@
       "maker": "Ishlab chiqaruvchi: {{maker}}",
       "empty": "Sertifikatlar va hujjatlar bu yerda joylashadi."
     },
-    "faqTeaser": { "title": "Ko‘p beriladigan savollar", "all": "Barcha savollar" }
+    "faqTeaser": {
+      "title": "Ko‘p beriladigan savollar",
+      "all": "Barcha savollar"
+    },
+    "packs": {
+      "intro": "Kurs konsultatsiyada tanlanadi; buyurtmani hoziroq berish mumkin."
+    }
   },
   "product": {
     "title": "Mega Fertile Premium — tarkibi, qo‘llash, savollar",
@@ -71,11 +99,24 @@
       "reviews": "Sharhlar",
       "stories": "Mijozlarning haqiqiy hikoyalari"
     },
-    "packs": { "title": "Qadoqlar", "capsules": "{{count}} kapsula", "priceOnRequest": "Narxi so‘rov bo‘yicha" },
+    "packs": {
+      "title": "Qadoqlar",
+      "capsules": "{{count}} kapsula",
+      "priceOnRequest": "Narxi so‘rov bo‘yicha"
+    },
     "pack": "Qadoq",
     "verifiedOnly": "Faqat tasdiqlangan sharhlar ko‘rsatiladi.",
     "noContent": "Bu bo‘lim ma’lumotlari tayyorlanmoqda.",
-    "pending": "Ma’lumot mijoz tomonidan tasdiqlangandan so‘ng chop etiladi."
+    "pending": "Ma’lumot mijoz tomonidan tasdiqlangandan so‘ng chop etiladi.",
+    "photos": {
+      "front": "Mega Fertile Premium qadog‘i, 180 kapsula",
+      "lifestyle180": "Mega Fertile Premium, 180 kapsula, stol ustida",
+      "lifestyle45": "Mega Fertile Premium, 45 kapsula"
+    },
+    "cta": {
+      "title": "Keyingi qadam",
+      "text": "Mega Fertile Premium sizga mos kelishini bilish uchun bepul testdan o‘ting yoki raqamingizni qoldiring — mutaxassis qo‘ng‘iroq qiladi."
+    }
   },
   "test": {
     "title": "Farzand ko‘rish ehtimoli testi — bepul",
@@ -122,20 +163,31 @@
     "district": "Tuman / shahar",
     "address": "Manzil",
     "delivery": "Yetkazib berish usuli",
-    "deliveryOptions": { "courier": "Kuryer orqali", "pickup": "O‘zim olib ketaman", "post": "Pochta orqali" },
+    "deliveryOptions": {
+      "courier": "Kuryer orqali",
+      "pickup": "O‘zim olib ketaman",
+      "post": "Pochta orqali"
+    },
     "comment": "Izoh (ixtiyoriy)",
     "total": "Jami",
     "submit": "Buyurtmani yuborish",
     "note": "To‘lov menejer tasdiqlagandan so‘ng amalga oshiriladi.",
     "thanks": "Rahmat! Buyurtmangiz qabul qilindi, menejer tez orada bog‘lanadi.",
     "selectRegion": "Tanlang",
-    "error": "Buyurtmani yuborib bo‘lmadi. Iltimos, yana urinib ko‘ring."
+    "error": "Buyurtmani yuborib bo‘lmadi. Iltimos, yana urinib ko‘ring.",
+    "consent": "Buyurtmani rasmiylashtirish uchun ma’lumotlarim qayta ishlanishiga roziman.",
+    "decrease": "Kamroq",
+    "increase": "Ko‘proq",
+    "thanksTitle": "Buyurtma qabul qilindi",
+    "backHome": "Bosh sahifaga",
+    "unavailable": "Buyurtma vaqtincha mavjud emas. Konsultatsiya sahifasida raqamingizni qoldiring."
   },
   "faq": {
     "title": "Savol-javob — Mega Fertile Premium",
     "description": "Preparat, qabul qilish, yetkazib berish va buyurtma haqida javoblar.",
     "heading": "Savol-javob",
-    "empty": "Savollar tez orada qo‘shiladi."
+    "empty": "Savollar tez orada qo‘shiladi.",
+    "intro": "Javoblar Perfect Pharma bilimlar bazasidan olingan va tekshiruvdan so‘ng e’lon qilingan."
   },
   "articles": {
     "title": "Foydali maqolalar — erkak va ayol fertilligi",
@@ -164,7 +216,8 @@
     "phonePlaceholder": "+998 90 123 45 67",
     "invalidPhone": "Telefon raqamini +998 bilan kiriting",
     "required": "Majburiy maydon",
-    "sending": "Yuborilmoqda…"
+    "sending": "Yuborilmoqda…",
+    "tooMany": "Juda ko‘p so‘rov. Bir necha daqiqadan so‘ng urinib ko‘ring."
   },
   "footer": {
     "maker": "Ishlab chiqaruvchi: {{maker}}",
@@ -172,6 +225,33 @@
     "legal": "Biologik faol qo‘shimcha. Dori vositasi emas. Qo‘llashdan oldin mutaxassis bilan maslahatlashing.",
     "rights": "© {{year}} {{maker}}"
   },
-  "notFound": { "title": "Sahifa topilmadi", "text": "Bunday sahifa yo‘q.", "home": "Bosh sahifaga" },
-  "error": { "title": "Xatolik", "text": "Sahifani ochib bo‘lmadi. Keyinroq urinib ko‘ring." }
+  "notFound": {
+    "title": "Sahifa topilmadi",
+    "text": "Bunday sahifa yo‘q.",
+    "home": "Bosh sahifaga"
+  },
+  "error": {
+    "title": "Xatolik",
+    "text": "Sahifani ochib bo‘lmadi. Keyinroq urinib ko‘ring."
+  },
+  "consultation": {
+    "title": "Mutaxassis konsultatsiyasi — bepul qoʻngʻiroq",
+    "description": "Ismingiz va telefoningizni qoldiring — mutaxassis siz bilan bogʻlanadi.",
+    "heading": "Mutaxassis konsultatsiyasi",
+    "intro": "Savollaringizga mutaxassis javob beradi. Ismingiz va telefoningizni qoldiring — biz sizga qoʻngʻiroq qilamiz.",
+    "formTitle": "Qoʻngʻiroq qilishimizni soʻrang",
+    "steps": [
+      "Ismingiz va telefoningizni qoldirasiz.",
+      "Menejer ish vaqtida siz bilan bogʻlanadi.",
+      "Savollaringizga javob olasiz va keyingi qadamni tanlaysiz."
+    ]
+  },
+  "trust": {
+    "maker": "Ishlab chiqaruvchi — {{maker}}",
+    "certificates_one": "{{count}} ta sertifikat va hujjat e’lon qilingan",
+    "certificates_other": "{{count}} ta sertifikat va hujjat e’lon qilingan",
+    "reviews_one": "{{count}} ta tasdiqlangan fikr",
+    "reviews_other": "{{count}} ta tasdiqlangan fikr",
+    "reviewsPending": "Faqat tasdiqlangan fikrlarni e’lon qilamiz."
+  }
 }
