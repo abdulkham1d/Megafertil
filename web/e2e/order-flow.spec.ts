@@ -37,3 +37,22 @@ test("pages render on a phone: home, product, faq", async ({ page }) => {
   await expect(page.getByTestId("faq").locator("details")).toHaveCount(6);
   await expect(page.locator("#reviews")).toHaveCount(0); // nothing verified yet: no placeholder testimonials
 });
+
+test("content centre and SEO surface: articles list, sitemap, robots, JSON-LD", async ({ page, request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toMatch(/Sitemap: https?:\/\/.+\/sitemap\.xml/);
+  const sitemap = await request.get("/sitemap.xml");
+  expect(await sitemap.text()).toContain("/ru/megafertil</loc>");
+  const missing = await request.get("/articles/does-not-exist");
+  expect(missing.status()).toBe(404);
+
+  await page.goto("/ru/articles");
+  await expect(page.locator("h1")).toHaveText("Полезные статьи");
+  await expect(page.getByRole("link", { name: "Экспертные статьи" })).toBeVisible();
+
+  await page.goto("/ru/megafertil");
+  const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+  const types = ld.map((s) => (JSON.parse(s) as { "@type": string })["@type"]);
+  expect(types).toEqual(expect.arrayContaining(["Organization", "Product", "BreadcrumbList"]));
+  await expect(page.locator('link[rel="alternate"][hreflang="uz"]')).toHaveCount(1);
+});

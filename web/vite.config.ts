@@ -10,7 +10,12 @@ import tailwindcss from "@tailwindcss/vite";
 // site, but relative URLs keep the build environment-agnostic).
 export default defineConfig({
   plugins: [vike(), react(), tailwindcss()],
-  resolve: { alias: { "#src": fileURLToPath(new URL("./src", import.meta.url)) } },
+  resolve: {
+    alias: {
+      "#src": fileURLToPath(new URL("./src", import.meta.url)),
+      "@fonts": fileURLToPath(new URL("./node_modules/@fontsource-variable/manrope/files", import.meta.url)),
+    },
+  },
   server: {
     port: 5174,
     proxy: {

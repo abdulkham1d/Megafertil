@@ -210,7 +210,9 @@
     },
     "readMore": "Читать",
     "back": "Все статьи",
-    "published": "Опубликовано"
+    "published": "Опубликовано",
+    "categoriesLabel": "Разделы",
+    "pager": "Страницы"
   },
   "form": {
     "phonePlaceholder": "+998 90 123 45 67",

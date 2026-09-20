@@ -296,3 +296,24 @@ def test_status_migration_maps_phase_3a_values_both_ways():
     Lead.objects.filter(pk=lead.pk).update(status="closed")
     module.forward(django_apps, None)
     assert Lead.objects.get(pk=lead.pk).status == "closed"
+
+
+@pytest.mark.django_db
+def test_article_body_is_sanitised_on_save():
+    from website.html import clean_article_html
+
+    dirty = (
+        '<h2 onclick="x()">T</h2><p>ok <a href="javascript:alert(1)">bad</a> '
+        '<a href="https://megafertil.uz/x">good</a></p><script>alert(1)</script>'
+        '<img src="/media/a.jpg" alt="a" onerror="x()"><iframe src="https://evil"></iframe>'
+        "<!-- c --><style>p{}</style>"
+    )
+    cleaned = clean_article_html(dirty)
+    assert "<script" not in cleaned and "<iframe" not in cleaned and "<style" not in cleaned
+    assert "onclick" not in cleaned and "onerror" not in cleaned and "javascript:" not in cleaned
+    assert 'href="https://megafertil.uz/x"' in cleaned and 'rel="noopener"' in cleaned
+    assert '<img src="/media/a.jpg" alt="a">' in cleaned
+    assert "<!--" not in cleaned
+    a = Article.objects.create(slug="s", category="expert", title_ru="t", body_ru=dirty, body_uz="")
+    a.refresh_from_db()
+    assert "<script" not in a.body_ru and a.body_uz == ""

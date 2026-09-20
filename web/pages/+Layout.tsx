@@ -1,4 +1,4 @@
-import "@fontsource-variable/manrope";
+import "#src/fonts.css";
 import "#src/styles.css";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";

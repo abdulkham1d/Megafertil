@@ -1,7 +1,8 @@
 import { usePageContext } from "vike-react/usePageContext";
+import { JsonLd } from "#src/components/JsonLd";
+import { getI18n } from "#src/i18n";
 import { LOCALES, localizedPath, type Locale } from "#src/lib/locale";
-
-const SITE_URL = (import.meta.env.PUBLIC_SITE_URL as string | undefined) ?? "https://megafertil.uz";
+import { SITE_URL, organizationLd } from "#src/lib/seo";
 
 // Per-page <head>: canonical + hreflang pairs for every page, brand OG defaults.
 // Page-specific title/description come from each page's +title / +description.
@@ -10,6 +11,11 @@ export default function Head() {
   const locale = (pageContext.locale as Locale | undefined) ?? "uz";
   const path = pageContext.urlPathname;
   const canonical = `${SITE_URL}${localizedPath(path, locale)}`;
+  const settings = pageContext.settings as { phone?: string } | undefined;
+  // One og:type / og:image per page: articles use their cover, the product page its type.
+  const article = (pageContext.data as { article?: { cover?: string } } | undefined)?.article;
+  const ogType = article ? "article" : path === "/megafertil" ? "product" : "website";
+  const ogImage = article?.cover ? `${SITE_URL}${article.cover}` : `${SITE_URL}/img/og.jpg`;
   return (
     <>
       <link rel="canonical" href={canonical} />
@@ -17,12 +23,15 @@ export default function Head() {
         <link key={code} rel="alternate" hrefLang={code} href={`${SITE_URL}${localizedPath(path, code)}`} />
       ))}
       <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}${localizedPath(path, "uz")}`} />
-      <meta property="og:type" content="website" />
+      <meta property="og:type" content={ogType} />
       <meta property="og:site_name" content="MegaFertil" />
       <meta property="og:url" content={canonical} />
       <meta property="og:locale" content={locale === "ru" ? "ru_RU" : "uz_UZ"} />
-      <meta property="og:image" content={`${SITE_URL}/img/product/megafertil-180-front.webp`} />
+      <meta property="og:image" content={ogImage} />
+      {!article?.cover && <meta property="og:image:width" content="1200" />}
+      {!article?.cover && <meta property="og:image:height" content="630" />}
       <meta name="twitter:card" content="summary_large_image" />
+      <JsonLd data={organizationLd(getI18n(locale).t("brand.maker"), settings?.phone ?? "")} />
       <meta name="theme-color" content="#3f2f9f" />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     </>

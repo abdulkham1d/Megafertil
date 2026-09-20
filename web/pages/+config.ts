@@ -10,5 +10,5 @@ export default {
   ssr: true,
   title: "MegaFertil",
   viewport: "responsive",
-  passToClient: ["locale"],
+  passToClient: ["locale", "settings"],
 } satisfies Config;

@@ -210,7 +210,9 @@
     },
     "readMore": "O‘qish",
     "back": "Barcha maqolalar",
-    "published": "Chop etilgan"
+    "published": "Chop etilgan",
+    "categoriesLabel": "Bo‘limlar",
+    "pager": "Sahifalar"
   },
   "form": {
     "phonePlaceholder": "+998 90 123 45 67",

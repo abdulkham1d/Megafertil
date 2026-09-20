@@ -11,6 +11,7 @@ import { Faq } from "#src/components/content/Faq";
 import { PackCards } from "#src/components/content/PackCards";
 import { SectionText } from "#src/components/content/SectionText";
 import { TrustBlock } from "#src/components/content/TrustBlock";
+import { ProductPhoto, type ProductPhotoName } from "#src/components/content/ProductPhoto";
 import type { ProductMedia, SectionKey } from "#src/lib/api";
 import { track } from "#src/lib/attribution";
 import type { Locale } from "#src/lib/locale";
@@ -18,11 +19,11 @@ import type { Data } from "./+data";
 
 const SECTION_ORDER: SectionKey[] = ["what", "who", "goal", "composition", "components", "usage"];
 
-const CLIENT_PHOTOS = [
-  { src: "/img/product/megafertil-180-front.webp", altKey: "product.photos.front" },
-  { src: "/img/product/megafertil-180-lifestyle.webp", altKey: "product.photos.lifestyle180" },
-  { src: "/img/product/megafertil-45-lifestyle.webp", altKey: "product.photos.lifestyle45" },
-] as const;
+const CLIENT_PHOTOS: { name: ProductPhotoName; altKey: string }[] = [
+  { name: "megafertil-180-front", altKey: "product.photos.front" },
+  { name: "megafertil-180-lifestyle", altKey: "product.photos.lifestyle180" },
+  { name: "megafertil-45-lifestyle", altKey: "product.photos.lifestyle45" },
+];
 
 export default function Page() {
   const { t } = useTranslation();
@@ -56,12 +57,11 @@ export default function Page() {
             </div>
           </div>
           <div className="order-1 md:order-2 md:col-span-6">
-            <img
-              src={CLIENT_PHOTOS[1].src}
-              alt={t(CLIENT_PHOTOS[1].altKey)}
-              width={1086}
-              height={1448}
-              fetchPriority="high"
+            <ProductPhoto
+              name="megafertil-180-lifestyle"
+              alt={t("product.photos.lifestyle180")}
+              sizes="(min-width: 768px) 50vw, 100vw"
+              priority
               className="mx-auto h-auto w-full max-w-md rounded-[var(--radius-card)] object-cover md:max-w-none"
               style={{ aspectRatio: "4 / 3", objectPosition: "center 45%" }}
             />
@@ -105,13 +105,11 @@ export default function Page() {
       <Section id="photos" title={t("product.sections.photos")} tone="tinted">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
           {CLIENT_PHOTOS.map((photo) => (
-            <img
-              key={photo.src}
-              src={photo.src}
+            <ProductPhoto
+              key={photo.name}
+              name={photo.name}
               alt={t(photo.altKey)}
-              width={1086}
-              height={1448}
-              loading="lazy"
+              sizes="(min-width: 768px) 33vw, 50vw"
               className="h-auto w-full rounded-[var(--radius-card)] object-cover"
               style={{ aspectRatio: "3 / 4" }}
             />
@@ -174,7 +172,7 @@ export default function Page() {
       {/* 13–15 — CTAs */}
       <Section>
         <div className="card bg-brand-800 p-6 text-white md:p-10">
-          <h2 className="text-2xl font-bold md:text-3xl">{t("product.cta.title")}</h2>
+          <h2 className="text-2xl font-bold text-white md:text-3xl">{t("product.cta.title")}</h2>
           <p className="mt-2 max-w-[60ch] text-brand-100">{t("product.cta.text")}</p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link href="/test" className="btn-primary !bg-white !text-brand-800 hover:!bg-brand-50">{t("cta.test")}</Link>

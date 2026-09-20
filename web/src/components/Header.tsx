@@ -27,7 +27,7 @@ export function Header() {
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link href="/" className="flex items-baseline gap-1 text-lg font-extrabold tracking-tight text-brand-800">
           {t("brand.site")}
-          <span className="text-xs font-semibold uppercase tracking-wide text-amber-500">Premium</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-amber-700">Premium</span>
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">

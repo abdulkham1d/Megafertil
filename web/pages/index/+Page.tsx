@@ -6,6 +6,7 @@ import { Reveal } from "#src/components/Reveal";
 import { Faq } from "#src/components/content/Faq";
 import { PackCards } from "#src/components/content/PackCards";
 import { TrustBlock } from "#src/components/content/TrustBlock";
+import { ProductPhoto } from "#src/components/content/ProductPhoto";
 import { ChatCircleText, ClipboardText, Package, UserCircle } from "@phosphor-icons/react";
 import type { Data } from "./+data";
 
@@ -28,12 +29,11 @@ export default function Page() {
           </div>
           <div className="md:col-span-6">
             <div className="relative mx-auto max-w-md overflow-hidden rounded-[var(--radius-card)] bg-brand-50 md:max-w-none">
-              <img
-                src="/img/product/megafertil-180-front.webp"
+              <ProductPhoto
+                name="megafertil-180-front"
                 alt={t("home.hero.photoAlt")}
-                width={1086}
-                height={1448}
-                fetchPriority="high"
+                sizes="(min-width: 768px) 50vw, 100vw"
+                priority
                 className="h-auto w-full object-cover"
                 style={{ aspectRatio: "3 / 4", maxHeight: "70dvh", objectPosition: "center 40%" }}
               />
@@ -88,12 +88,10 @@ export default function Page() {
       <Section title={t("home.trust.title")} tone="tinted">
         <div className="grid gap-6 md:grid-cols-12">
           <figure className="md:col-span-5">
-            <img
-              src="/img/product/megafertil-45-lifestyle.webp"
+            <ProductPhoto
+              name="megafertil-45-lifestyle"
               alt={t("product.photos.lifestyle45")}
-              width={1086}
-              height={1448}
-              loading="lazy"
+              sizes="(min-width: 768px) 40vw, 100vw"
               className="h-auto w-full rounded-[var(--radius-card)] object-cover"
               style={{ aspectRatio: "4 / 3", objectPosition: "center 55%" }}
             />

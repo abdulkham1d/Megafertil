@@ -49,6 +49,11 @@ app.get("/media/*", (c) => {
 // The token API and the consultant UI API never exist on the public origin.
 app.all("/api/*", (c) => c.text("Not found", 404));
 
+app.get("/robots.txt", (c) => {
+  const lines = ["User-agent: *", "Allow: /", "Disallow: /api/", `Sitemap: ${SITE_URL}/sitemap.xml`, ""];
+  return c.text(lines.join("\n"), 200, { "Cache-Control": "public, max-age=3600" });
+});
+
 app.get("/sitemap.xml", async (c) => {
   const urls: { loc: string; lastmod?: string }[] = [];
   for (const path of STATIC_PATHS) {
