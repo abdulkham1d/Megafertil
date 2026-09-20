@@ -1,0 +1,177 @@
+{
+  "_meta": "DRAFT Uzbek copy written by the developer for structure; the client's native editor reviews every line before launch. Product facts come only from the approved KB.",
+  "brand": {
+    "site": "MegaFertil",
+    "product": "Mega Fertile Premium",
+    "maker": "Perfect Pharma",
+    "tagline": "Farzand rejalashtirayotgan erkaklar va ayollar uchun kompleks"
+  },
+  "nav": {
+    "product": "Preparat",
+    "test": "Bepul test",
+    "articles": "Foydali maqolalar",
+    "faq": "Savol-javob",
+    "order": "Buyurtma berish",
+    "menu": "Menyu",
+    "close": "Yopish",
+    "language": "Til",
+    "skipToContent": "Asosiy mazmunga o‘tish"
+  },
+  "cta": {
+    "test": "Bepul testdan o‘tish",
+    "consult": "Konsultatsiya olish",
+    "order": "Buyurtma berish",
+    "learnMore": "Batafsil",
+    "callback": "Qo‘ng‘iroq qilishingizni so‘rayman"
+  },
+  "home": {
+    "title": "MegaFertil — farzand rejalashtirayotganlar uchun",
+    "description": "Mega Fertile Premium: erkaklar va ayollar uchun 3 tarkibli vitamin-mineral kompleks. Bepul test, mutaxassis konsultatsiyasi, yetkazib berish O‘zbekiston bo‘ylab.",
+    "hero": {
+      "headline": "Farzand rejalashtirishga tayyorgarlik — ikkalangiz uchun",
+      "sub": "Mega Fertile Premium — erkaklar va ayollar uchun 3 ta kapsuladan iborat kompleks. Bepul test sizga keyingi qadamni ko‘rsatadi.",
+      "photoAlt": "Mega Fertile Premium qutisi, 180 kapsula"
+    },
+    "audience": {
+      "title": "Kimlar uchun",
+      "men": { "title": "Erkaklar uchun", "text": "Spermogramma ko‘rsatkichlari va reproduktiv salomatlik haqida o‘ylayotganlar." },
+      "women": { "title": "Ayollar uchun", "text": "Homiladorlikka tayyorgarlik ko‘rayotganlar." },
+      "couples": { "title": "Juftliklar uchun", "text": "Birga rejalashtirayotgan va uzoq vaqt natija kutayotganlar." }
+    },
+    "how": {
+      "title": "Bu qanday ishlaydi",
+      "steps": [
+        { "title": "Bepul test", "text": "15 ta qisqa savol, telefonda 3 daqiqa." },
+        { "title": "Shaxsiy natija", "text": "Sizning holatingiz uchun keyingi qadam." },
+        { "title": "Mutaxassis bilan aloqa", "text": "Xohlasangiz, menejer siz bilan bog‘lanadi." },
+        { "title": "Buyurtma va yetkazib berish", "text": "Buyurtmani saytda rasmiylashtiring, menejer tasdiqlaydi." }
+      ]
+    },
+    "trust": {
+      "title": "Ishonch",
+      "maker": "Ishlab chiqaruvchi: {{maker}}",
+      "empty": "Sertifikatlar va hujjatlar bu yerda joylashadi."
+    },
+    "faqTeaser": { "title": "Ko‘p beriladigan savollar", "all": "Barcha savollar" }
+  },
+  "product": {
+    "title": "Mega Fertile Premium — tarkibi, qo‘llash, savollar",
+    "description": "Mega Fertile Premium haqida: nima uchun, kimga, tarkibi, qabul qilish tavsiyalari, savol-javob, sertifikatlar.",
+    "sections": {
+      "what": "Mega Fertile Premium nima",
+      "who": "Kimga mo‘ljallangan",
+      "goal": "Preparatning vazifasi",
+      "composition": "Tarkibi",
+      "components": "Komponentlarning xususiyatlari",
+      "usage": "Qabul qilish tavsiyalari",
+      "faq": "Ko‘p beriladigan savollar",
+      "photos": "Fotosuratlar",
+      "video": "Video",
+      "certificates": "Sertifikatlar va hujjatlar",
+      "reviews": "Sharhlar",
+      "stories": "Mijozlarning haqiqiy hikoyalari"
+    },
+    "packs": { "title": "Qadoqlar", "capsules": "{{count}} kapsula", "priceOnRequest": "Narxi so‘rov bo‘yicha" },
+    "pack": "Qadoq",
+    "verifiedOnly": "Faqat tasdiqlangan sharhlar ko‘rsatiladi.",
+    "noContent": "Bu bo‘lim ma’lumotlari tayyorlanmoqda.",
+    "pending": "Ma’lumot mijoz tomonidan tasdiqlangandan so‘ng chop etiladi."
+  },
+  "test": {
+    "title": "Farzand ko‘rish ehtimoli testi — bepul",
+    "description": "15 ta savol, 3 daqiqa. Natija sizning holatingiz uchun keyingi qadamni ko‘rsatadi.",
+    "name": "Farzand ko‘rish ehtimoli testi",
+    "intro": "15 ta qisqa savol. Javoblaringiz maxfiy saqlanadi va faqat siz xohlasangiz mutaxassisga uzatiladi.",
+    "draftNote": "Test savollari mutaxassis tomonidan tekshirilmoqda.",
+    "start": "Testni boshlash",
+    "resume": "Davom ettirish",
+    "restart": "Qaytadan boshlash",
+    "progress": "{{current}} / {{total}}",
+    "back": "Orqaga",
+    "next": "Keyingi",
+    "finish": "Natijani ko‘rish",
+    "required": "Iltimos, javob tanlang",
+    "saving": "Saqlanmoqda…",
+    "result": {
+      "title": "Sizning natijangiz",
+      "question": "Siz bilan mutaxassis bog‘lanishini xohlaysizmi?",
+      "yes": "Ha",
+      "no": "Yo‘q",
+      "disclaimer": "Bu test tashxis emas. U faqat keyingi qadamni tanlashga yordam beradi."
+    },
+    "contact": {
+      "title": "Mutaxassis siz bilan bog‘lanadi",
+      "name": "Ismingiz",
+      "phone": "Telefon raqamingiz",
+      "consent": "Men ma’lumotlarim maslahat uchun ishlatilishiga roziman.",
+      "submit": "Yuborish",
+      "thanks": "Rahmat! Menejer tez orada siz bilan bog‘lanadi.",
+      "declined": "Yaxshi. Test natijasi shu sahifada qoladi; xohlasangiz, keyinroq murojaat qiling."
+    },
+    "error": "Xatolik yuz berdi. Iltimos, yana urinib ko‘ring."
+  },
+  "order": {
+    "title": "Mega Fertile Premium buyurtma berish",
+    "description": "Qadoqni tanlang, ma’lumotlaringizni qoldiring — menejer buyurtmani tasdiqlaydi.",
+    "heading": "Buyurtma berish",
+    "variant": "Qadoq",
+    "quantity": "Miqdor",
+    "name": "Ismingiz",
+    "phone": "Telefon raqamingiz",
+    "region": "Viloyat",
+    "district": "Tuman / shahar",
+    "address": "Manzil",
+    "delivery": "Yetkazib berish usuli",
+    "deliveryOptions": { "courier": "Kuryer orqali", "pickup": "O‘zim olib ketaman", "post": "Pochta orqali" },
+    "comment": "Izoh (ixtiyoriy)",
+    "total": "Jami",
+    "submit": "Buyurtmani yuborish",
+    "note": "To‘lov menejer tasdiqlagandan so‘ng amalga oshiriladi.",
+    "thanks": "Rahmat! Buyurtmangiz qabul qilindi, menejer tez orada bog‘lanadi.",
+    "selectRegion": "Tanlang",
+    "error": "Buyurtmani yuborib bo‘lmadi. Iltimos, yana urinib ko‘ring."
+  },
+  "faq": {
+    "title": "Savol-javob — Mega Fertile Premium",
+    "description": "Preparat, qabul qilish, yetkazib berish va buyurtma haqida javoblar.",
+    "heading": "Savol-javob",
+    "empty": "Savollar tez orada qo‘shiladi."
+  },
+  "articles": {
+    "title": "Foydali maqolalar — erkak va ayol fertilligi",
+    "description": "Fertillik, homiladorlikka tayyorgarlik, turmush tarzi, ovqatlanish, uyqu va stress haqida maqolalar.",
+    "heading": "Foydali maqolalar",
+    "empty": "Maqolalar tayyorlanmoqda. Hozircha bepul testdan o‘ting yoki savol-javob bo‘limiga qarang.",
+    "categories": {
+      "all": "Barchasi",
+      "male": "Erkak fertilligi",
+      "female": "Ayol fertilligi",
+      "preparation": "Homiladorlikka tayyorgarlik",
+      "lifestyle": "Turmush tarzi",
+      "nutrition": "Ovqatlanish",
+      "sleep": "Uyqu",
+      "stress": "Stress",
+      "activity": "Jismoniy faollik",
+      "questions": "Savollarga javoblar",
+      "expert": "Mutaxassis maqolalari",
+      "video": "Video"
+    },
+    "readMore": "O‘qish",
+    "back": "Barcha maqolalar",
+    "published": "Chop etilgan"
+  },
+  "form": {
+    "phonePlaceholder": "+998 90 123 45 67",
+    "invalidPhone": "Telefon raqamini +998 bilan kiriting",
+    "required": "Majburiy maydon",
+    "sending": "Yuborilmoqda…"
+  },
+  "footer": {
+    "maker": "Ishlab chiqaruvchi: {{maker}}",
+    "contacts": "Aloqa",
+    "legal": "Biologik faol qo‘shimcha. Dori vositasi emas. Qo‘llashdan oldin mutaxassis bilan maslahatlashing.",
+    "rights": "© {{year}} {{maker}}"
+  },
+  "notFound": { "title": "Sahifa topilmadi", "text": "Bunday sahifa yo‘q.", "home": "Bosh sahifaga" },
+  "error": { "title": "Xatolik", "text": "Sahifani ochib bo‘lmadi. Keyinroq urinib ko‘ring." }
+}

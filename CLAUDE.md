@@ -112,7 +112,7 @@ and records the "before GPU" numbers per stage (`docs/DECISIONS.md`).
 | TTS (ru, candidates) | Qwen3-TTS base (check Russian support + license) · Chatterbox Multilingual (check Russian + license) · Piper ru voices (CC0 `denis` / `dmitri`; runtime piper-tts 1.x is GPL-3.0, server-side only — used by Phase 2a on CPU) | Phase 0 |
 | Backend | Django 5 + Django Ninja, PostgreSQL, Redis, Celery | fixed |
 | Storage | MinIO (S3-compatible, self-hosted) for recordings | fixed |
-| Frontend | React + TypeScript + Vite. Consultant CRM UI in `crm-ui/` (Phase 3b-1: react-router, TanStack Query, i18next; Vitest + Testing Library, Playwright smoke); landing page per client TZ (PDF pending, Phase 3b-2) | 3b-1 built |
+| Frontend | React + TypeScript + Vite. Consultant CRM UI in `crm-ui/` (Phase 3b-1: react-router, TanStack Query, i18next; Vitest + Testing Library, Playwright smoke). Public website in `web/` (Phase 3b-2a: Vike SSG + SSR with a Hono server, Tailwind v4, Motion, Phosphor icons, Manrope; i18next uz/ru; Vitest + Playwright) | 3b-1 built, 3b-2a in progress |
 | Infra | Docker Compose; single 24 GB GPU box to start | fixed |
 
 **License trap:** several popular TTS weights are non-commercial or restricted
@@ -131,7 +131,9 @@ it is used. "Open source on GitHub" is not the same as "commercial use allowed".
 /kb/source    original client PDF(s) — never edited by hand
 /crm          Django project (apps: leads, calls, kb, escalations)
 /crm-ui       React consultant CRM UI (Phase 3b-1): src/, e2e/, served by nginx in compose
-/web          React landing page (Phase 3b-2, when the TZ arrives)
+/web          MegaFertil public website (Phase 3b-2a): Vike (React + TS + Vite, SSG + SSR), pages/, server/, e2e/
+/TZ           the client's brief for the website (TZ.txt, 2026-09-20)
+/plans        blueprints for multi-session work (plans/megafertil-website-3b-2a.md)
 /bench        Phase 0 benchmark harness, REPORT.md, LICENSES.md
 /infra        docker-compose.yml, model download scripts, .env.example
 /docs         DECISIONS.md (every model/threshold choice + evidence), CHANGELOG.md
@@ -327,9 +329,9 @@ the *sequence* is:
 
 ```
 3a CRM backend  →  1 KB + rules + text agent  →  2a Voice plumbing (CPU, ru)  →
-3b-1 Consultant CRM UI  →  0 Validation (when audio can be recorded)  →
-2b Voice performance (GPU)  →  3b-2 Landing page (when the TZ arrives)  →
-4 Telephony  →  5 Hardening
+3b-1 Consultant CRM UI  →  0 Validation (in progress, audio)  →
+3b-2a Website per TZ (started 2026-09-20)  →  2b Voice performance (GPU)  →
+3b-2b Site AI chat, bot sync, payments, messaging  →  4 Telephony  →  5 Hardening
 ```
 
 **Owner decision 2026-09-19:** the consultant CRM UI (3b-1) was pulled forward and
@@ -439,9 +441,30 @@ Phase 0 picks the engines.
   in as admin and approves it, sees the status change in the list; opens a call, plays
   the recording, clicks a KB number and lands on that entry. No agent or audio code.
 
-**Phase 3b-2 — Landing page.** `web/` — *blocked until the client TZ (PDF) is received*
-- React landing per client TZ; lead form → `POST /api/leads` → `Lead`.
-- Done when a form submission on the landing appears as a `Lead` in admin.
+**Phase 3b-2 — MegaFertil website per the client TZ.** `web/` — *TZ received 2026-09-20
+(`TZ/TZ.txt`); owner decision 2026-09-20: start now, waiving the 2a / 3b-1 acceptance
+gate knowingly (both stay "owner to check"). Plan: `plans/megafertil-website-3b-2a.md`.*
+
+*3b-2a (this work):* the site itself (uz default, ru), mobile-first, premium/medical
+design; the free 15-question test as approved data (`crm/site/test_definition.yaml`,
+`approved: false` until the client signs it off; results are next steps, never a
+diagnosis); order form → `Order` + `Lead` → manager notified (payment status manual);
+content centre and FAQ from admin; trust block from client assets only; funnel events
+and utm attribution on every submission; public rate-limited `/api/public/`; CRM
+extensions (Lead pipeline `new → test_done → qualified → manager_contacted →
+order_placed → paid → delivered → repeat`, `TestSubmission`, `Order`, `FunnelEvent`,
+admin-editable content); SEO (Vike SSG + SSR, JSON-LD, sitemap, hreflang); compose
+`web` service.
+- Done when, on a phone, a link with utm parameters → the 15-question test → «Ha» →
+  name + phone → the Lead appears in admin with status `test_done`, answers, result and
+  utm; an order appears as `Order` with the manager notified; an article and a FAQ
+  entry added in admin appear on the site in uz and ru; Lighthouse mobile ≥ 90 on `/`
+  and `/megafertil`; no service token in the browser bundle; all tests green.
+
+*3b-2b (later, needs credentials or the agent):* AI consultant widget on the site
+(TZ §5–6) on the Phase 1 controller, Telegram bot identity sync (§11), automatic
+communications (§15), payment gateway (§14), ad-platform pixels / ROAS analytics
+(§12–13).
 
 **Phase 4 — Telephony.** **BLOCKED until a SIP trunk with ≥ 4 channels exists.**
 A SIM card carries one call at a time; it is for Phase 0 recording only.
@@ -460,7 +483,7 @@ A SIM card carries one call at a time; it is for Phase 0 recording only.
 
 ## 12. Working agreements for Claude Code
 
-- Follow the build order in section 11 (3a → 1 → 2a → 3b-1 → 0 → 2b → 3b-2 → 4 → 5). Do not
+- Follow the build order in section 11 (3a → 1 → 2a → 3b-1 → 0 → 3b-2a → 2b → 3b-2b → 4 → 5). Do not
   start the next phase until the owner has checked the current phase's "done".
   Do not touch telephony before Phase 0 is reviewed.
 - Ask before downloading any model > 5 GB, and before swapping any model in
@@ -491,5 +514,7 @@ A SIM card carries one call at a time; it is for Phase 0 recording only.
    path as callback capture for now.
 5. Data residency / retention rules for recordings and transcripts.
 6. Outbound calling consent basis (only leads who left a request? cold lists?).
-7. Landing page TZ (PDF) — required before Phase 3.
+7. ~~Landing page TZ~~ — received 2026-09-20 (`TZ/TZ.txt`). Still open from it:
+   payment provider (Payme / Click / Uzum?), brand spelling on the site (packaging
+   says "Mega Fertile Premium", TZ says "MegaFertil"), prices and delivery terms.
 8. Deadline and budget for the GPU server.

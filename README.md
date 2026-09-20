@@ -7,7 +7,7 @@ read it first.
 
 ## Status
 
-Build order (CLAUDE.md §11): **3a → 1 → 2a → 3b-1 → 0 → 2b → 3b-2 → 4 → 5**.
+Build order (CLAUDE.md §11): **3a → 1 → 2a → 3b-1 → 0 → 3b-2a → 2b → 3b-2b → 4 → 5**.
 
 | Phase | Scope | State |
 |---|---|---|
@@ -17,7 +17,8 @@ Build order (CLAUDE.md §11): **3a → 1 → 2a → 3b-1 → 0 → 2b → 3b-2 �
 | 3b-1 | Consultant CRM UI (`crm-ui/`: KB review with Uzbek drafts and approvals, calls with recordings and transcripts) | **built 2026-09-19** — owner to check |
 | 0 | STT/TTS validation benchmark | harness ready (`bench/`); postponed until audio can be recorded |
 | 2b | Voice performance on the GPU (§3 latency targets) | after 0 |
-| 3b-2 | Landing page | blocked until the client TZ (PDF) arrives |
+| 3b-2a | MegaFertil website per the client TZ (`web/`, Vike; test, order, content, SEO; CRM extensions) | **in progress** since 2026-09-20 — plan in `plans/` |
+| 3b-2b | Site AI chat, Telegram sync, messaging, payments, ad analytics | after 3b-2a; needs credentials |
 | 4 | Telephony | blocked: needs a SIP trunk with ≥ 4 channels **and** Phase 0 reviewed |
 | 5 | Hardening | last |
 
@@ -33,7 +34,9 @@ bench/      Phase 0 benchmark harness, LICENSES.md, REPORT.md   (see bench/READM
 kb/         source/ (client PDF, never edited), entries.json + INGEST_REPORT.md (generated)
 docs/       DECISIONS.md (every model/threshold/design choice), CHANGELOG.md, API.md
 infra/      docker-compose.yml, crm.Dockerfile, crm-entrypoint.sh, crm-ui.Dockerfile, crm-ui.nginx.conf, .env.example
-web/        landing page, arrives in Phase 3b-2
+web/        MegaFertil public website (Phase 3b-2a): Vike pages/, server/, e2e/
+plans/      blueprints for multi-session work
+TZ/         the client's brief for the website
 ```
 
 ## Run the CRM (Docker)

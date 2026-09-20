@@ -93,6 +93,21 @@ services:
     <<: *crm-image
     command: ["worker"]
 
+  # ---- Public website (Phase 3b-2a): Vike SSR on Hono, /api/public + /media proxied ---
+  web:
+    build:
+      context: ..
+      dockerfile: infra/web.Dockerfile
+    image: megafertil-web:dev
+    environment:
+      CRM_INTERNAL_URL: http://crm:8000
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:8081}
+      PORT: "3000"
+    ports:
+      - "${WEB_PORT:-8081}:3000"
+    depends_on:
+      - crm
+
   # ---- Consultant CRM UI (Phase 3b-1): React build served by nginx, /api proxied ----
   crm-ui:
     build:
