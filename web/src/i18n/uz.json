@@ -34,6 +34,30 @@
       "facts": "Kunlik meʼyorda 400 mkg Quatrefolic® · qadoqlar: {{packs}} · ishlab chiqaruvchi Perfect Pharma",
       "photoAlt": "Yogʻoch stol ustidagi Mega Fertile Premium qutisi, 180 kapsula"
     },
+    "numbers": {
+      "label": "Bilimlar bazasidagi raqamlar",
+      "items": [
+        {
+          "value": 3,
+          "label": "kapsula kuniga, har birining tarkibi oʻziga xos"
+        },
+        {
+          "value": 400,
+          "suffix": " mkg",
+          "label": "Quatrefolic® kunlik meʼyorda"
+        },
+        {
+          "value": 6,
+          "prefix": "3–",
+          "label": "oy — homiladorlik boshlangunga qadar kurs"
+        },
+        {
+          "value": 15,
+          "label": "savol bepul testda, uch daqiqa atrofida"
+        }
+      ],
+      "source": "Raqamlar — Perfect Pharma bilimlar bazasidan (Q72, tarkib, kurs) va saytdagi testdan."
+    },
     "audience": {
       "title": "Kimga mos keladi",
       "men": {

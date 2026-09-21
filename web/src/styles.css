@@ -97,11 +97,13 @@
 
   /* display sizes: the only places letter-spacing tightens */
   .display-1 {
-    @apply font-display text-[2.75rem] font-medium leading-[1.02] md:text-[4rem] lg:text-[4.5rem];
+    @apply font-display font-medium leading-[1.02];
+    font-size: clamp(2.75rem, 2rem + 4.2vw, 5rem);
     letter-spacing: -0.02em;
   }
   .display-2 {
-    @apply font-display text-[2.125rem] font-medium leading-[1.08] md:text-[2.75rem];
+    @apply font-display font-medium leading-[1.08];
+    font-size: clamp(2.125rem, 1.6rem + 2vw, 3rem);
     letter-spacing: -0.015em;
   }
   .display-3 {
@@ -185,44 +187,5 @@
   }
   .prose-site a {
     @apply font-semibold text-accent underline decoration-accent/40 underline-offset-[0.2em] hover:text-accent-deep;
-  }
-
-  /* Motion (transform + opacity only, ease-out, ≤ 400 ms; the reduced-motion rule in
-     @layer base zeroes every duration and delay). `.reveal` is applied on the client
-     only, after mount (components/Reveal.tsx). `.enter` runs once on page load. */
-  .reveal {
-    opacity: 0;
-    transform: translateY(16px);
-    transition:
-      opacity 0.35s ease-out,
-      transform 0.35s ease-out;
-  }
-  .reveal-shown,
-  .reveal-stagger.reveal-shown > * {
-    opacity: 1;
-    transform: none;
-  }
-  /* staggered variant: the wrapper stays put, its direct children move in one after another */
-  .reveal-stagger > * {
-    opacity: 0;
-    transform: translateY(12px);
-    transition:
-      opacity 0.3s ease-out,
-      transform 0.3s ease-out;
-    transition-delay: calc(var(--stagger, 50ms) * var(--i, 0));
-  }
-  .enter {
-    animation: enter 0.3s ease-out both;
-    animation-delay: calc(50ms * var(--i, 0));
-  }
-  @keyframes enter {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
   }
 }

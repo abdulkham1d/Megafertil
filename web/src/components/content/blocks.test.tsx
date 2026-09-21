@@ -26,14 +26,15 @@ describe("AudienceBlock", () => {
 });
 
 describe("ProcessSteps", () => {
-  it("numbers four steps and gives each a stagger index for the reveal", () => {
+  it("numbers four steps inside a staggered reveal that renders visible on the server", () => {
     renderWithLocale(<ProcessSteps />, "uz");
-    const items = within(screen.getByTestId("process")).getAllByRole("listitem");
+    const list = screen.getByTestId("process");
+    expect(list.tagName).toBe("OL");
+    expect(list).toHaveAttribute("data-reveal", "static");
+    expect(list).not.toHaveStyle({ opacity: "0" });
+    const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(4);
-    items.forEach((li, i) => {
-      expect(li.style.getPropertyValue("--i")).toBe(String(i));
-      expect(li.querySelector("[aria-hidden='true']")).toHaveTextContent(String(i + 1));
-    });
+    items.forEach((li, i) => expect(li.querySelector("[aria-hidden='true']")).toHaveTextContent(String(i + 1)));
     expect(within(items[0]!).getByRole("heading", { level: 3 })).toHaveTextContent("15 ta savol");
   });
 });

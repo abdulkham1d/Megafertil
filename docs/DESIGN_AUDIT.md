@@ -158,3 +158,29 @@ Piazzolla 500, Onest 400–700, per-script subsets, 57 kB for all four files) an
 the metric overrides for the local fallbacks (`size-adjust`, `ascent-override`,
 `descent-override`) so the swap moves nothing. Lighthouse mobile after: `/` 91 / 100 /
 100 / 100, `/megafertil` 91 / 100 / 100 / 100 (LCP 3.0 s, CLS 0), e2e 9/9, web 47 unit.
+
+## 11. Design pass 3 — motion (2026-09-21)
+
+Owner: "still AI-generated and boring, no motion designs, ui-ux-pro-max not used". Motion
+adopted on the owner's decision (DECISIONS 2026-09-21); ui-ux-pro-max consulted (style
+"Exaggerated minimalism / Editorial", its animation rules; its palette and font proposals
+rejected as brand mismatches). What moves now, all transform/opacity, all under the OS
+reduced-motion setting, all server-visible:
+
+| Where | Motion | Why it is not decoration |
+|---|---|---|
+| Hero (home, product) | headline static; lead → actions → fact line stagger 70 ms; photo settles from 1.04 and drifts ±20 px with the scroll | reading order = appearance order; the LCP element never fades |
+| KB figures (home) | four figures count up on first view | the numbers are the page's argument |
+| Sections | editorial running number "01…05"; content reveals once when it scrolls in (block or 50 ms stagger) | rhythm for a long page |
+| Process list | items enter one by one while a hairline draws down past the numerals | the line is the sequence |
+| FAQ | disclosure with animated height, "+" rotates to "×" | state change is continuous, not a snap |
+| Sticky bar (phone) | slides in with a spring after the hero | the first screen is the headline and the photo |
+| Mobile nav | height + staggered links | spatial continuity from the toggle |
+| Test wizard | next question enters from the side you move to; progress bar springs | direction = navigation direction (ui-ux-pro-max `navigation-direction`) |
+| Thank-you states | a check draws itself | completion feedback |
+| Pack cards | lift 4 px on hover | affordance |
+
+Not animated on purpose: buttons (CSS states only), the headline, the photos' opacity,
+anything infinite. Bundle cost +16 kB gz critical, +13 kB gz lazy; Lighthouse `/` 90,
+`/megafertil` 91 after the CSS de-duplication and hero crops recorded in DECISIONS.
+Recording: `web/e2e-shots/after-E/video/home-motion.mp4`.

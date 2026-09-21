@@ -2,9 +2,8 @@
 // does, folic acid vs Quatrefolic, men / women / couples, the course, safety. Every
 // block is verbatim KB text approved in the admin; the Q-chips show the sources.
 // Nothing here invents a claim: the copy is the data, the component only lays it out.
-import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { Reveal } from "#src/components/Reveal";
+import { Reveal, RevealItem } from "#src/components/Reveal";
 import { Section } from "#src/components/Section";
 import { SectionText } from "#src/components/content/SectionText";
 import type { BlockKind, ProductBlock } from "#src/lib/api";
@@ -60,21 +59,25 @@ export function ProductStory({ blocks }: ProductStoryProps) {
     <>
       {mechanism.length > 0 && (
         <Section id="mechanism" title={t("product.story.mechanism")} tone="ink" layout="split">
-          <div className="grid gap-10 md:gap-12">
+          <Reveal stagger className="grid gap-10 md:gap-12">
             {mechanism.map((block) => (
-              <BlockCard key={block.slug} block={block} onInk />
+              <RevealItem key={block.slug}>
+                <BlockCard block={block} onInk />
+              </RevealItem>
             ))}
-          </div>
+          </Reveal>
         </Section>
       )}
 
       {components.length > 0 && (
         <Section id="components" title={t("product.story.components")} intro={t("product.story.componentsIntro")} space="loose">
-          <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+          <Reveal stagger className="grid gap-x-12 gap-y-10 md:grid-cols-2">
             {featured.map((block) => (
-              <BlockCard key={block.slug} block={block} />
+              <RevealItem key={block.slug}>
+                <BlockCard block={block} />
+              </RevealItem>
             ))}
-          </div>
+          </Reveal>
           {rest.length > 0 && (
             <details className="group mt-10" data-testid="components-rest">
               <summary className="btn-secondary inline-flex cursor-pointer list-none [&::-webkit-details-marker]:hidden">
@@ -107,11 +110,11 @@ export function ProductStory({ blocks }: ProductStoryProps) {
 
       {audience.length > 0 && (
         <Section id="audience" title={t("product.story.audience")}>
-          <Reveal stagger={60} className={"grid gap-10 md:gap-12 " + (audience.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2")}>
-            {audience.map((block, i) => (
-              <div key={block.slug} style={{ "--i": i } as CSSProperties}>
+          <Reveal stagger className={"grid gap-10 md:gap-12 " + (audience.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2")}>
+            {audience.map((block) => (
+              <RevealItem key={block.slug}>
                 <BlockCard block={block} />
-              </div>
+              </RevealItem>
             ))}
           </Reveal>
         </Section>

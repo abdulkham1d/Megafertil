@@ -1,6 +1,7 @@
 // "For whom" (TZ §2): the 45-capsule pack photo beside three labelled rows for men,
 // women and couples. A labelled list, not three cards and not icons (design audit 2).
 import { useTranslation } from "react-i18next";
+import { Reveal, RevealItem } from "#src/components/Reveal";
 import { ProductPhoto } from "#src/components/content/ProductPhoto";
 
 const ROWS = ["men", "women", "couples"] as const;
@@ -18,14 +19,14 @@ export function AudienceBlock() {
           style={{ aspectRatio: "4 / 5", objectPosition: "center 60%" }}
         />
       </figure>
-      <dl className="md:col-span-6 md:col-start-7">
+      <Reveal as="dl" stagger className="md:col-span-6 md:col-start-7">
         {ROWS.map((key) => (
-          <div key={key} className="rule grid grid-cols-[6.5rem_1fr] gap-4 py-6 first:border-t-0 first:pt-0 last:pb-0 sm:grid-cols-[8rem_1fr] sm:gap-6">
+          <RevealItem key={key} as="div" className="rule grid grid-cols-[6.5rem_1fr] gap-4 py-6 first:border-t-0 first:pt-0 last:pb-0 sm:grid-cols-[8rem_1fr] sm:gap-6">
             <dt className="pt-0.5 text-sm font-semibold text-muted">{t(`home.audience.${key}.title`)}</dt>
             <dd className="text-lg text-ink">{t(`home.audience.${key}.text`)}</dd>
-          </div>
+          </RevealItem>
         ))}
-      </dl>
+      </Reveal>
     </div>
   );
 }

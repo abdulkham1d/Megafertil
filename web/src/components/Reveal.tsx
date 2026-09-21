@@ -1,30 +1,36 @@
-import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { m, useReducedMotion } from "motion/react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { block, item, list } from "#src/motion/tokens";
+
+type State = "static" | "hidden" | "shown";
+type Tag = "div" | "ol" | "ul" | "dl" | "section";
 
 interface RevealProps {
   children: ReactNode;
-  /** Stagger step in ms; the direct children carry `style={{ "--i": n }}` and get `n × stagger` delay. */
-  stagger?: number;
-  /** The wrapper element; `ol` when the staggered children are list items. */
-  as?: "div" | "ol";
+  /** Direct `RevealItem` children enter one after another (50 ms apart). */
+  stagger?: boolean;
+  as?: Tag;
   className?: string;
   testId?: string;
 }
 
+const StaggerContext = createContext(false);
+
 /**
- * Fade-up on first view (350 ms, 16 px, ease-out). Server HTML is fully visible (no JS,
- * crawlers, reduced motion); on the client the element is hidden only if it is still below
- * the fold at mount and revealed by an IntersectionObserver through a CSS transition
- * (`.reveal` in styles.css). With `stagger`, each direct child transitions in turn.
+ * Fade-up on first view, server-safe: the HTML is rendered fully visible (crawlers,
+ * no-JS, reduced motion), and only after mount is an element that is still below the
+ * fold put into `hidden` (instantly) and animated to `shown` when it scrolls into view.
+ * Reduced-motion users never leave `static`.
  */
-export function Reveal({ children, stagger, as: Tag = "div", className = "", testId }: RevealProps) {
+export function Reveal({ children, stagger = false, as = "div", className = "", testId }: RevealProps) {
   const ref = useRef<HTMLElement | null>(null);
-  const [state, setState] = useState<"static" | "hidden" | "shown">("static");
+  const reduce = useReducedMotion();
+  const [state, setState] = useState<State>("static");
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || reduce || typeof IntersectionObserver === "undefined") return;
     if (el.getBoundingClientRect().top < window.innerHeight) return; // already in view: no flash
     setState("hidden");
     const observer = new IntersectionObserver(
@@ -38,14 +44,32 @@ export function Reveal({ children, stagger, as: Tag = "div", className = "", tes
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [reduce]);
 
-  const motion = state === "static" ? "" : stagger ? "reveal-stagger" : "reveal";
-  const shown = state === "shown" ? "reveal-shown" : "";
-  const style = stagger ? ({ "--stagger": `${stagger}ms` } as CSSProperties) : undefined;
+  const Component = m[as];
   return (
-    <Tag ref={ref as never} className={`${className} ${motion} ${shown}`.trim()} style={style} data-reveal={state} data-testid={testId}>
+    <StaggerContext.Provider value={stagger}>
+      <Component ref={ref as never} className={className} data-testid={testId} data-reveal={state} initial={false} animate={state === "static" ? undefined : state} variants={stagger ? list : block}>
+        {children}
+      </Component>
+    </StaggerContext.Provider>
+  );
+}
+
+interface RevealItemProps {
+  children: ReactNode;
+  as?: "div" | "li" | "article";
+  className?: string;
+  testId?: string;
+}
+
+/** One entry of a staggered `Reveal`; outside one it is a plain element. */
+export function RevealItem({ children, as = "div", className = "", testId }: RevealItemProps) {
+  const staggered = useContext(StaggerContext);
+  const Component = m[as];
+  return (
+    <Component className={className} data-testid={testId} variants={staggered ? item : undefined}>
       {children}
-    </Tag>
+    </Component>
   );
 }

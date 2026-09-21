@@ -3,8 +3,8 @@
 // not available yet.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check } from "@phosphor-icons/react";
 import { requestCallback } from "#src/lib/api";
+import { CheckDraw } from "#src/motion/CheckDraw";
 import { captureAttribution, track } from "#src/lib/attribution";
 import type { Locale } from "#src/lib/locale";
 import { ContactForm, type ContactValues } from "#src/features/test/ContactForm";
@@ -32,9 +32,7 @@ export function CallbackBlock({ locale, title }: { locale: Locale; title?: strin
   if (done) {
     return (
       <div className="card p-6 text-center" data-testid="callback-thanks">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-tint text-ok">
-          <Check size={26} weight="bold" aria-hidden="true" />
-        </div>
+        <CheckDraw />
         <p className="mt-4 text-lg font-semibold">{t("test.contact.thanks")}</p>
       </div>
     );

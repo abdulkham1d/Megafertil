@@ -1,8 +1,10 @@
+import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePageContext } from "vike-react/usePageContext";
 import { List, X } from "@phosphor-icons/react";
 import { LOCALES, LOCALE_NAMES, localizedPath, type Locale } from "#src/lib/locale";
+import { EASE_IN, EASE_OUT, STAGGER } from "#src/motion/tokens";
 import { Link } from "./Link";
 
 const NAV: {
@@ -63,20 +65,32 @@ export function Header() {
         </div>
       </div>
 
-      {open && (
-        <nav id="mobile-nav" aria-label="Main" className="border-t border-line bg-paper md:hidden">
-          <div className="container-page flex flex-col py-2">
-            {NAV.map((item) => (
-              <Link key={item.key} href={item.href} className="rule px-1 py-3.5 text-lg font-medium text-ink first:border-t-0 aria-[current=page]:text-accent" onClick={() => setOpen(false)}>
-                {t(`nav.${item.key}`)}
+      <AnimatePresence initial={false}>
+        {open && (
+          <m.nav
+            key="mobile-nav"
+            id="mobile-nav"
+            aria-label="Main"
+            className="overflow-hidden border-t border-line bg-paper md:hidden"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1, transition: { duration: 0.28, ease: EASE_OUT, staggerChildren: STAGGER } }}
+            exit={{ height: 0, opacity: 0, transition: { duration: 0.18, ease: EASE_IN } }}
+          >
+            <div className="container-page flex flex-col py-2">
+              {NAV.map((item, i) => (
+                <m.div key={item.key} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0, transition: { delay: 0.05 + i * STAGGER, duration: 0.25, ease: EASE_OUT } }}>
+                  <Link href={item.href} className="rule block px-1 py-3.5 text-lg font-medium text-ink first:border-t-0 aria-[current=page]:text-accent" onClick={() => setOpen(false)}>
+                    {t(`nav.${item.key}`)}
+                  </Link>
+                </m.div>
+              ))}
+              <Link href="/order" className="btn-primary mt-3 mb-2" onClick={() => setOpen(false)}>
+                {t("cta.order")}
               </Link>
-            ))}
-            <Link href="/order" className="btn-primary mt-3 mb-2" onClick={() => setOpen(false)}>
-              {t("cta.order")}
-            </Link>
-          </div>
-        </nav>
-      )}
+            </div>
+          </m.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

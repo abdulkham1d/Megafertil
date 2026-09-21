@@ -3,7 +3,8 @@
 // an interrupted test resumes. The verdict is computed by the CRM (routing engine).
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Check } from "@phosphor-icons/react";
+import { m } from "motion/react";
+import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import {
   finishTestSession,
   saveTestAnswers,
@@ -18,6 +19,8 @@ import { Link } from "#src/components/Link";
 import { RadioCards } from "#src/components/RadioCards";
 import { ContactForm, type ContactValues } from "./ContactForm";
 import { ResultView } from "./ResultView";
+import { CheckDraw } from "#src/motion/CheckDraw";
+import { EASE_OUT, spring } from "#src/motion/tokens";
 import {
   allAnswered,
   clearStored,
@@ -47,6 +50,8 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
   const stateRef = useRef(state);
   stateRef.current = state;
   const headingRef = useRef<HTMLElement | null>(null);
+  // 1 = forward, -1 = back: the next question enters from the side the reader is moving to
+  const direction = useRef(1);
 
   // Each new screen moves focus to its heading, so keyboard and screen-reader users
   // hear where they are (scrolling alone only helps sighted users).
@@ -107,6 +112,7 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
       await finish(answers);
       return;
     }
+    direction.current = 1;
     dispatch({ type: "next", total, from: state.index });
   }
 
@@ -194,9 +200,7 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
   if (state.stage === "thanks") {
     return (
       <div className="card p-6 text-center" data-testid="test-thanks">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-tint text-ok">
-          <Check size={26} weight="bold" aria-hidden="true" />
-        </div>
+        <CheckDraw />
         <p className="mt-4 text-lg font-semibold" tabIndex={-1} ref={(el) => { headingRef.current = el; }}>
           {t("test.contact.thanks")}
         </p>
@@ -218,10 +222,11 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
         <span>{t("test.name")}</span>
       </div>
       <div className="h-1 w-full overflow-hidden bg-line" aria-hidden="true">
-        <div className="h-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${(current / total) * 100}%` }} />
+        <m.div className="h-full origin-left bg-accent" initial={false} animate={{ scaleX: current / total }} transition={spring} />
       </div>
+      {/* enter-only: the previous question leaves at once so a tap never lands on an exiting screen */}
       {question && (
-        <div className="mt-6">
+        <m.div key={question.key} className="mt-6" initial={{ opacity: 0, x: 24 * direction.current }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: EASE_OUT }}>
           <h2
             id="test-question-heading"
             className="display-3 outline-none"
@@ -245,7 +250,7 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
               labelledBy="test-question-heading"
             />
           </div>
-        </div>
+        </m.div>
       )}
       {state.error && (
         <p className="field-error mt-3" role="alert">
@@ -253,7 +258,15 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
         </p>
       )}
       <div className="mt-6 flex items-center justify-between gap-3">
-        <button type="button" className="btn-ghost" onClick={() => dispatch({ type: "back" })} disabled={state.index === 0 || busy}>
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={() => {
+            direction.current = -1;
+            dispatch({ type: "back" });
+          }}
+          disabled={state.index === 0 || busy}
+        >
           <ArrowLeft size={18} aria-hidden="true" /> {t("test.back")}
         </button>
         <button type="button" className="btn-primary" onClick={next} disabled={busy} data-testid="test-next">

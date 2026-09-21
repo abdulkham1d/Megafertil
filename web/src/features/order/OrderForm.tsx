@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Minus, Plus } from "@phosphor-icons/react";
+import { Minus, Plus } from "@phosphor-icons/react";
+import { CheckDraw } from "#src/motion/CheckDraw";
 import { Link } from "#src/components/Link";
 import { RadioCards } from "#src/components/RadioCards";
 import { ApiError, placeOrder, type OrderOut, type ProductVariant, type SiteSettings } from "#src/lib/api";
@@ -102,9 +103,7 @@ export function OrderForm({ variants, settings, locale, initialVariantId = null 
   if (placed) {
     return (
       <div className="card p-6 text-center md:p-8" data-testid="order-thanks">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-tint text-ok">
-          <Check size={26} weight="bold" aria-hidden="true" />
-        </div>
+        <CheckDraw />
         <h2 className="display-3 mt-4">{t("order.thanksTitle")}</h2>
         <p className="mt-2 text-ink-soft">{t("order.thanks")}</p>
         {placed.amount !== null && (

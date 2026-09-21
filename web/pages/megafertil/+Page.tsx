@@ -3,11 +3,13 @@
 // (photos, video, certificates) or a review was verified; 13–15 the three CTAs.
 // The hero mirrors the home page (photo on the left, bleeding to the edge); the story's
 // mechanism band is the page's one full-bleed ink section; rhythm varies per section.
+import { m } from "motion/react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useData } from "vike-react/useData";
 import { usePageContext } from "vike-react/usePageContext";
 import { Link } from "#src/components/Link";
+import { Reveal } from "#src/components/Reveal";
 import { Section } from "#src/components/Section";
 import { Faq } from "#src/components/content/Faq";
 import { PackCards } from "#src/components/content/PackCards";
@@ -17,6 +19,8 @@ import { ProductPhoto, type ProductPhotoName } from "#src/components/content/Pro
 import { ProductStory, byKind } from "#src/components/content/ProductStory";
 import type { ProductMedia, SectionKey } from "#src/lib/api";
 import { track } from "#src/lib/attribution";
+import { HeroPhoto } from "#src/motion/HeroPhoto";
+import { heroItem, heroList } from "#src/motion/tokens";
 import type { Locale } from "#src/lib/locale";
 import type { Data } from "./+data";
 
@@ -73,35 +77,42 @@ export default function Page() {
       <section className="overflow-x-clip pt-8 pb-6 md:pt-0 md:pb-4">
         <div className="container-page grid gap-8 md:grid-cols-12 md:items-center md:gap-12">
           <figure className="order-1 md:col-span-6 md:-ml-[max(2rem,calc((100vw-1200px)/2+2rem))]">
-            <ProductPhoto
-              name={HERO_PHOTO}
-              alt={t("product.photos.front")}
-              sizes="(min-width: 768px) 55vw, 100vw"
-              priority
-              className="photo aspect-[4/3] h-auto w-full md:aspect-square md:rounded-l-none"
-              style={{ objectPosition: "center 50%" }}
-            />
+            <HeroPhoto className="rounded-[var(--radius-photo)] md:rounded-l-none">
+              <ProductPhoto
+                name={HERO_PHOTO}
+                crop="4x3"
+                desktopCrop="1x1"
+                alt={t("product.photos.front")}
+                sizes="(min-width: 768px) 55vw, 100vw"
+                priority
+                className="aspect-[4/3] h-auto w-full object-cover md:aspect-square"
+              />
+            </HeroPhoto>
           </figure>
           <div className="order-2 md:col-span-6 md:py-16">
             <p className="text-sm font-semibold text-muted">{t("brand.maker")}</p>
             <h1 className="display-1 mt-3 max-w-[12ch]">{product.name}</h1>
-            <p className="lead mt-6 max-w-[38ch]">{t("brand.tagline")}</p>
-            <div className="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-              <Link href="/order" className="btn-primary">
-                {t("cta.order")}
-              </Link>
-              <Link href="/test" className="link">
-                {t("cta.test")}
-              </Link>
-            </div>
-            <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-6 sm:grid-cols-3">
-              {facts.map((f) => (
-                <div key={f.label}>
-                  <dt className="text-sm text-muted">{f.label}</dt>
-                  <dd className="mt-0.5 text-base font-semibold text-ink">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <m.div variants={heroList} initial="hidden" animate="shown">
+              <m.p className="lead mt-6 max-w-[38ch]" variants={heroItem}>
+                {t("brand.tagline")}
+              </m.p>
+              <m.div className="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6" variants={heroItem}>
+                <Link href="/order" className="btn-primary">
+                  {t("cta.order")}
+                </Link>
+                <Link href="/test" className="link">
+                  {t("cta.test")}
+                </Link>
+              </m.div>
+              <m.dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-6 sm:grid-cols-3" variants={heroItem}>
+                {facts.map((f) => (
+                  <div key={f.label}>
+                    <dt className="text-sm text-muted">{f.label}</dt>
+                    <dd className="mt-0.5 text-base font-semibold text-ink">{f.value}</dd>
+                  </div>
+                ))}
+              </m.dl>
+            </m.div>
           </div>
         </div>
       </section>
@@ -115,9 +126,11 @@ export default function Page() {
       {/* 2–3 — approved sections before the story, each in its own layout family */}
       {before.map((section) => (
         <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} layout={section.key === "who" ? "stack" : "split"} space={section.key === "what" ? "base" : "tight"}>
-          {section.key === "what" && <SectionText text={section.text} className="lead max-w-[54ch]" />}
-          {section.key === "who" && <SectionText text={section.text} columns className="text-lg" />}
-          {section.key === "goal" && <SectionText text={section.text} className="max-w-[58ch] text-lg" />}
+          <Reveal>
+            {section.key === "what" && <SectionText text={section.text} className="lead max-w-[54ch]" />}
+            {section.key === "who" && <SectionText text={section.text} columns className="text-lg" />}
+            {section.key === "goal" && <SectionText text={section.text} className="max-w-[58ch] text-lg" />}
+          </Reveal>
         </Section>
       ))}
 
@@ -127,18 +140,22 @@ export default function Page() {
       {/* 4–6 — composition, (components while no blocks exist), usage */}
       {after.map((section) => (
         <Section key={section.key} id={section.key} title={t(`product.sections.${section.key}`)} layout={section.key === "composition" ? "stack" : "split"} space="tight">
-          <SectionText
-            text={section.text}
-            labelled={section.key === "components"}
-            columns={section.key === "composition"}
-            className={section.key === "composition" ? "text-lg" : "max-w-[58ch] text-lg"}
-          />
+          <Reveal>
+            <SectionText
+              text={section.text}
+              labelled={section.key === "components"}
+              columns={section.key === "composition"}
+              className={section.key === "composition" ? "text-lg" : "max-w-[58ch] text-lg"}
+            />
+          </Reveal>
         </Section>
       ))}
 
       {/* packs (TZ §14 entry point) */}
       <Section title={t("product.packs.title")} intro={t("home.packs.intro")} space="base">
-        <PackCards variants={product.variants} settings={settings} />
+        <Reveal>
+          <PackCards variants={product.variants} settings={settings} />
+        </Reveal>
       </Section>
 
       {/* 7 — FAQ, once entries are published in this language */}

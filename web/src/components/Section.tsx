@@ -4,6 +4,8 @@ interface SectionProps {
   id?: string;
   title?: string;
   intro?: string;
+  /** Editorial running number ("01") set above the title. */
+  index?: string;
   children: ReactNode;
   /** `ink` is the one full-bleed dark band per page. */
   tone?: "plain" | "ink";
@@ -21,10 +23,15 @@ const SPACE = {
 } as const;
 
 /** A content section: one display headline, optional intro, no eyebrows, no cards around it. */
-export function Section({ id, title, intro, children, tone = "plain", space = "base", layout = "stack", className = "" }: SectionProps) {
+export function Section({ id, title, intro, index, children, tone = "plain", space = "base", layout = "stack", className = "" }: SectionProps) {
   const dark = tone === "ink";
   const head = title ? (
     <div className={layout === "split" ? "md:col-span-4" : ""}>
+      {index && (
+        <p aria-hidden="true" className={"mb-4 font-display text-base " + (dark ? "text-accent-on-ink" : "text-accent")}>
+          {index}
+        </p>
+      )}
       <h2 className={"display-2 max-w-[20ch] " + (dark ? "text-paper" : "")}>{title}</h2>
       {intro && <p className={"mt-4 max-w-[52ch] text-base md:text-lg " + (dark ? "text-ink-muted" : "text-ink-soft")}>{intro}</p>}
     </div>

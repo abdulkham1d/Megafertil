@@ -14,7 +14,7 @@ export default function Head() {
   const t = getI18n(locale).t;
   return (
     <>
-      <PreloadImage name="megafertil-180-front" sizes="(min-width: 768px) 55vw, 100vw" />
+      <PreloadImage name="megafertil-180-front" crop="4x3" desktopCrop="1x1" sizes="(min-width: 768px) 55vw, 100vw" />
       <JsonLd data={productLd(product.name, t("product.description"), product.variants, settings.currency, locale)} />
       <JsonLd
         data={breadcrumbLd(

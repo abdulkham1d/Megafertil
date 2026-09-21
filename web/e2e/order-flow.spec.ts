@@ -34,7 +34,7 @@ test("pages render on a phone: home, product, faq", async ({ page }) => {
   }
   await page.goto("/ru/megafertil");
   await expect(page.getByTestId("packs")).toBeVisible();
-  await expect(page.getByTestId("faq").locator("details")).toHaveCount(6);
+  await expect(page.getByTestId("faq").getByTestId("faq-item")).toHaveCount(6);
   await expect(page.locator("#reviews")).toHaveCount(0); // nothing verified yet: no placeholder testimonials
 });
 

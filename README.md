@@ -334,6 +334,11 @@ APIs 404 on the site → no token in the bundle — and checks the CRM as admin:
 cd web && E2E_ADMIN_PASSWORD=<DEMO_ADMIN_PASSWORD> npm run e2e
 ```
 
+Motion: `web/src/motion/` (provider, tokens, `Reveal`/`RevealItem`, `HeroPhoto`, `Counter`,
+`CheckDraw`, `PageEnter`) — Motion via `LazyMotion`, `m.*` components only; the OS
+reduced-motion setting is honoured through `MotionConfig`. Server HTML is always fully
+visible; a Playwright check with `reducedMotion: "reduce"` and `"no-preference"` is the
+smoke for it. Hero crops come from `python web/scripts/images.py` (4:3 / 1:1 variants).
 Fonts: Piazzolla (display) and Onest (text) are built into `web/src/fonts/` by
 `python web/scripts/fonts.py` (fontTools + brotli on the dev machine; the
 `@fontsource-variable` packages are devDependencies and the source). Re-run it after a

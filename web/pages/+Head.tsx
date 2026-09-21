@@ -1,4 +1,11 @@
 import { usePageContext } from "vike-react/usePageContext";
+// The global stylesheets are imported as URLs from the Head rather than as modules from
+// +Layout: as module imports Vike emitted every rule twice (a static asset plus the page
+// chunk's CSS) and each page paid a 7.5 kB gz render-blocking copy. Vike still registers
+// the URL assets and injects its own <link>s; the explicit links below keep the imports
+// alive in the client bundle (the browser fetches each URL once).
+import fontsCss from "#src/fonts.css?url";
+import stylesCss from "#src/styles.css?url";
 import { JsonLd } from "#src/components/JsonLd";
 import { getI18n } from "#src/i18n";
 import { LOCALES, localizedPath, type Locale } from "#src/lib/locale";
@@ -18,6 +25,8 @@ export default function Head() {
   const ogImage = article?.cover ? `${SITE_URL}${article.cover}` : `${SITE_URL}/img/og.jpg`;
   return (
     <>
+      <link rel="stylesheet" href={fontsCss} />
+      <link rel="stylesheet" href={stylesCss} />
       <link rel="canonical" href={canonical} />
       {LOCALES.map((code) => (
         <link key={code} rel="alternate" hrefLang={code} href={`${SITE_URL}${localizedPath(path, code)}`} />

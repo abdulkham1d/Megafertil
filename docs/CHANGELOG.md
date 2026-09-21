@@ -3,6 +3,30 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Design pass 3 — motion design (2026-09-21)
+
+Owner verdict after pass 2: still too still. `motion` (motion/react) adopted on the
+owner's repeated request (DECISIONS), ui-ux-pro-max consulted for style and animation
+rules, everything reduced-motion safe and server-visible.
+
+Added
+- `web/src/motion/`: provider (LazyMotion + `domAnimation` in a lazy chunk,
+  `reducedMotion="user"`), tokens (one ease/duration/stagger vocabulary), `PageEnter`,
+  `HeroPhoto` (settle + parallax), `Counter`, `CheckDraw`.
+- Home: KB figure strip (`NumbersBand`, counts up on view), editorial running numbers on
+  sections, hero copy stagger, staggered audience rows / process list with a drawn
+  hairline / KB blocks, sticky bar that slides in after the hero, animated mobile nav.
+- FAQ is a real disclosure (button + region, animated height) instead of `<details>`.
+- Test wizard: questions enter from the direction of travel, spring progress bar; the
+  three thank-you states draw a check.
+- Hero crops (4:3, 1:1) from `scripts/images.py`, `<picture>` + media-scoped preloads.
+- Tests: `motion.test.tsx` (server-visible reveals, disclosure semantics, counter format,
+  page enter) — web 54 unit, e2e 9/9; Lighthouse `/` 90, `/megafertil` 91, a11y 100.
+
+Fixed
+- Global CSS was emitted twice by Vike (static asset + page chunk CSS); now imported as
+  `?url` assets from `+Head`, one copy per page.
+
 ## Design pass 2 — typography, palette, layout, copy (2026-09-21)
 
 Owner verdict after the design iteration: the site still reads as generated. Audit
