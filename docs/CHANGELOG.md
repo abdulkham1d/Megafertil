@@ -3,6 +3,24 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Uzbek KB loaded (2026-09-22)
+
+The client's Uzbek translation of the 624 Q&A (`kb/source/Mega_Fertil_624_savol_javob_UZ.pdf`)
+arrived — CLAUDE.md §13.2 is closed.
+
+Added
+- `crm/kb/ingest/parse_uz.py`: parser for the translation's layout (TOC page, `N. question`
+  + `— answer`, page footers), with the TOC counts as a cross-check.
+- `manage.py ingest_kb_uz`: loads every entry as an Uzbek **draft** through
+  `KBEntry.save_uz_draft` (a `KBReviewEvent` without a user marks the import), keeps
+  approved text and existing drafts (`--replace-drafts` to overwrite), refuses to write on
+  parse problems, writes `kb/INGEST_REPORT_UZ.md`, merges the drafts into `kb/entries.json`.
+- The Russian `ingest_kb` no longer drops the Uzbek fields from `entries.json`.
+- Consultant UI: review events without a user read "импорт перевода".
+- Loaded on the dev stack: 624 drafts, 624 Uzbek question embeddings
+  (`embed_kb --lang uz`), 0 approved — the owner is reviewing. Tests: 9 new in
+  `crm/kb/tests/test_ingest_uz.py`; crm + agent 355 passed.
+
 ## Design pass 3 — motion design (2026-09-21)
 
 Owner verdict after pass 2: still too still. `motion` (motion/react) adopted on the

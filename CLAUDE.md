@@ -277,9 +277,11 @@ judge on the 9B model before it may be enabled (DECISIONS 2026-09-18).
 
 Source: `kb/source/Мега_фертил_624.pdf` (Russian, 624 entries, **9 sections** —
 ingest detects them from the `##` headers; see `kb/INGEST_REPORT.md`).
-The owner says a Uzbek version may exist — **ask before translating**. If it
-does not exist: translate once, human-reviewed, store both. Never translate at
-runtime.
+The client's Uzbek translation exists: `kb/source/Mega_Fertil_624_savol_javob_UZ.pdf`
+(624 entries, same numbering and sections; received 2026-09-22). `manage.py ingest_kb_uz`
+loads it into `question_uz` / `answer_uz` as **drafts** — the owner reviews and approves
+entries in the consultant UI, and only `uz_status = approved` is ever spoken or shown.
+Never machine-translate, never translate at runtime.
 
 `KBEntry` fields: `number, section, question_ru, answer_ru, question_uz,
 answer_uz, risk_tier, needs_review, approved_by, approved_at, active`.
@@ -518,7 +520,8 @@ A SIM card carries one call at a time; it is for Phase 0 recording only.
 ## 13. Open decisions — ask the owner, do not assume
 
 1. SIP trunk: provider, number of concurrent channels, SIP credentials. (Currently: SIM only.)
-2. Uzbek KB: does a Uzbek version of the 624 entries already exist?
+2. ~~Uzbek KB~~ — received 2026-09-22 (`kb/source/Mega_Fertil_624_savol_javob_UZ.pdf`),
+   loaded as drafts; the owner is reviewing the entries for approval.
 3. Client sign-off on the `needs_review` entries (section 9) and on the
    proposed recurrent-miscarriage hard-stop (section 7).
 4. Live consultant transfer mid-call — deferred; design the `request_human`

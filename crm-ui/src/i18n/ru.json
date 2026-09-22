@@ -114,6 +114,7 @@
     "uzApprovedBy": "узбекский утвердил {{user}}, {{at}}",
     "history": "История проверки",
     "historyEmpty": "Действий пока не было",
+    "historyImport": "импорт перевода",
     "position": "{{index}} из {{total}}",
     "positionOutside": "вне текущего фильтра",
     "shortcuts": "Клавиши: Alt+↓ / ] — следующая, Alt+↑ / [ — предыдущая, Ctrl+S — сохранить черновик",

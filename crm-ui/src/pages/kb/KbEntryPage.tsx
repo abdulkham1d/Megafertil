@@ -190,7 +190,7 @@ export function KbEntryPage() {
           <ul className="events" data-testid="events">
             {e.events.map((ev, i) => (
               <li key={`${ev.at}-${i}`}>
-                <span className="muted">{formatDateTime(ev.at)}</span> {ev.user ?? t("common.dash")} —{" "}
+                <span className="muted">{formatDateTime(ev.at)}</span> {ev.user ?? t("kb.historyImport")} —{" "}
                 {t(`enums.reviewAction.${ev.action}`)}
               </li>
             ))}

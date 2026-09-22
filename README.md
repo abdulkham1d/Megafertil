@@ -131,6 +131,19 @@ downloads `intfloat/multilingual-e5-large` (≈2.2 GB, once, into `models/hf-cac
 embeds the Russian questions into pgvector. `manage.py probe_kb "..."` prints the raw
 cosine / full-text / fused scores for calibration.
 
+The client's Uzbek translation (`kb/source/Mega_Fertil_624_savol_javob_UZ.pdf`) is loaded
+as drafts and the Uzbek questions embedded with:
+
+```bash
+docker compose -f infra/docker-compose.yml exec crm python manage.py ingest_kb_uz
+docker compose -f infra/docker-compose.yml exec crm python manage.py embed_kb --lang uz
+```
+
+`ingest_kb_uz` matches entries by number, refuses to write when the PDF does not parse
+cleanly, never overwrites approved Uzbek text, keeps drafts typed in the CRM UI unless
+`--replace-drafts`, and writes `kb/INGEST_REPORT_UZ.md`. Nothing is spoken or shown in
+Uzbek until an admin approves the entry in the consultant UI (`uz_status = approved`).
+
 Local LLM (nothing installed on the host; the model is 1 GB):
 
 ```bash
