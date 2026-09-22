@@ -3,6 +3,22 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Redesign audit 3 and the finish-the-project plan (2026-09-22)
+
+No production code changed.
+
+Added
+- `docs/DESIGN_AUDIT.md` section 13: tasteskill v2 section 11.B audit of the site after pass 3 and the
+  themes (owner: "the website is ugly"). Fresh light/dark captures in `web/e2e-shots/redesign-before/`,
+  three independent auditors plus an adversarial verifier: 99 findings confirmed (22 fail, 48 major,
+  29 minor), 6 refuted. All of them with file:line in `docs/DESIGN_AUDIT_13_FINDINGS.md`. Two findings
+  that are not visual come first: the hero lead and CTAs ship `opacity:0` in the server HTML, and the
+  Uzbek product page shows Russian KB text.
+- `plans/megafertil-finish.md`: 59 steps in waves with owner gates, drafted by two independent
+  architects (backend, frontend/UX) and checked by a critic against every TZ section and CLAUDE.md
+  rule. 53 binding review fixes and 31 owner decisions. Execution: `/multi-workflow`, one wave at a time.
+- `infra/.env.example`: `TELEGRAM_BOT_TOKEN=` placeholder. The real token lives only in `infra/.env`.
+
 ## Light and dark (2026-09-22)
 
 Owner asked for a light mode that can be switched on the website, in the admin and in the

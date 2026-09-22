@@ -211,3 +211,118 @@ What the dark theme changes, and what it deliberately does not:
 - Contrast (AA, measured): ink 16.1:1, ink-soft 11.0:1, muted 6.5:1, accent 9.0:1, band
   text 14.1:1, gold 7.2:1; input borders 3.8:1 and the filled button 3.3:1 against the
   page (WCAG 1.4.11 for UI boundaries).
+
+## 13. Audit 3: section 11.B redesign audit (2026-09-22, owner: "the website is ugly")
+
+Rulebook: tasteskill v2 (`.claude/skills/design-taste-frontend/SKILL.md`), sections 11, 9.G, 14.
+The brief asked for v1, but only v2 has the redesign protocol (see the prompt-optimize note in
+this session). Method: fresh captures of every page in light and dark, phone and desktop
+(`web/e2e-shots/redesign-before/`). Three independent auditors (code, visual, inventory) and one
+adversarial verifier. Every finding with file:line is in **`docs/DESIGN_AUDIT_13_FINDINGS.md`**.
+
+**Result: 99 confirmed (22 fail, 48 major, 29 minor), 6 refuted.**
+Three passes changed tokens, faces, palette and motion (levers 1-4). They left the page
+*structure* alone, and the structure is what reads as templated.
+
+### 13.1 The three ugliest screens
+
+1. **Product page, desktop** (`product-ru-desktop.png`, the same structure on the phone). 9,768 px tall,
+   15 blocks, six of them the same "display title left, prose right" split. There are nine consecutive
+   text-only sections (about 6,000 px) between the hero photo and the pack cards. "Q72" chips are shown
+   to shoppers, and some paragraphs appear twice. It reads as a document, not a product page.
+2. **Home, phone, Uzbek** (`home-uz-fold.png`, the default language on the main device). The serif
+   h1 runs 4 lines and "rejalashtirayotganlar" is cut at the right edge. A 29-word subtext, the CTA and
+   a fact strip fill the fold, so the product photo starts at y=778 of 844 (a 66 px sliver). The
+   first screen has no visual.
+3. **Home, desktop, Russian** (`home-ru-desktop.png`). The nav wraps onto two lines, the sections
+   carry running numbers 01-05, and a 4-column stat strip is followed by three sections in the same
+   split layout. The price-less pack cards read as wireframes, the trust strip says almost nothing,
+   and the footer contacts are empty.
+
+### 13.2 Fails (pre-flight blockers), deduplicated
+
+| # | Finding | Rule | Where |
+|---|---|---|---|
+| 1 | uz home h1 clipped at 390 px (437 px word in a 358 px box, hidden by overflow-x-clip); h1 is 4 lines on phones | 4.7, 3.E | `web/src/styles.css` .display-1, `pages/index/+Page.tsx` |
+| 2 | Hero subtext 24-29 words, 6 lines (cap 20 words, 4 lines) | 4.7 | `i18n/*.json` home.hero.sub |
+| 3 | Fact line with two middle dots under the home CTAs; a 5-element hero stack on the product page | 4.7, 9.F | `pages/index/+Page.tsx:48-50`, `pages/megafertil/+Page.tsx:93-114` |
+| 4 | Section running numbers "01".."05" (5 on home, cap 3) | 9.F, 4.7 | `components/Section.tsx` index prop |
+| 5 | Split header with text only in the right column, used 6x on product and 3x on home | 4.7 | `Section.tsx` layout="split" |
+| 6 | Layout-family repetition: 7 of 15 product sections look the same | 4.7 | `pages/megafertil/+Page.tsx` |
+| 7 | Desktop nav wraps to two lines (ru at 1280, uz at 1024) | 4.7 | `components/Header.tsx` |
+| 8 | `window.addEventListener("scroll")` + scrollY in state | 5.D | `components/StickyCta.tsx:14-18` |
+| 9 | Duplicate CTA intent (nav/sticky "Бесплатный тест" vs "Пройти бесплатный тест"; three callback labels) | 4.5 | `StickyCta.tsx`, `i18n` cta.* |
+| 10 | Em/en dashes in our own copy: 29 in each locale file (24 em, 5 en), plus client KB text and the test option labels | 9.G | `web/src/i18n/*.json` |
+| 11 | **The headline states a daily dose the KB contradicts** ("three capsules a day"; Q72 is about absorption, Q511 implies six a day, Q515 says one or two) | 4.9, **CLAUDE.md rule 7** | `i18n` home.hero.headline, home.numbers |
+
+Two more findings are not visual but come first:
+- **The hero lead and CTAs ship `opacity:0` in the server HTML** (`initial="hidden"` on the hero
+  stagger). They appear only after the lazy motion chunk loads, so with JS slow or off the hero has
+  no button. This corrects section 11 ("all server-visible"): that held for `Reveal`, not for the
+  hero.
+- **Uzbek pages show Russian KB text under Uzbek headings** (48 lines of Russian on `/megafertil`
+  in Uzbek, product blocks and FAQ). CLAUDE.md
+  section 9 says only approved Uzbek text is shown. This needs one content-state rule (13.6).
+
+### 13.3 Patterns to preserve
+
+1. The client product photography, and the product-page hero composition (photo bleeding off the left,
+   name, CTA and facts on the right). It is the strongest screen; use the photo more and earlier.
+2. One filled indigo CTA per view; the indigo #3f2f9f as the only accent (packaging).
+3. Onest body text (about 17 px / 1.6, 62ch measure), clear h1 > h2 > h3, no icon clutter, no emoji,
+   no gradients.
+4. The FAQ accordion and the order / consultation forms: labels above inputs, clear selected state,
+   calm and functional.
+5. The single ink band as the page's one deliberate inversion (4.11 allows one), and the dark-theme
+   plumbing: server-rendered, no flash, off-black.
+
+### 13.4 Dials
+
+Inferred today: DESIGN_VARIANCE about 4 (one 4/8 grid repeated), MOTION_INTENSITY about 4 (as
+implemented), VISUAL_DENSITY about 3 by spacing but about 7 by text volume. DECISIONS disagree with
+each other (rows 109 and 135) and pass 3 never updated the dial. The target is set in Step 2.
+
+### 13.5 SEO baseline (must not regress) and gaps
+
+Routes, titles, H1s, canonical and hreflang pairs, JSON-LD types and sitemap entries are listed per
+locale in the inventory notes of `DESIGN_AUDIT_13_FINDINGS.md`; section 7 still holds. Gaps found:
+no `og:locale:alternate`; og:image and the Organization logo are the same lifestyle photo (no logo
+asset); no `favicon.ico` or `apple-touch-icon`; the sitemap has no `xhtml:link` hreflang alternates;
+Uzbek pages with mostly Russian bodies under `hreflang=uz`. Core Web Vitals: LCP on /megafertil
+was 3.0 s (target 2.5 s), and it has not been re-measured since the dark theme.
+
+### 13.6 Conflicts that need an owner decision (Step 2)
+
+1. **Serif display** (4.1 discourages serif; CLAUDE.md section 4 names Piazzolla). TZ 19 asks for
+   "premium + medical + modern + technological", not editorial, and the packaging sets MEGA FERTILE in
+   a heavy sans.
+2. **Palette** (4.2 bans warm paper #f6f3ec + ochre/gold #8a5a0b as the default premium palette). Keep
+   the indigo; move the neutrals?
+3. **Dashes** (9.G is binary) vs Russian grammar and verbatim client text (KB answers, FAQ, the
+   client-approved test option labels "18–24").
+4. **Imagery** (4.8 says image generation first) vs TZ 8 "real photos" and CLAUDE.md rule 7.
+5. **Hero buttons**: 4.7 allows 1 primary + 1 secondary; TZ 3 wants test + AI consultation + order.
+6. **CTA labels**: one label per intent vs the frozen nav labels.
+7. **KB chips** on the public site (traceability vs consumer copy).
+8. **Uzbek content state**: hide unapproved blocks, show Russian labelled, or keep uz pages minimal.
+9. **Dose**: the client's answer to Q72 / Q511 / Q515 drives the headline.
+10. **Dark indigo pair** (#6553d6 fill, #b9acf1 text) as the rendering of the brand indigo.
+11. The FAQ changed from `<details>` to a JS accordion (pass 3) without that being recorded as an
+    override of the section 4 preserve rule.
+
+### 13.7 Missing from the site that the TZ asks for (not design tells, content)
+
+TZ 8 trust: certificates, documents, production and raw-material information, expert materials,
+verified reviews, video (all owed by the client; only "maker" exists). TZ 19 "neat infographics":
+none (the figure strip is the only attempt). The 3-capsule mechanism and the components are explained
+in prose only. This is the biggest non-generative lever.
+
+### 13.8 Superseded statements
+
+Section 9 ("light theme only", "no animation library", "em dashes allowed") is outdated since
+design passes 3 and the themes. Section 11's "all server-visible" is corrected above. The DECISIONS
+precedence rows 109 (ui-ux-pro-max above the taste skill) and 135 (taste skill only) contradict each
+other; Step 2 records one.
+
+**Step 1 stops here.** Step 2 (mode, Design Read, dials, levers in order) waits for the owner's
+answers to 13.6. The implementation plan is `plans/megafertil-finish.md` (workstream R).
