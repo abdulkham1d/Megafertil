@@ -184,3 +184,30 @@ Not animated on purpose: buttons (CSS states only), the headline, the photos' op
 anything infinite. Bundle cost +16 kB gz critical, +13 kB gz lazy; Lighthouse `/` 90,
 `/megafertil` 91 after the CSS de-duplication and hero crops recorded in DECISIONS.
 Recording: `web/e2e-shots/after-E/video/home-motion.mp4`.
+
+## 12. Light and dark (2026-09-22)
+
+Owner: "appear Light mode and make sure that we can change it throughout the Website and
+admin also CRM". One switch per surface, the OS preference until it is used.
+
+| | Site (`web/`) | Consultant UI (`crm-ui/`) | Admin (jazzmin) |
+|---|---|---|---|
+| Switch | sun / moon in the header | text button in the top bar | palette icon in the navbar (Light / Dark / Auto) |
+| Stored in | first-party `theme` cookie | `localStorage` | `localStorage` (jazzmin) |
+| Applied | server-rendered `<html data-theme>` — no flash, no inline script (CSP) | script in `index.html` before first paint | jazzmin's own head script |
+| Default | OS preference | OS preference | OS preference ("auto") |
+
+What the dark theme changes, and what it deliberately does not:
+
+- Paper is a near-black with the brand's indigo cast (`#14121c`), never `#000`; ink is a
+  warm off-white, never `#fff`.
+- The accent splits in two: `accent` (text, links, focus) becomes the lighter indigo
+  `#b9acf1` — the packaging indigo reads 2.4:1 on a dark page — while filled controls keep
+  a solid indigo `#6553d6` with a white label, so a button never turns into a pale slab.
+- The inverted band (`bg-ink text-paper` before) became its own `band` / `on-band` pair.
+  Flipping with the page would have turned a dark editorial band into a white one; now it
+  is a slightly raised dark surface in dark mode and the same ink band in light.
+- Photos, the gold "Premium" mark and every layout decision are untouched.
+- Contrast (AA, measured): ink 16.1:1, ink-soft 11.0:1, muted 6.5:1, accent 9.0:1, band
+  text 14.1:1, gold 7.2:1; input borders 3.8:1 and the filled button 3.3:1 against the
+  page (WCAG 1.4.11 for UI boundaries).

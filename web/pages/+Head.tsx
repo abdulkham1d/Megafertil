@@ -10,6 +10,7 @@ import { JsonLd } from "#src/components/JsonLd";
 import { getI18n } from "#src/i18n";
 import { LOCALES, localizedPath, type Locale } from "#src/lib/locale";
 import { SITE_URL, organizationLd } from "#src/lib/seo";
+import { THEME_COLORS } from "#src/lib/theme";
 
 // Per-page <head>: canonical + hreflang pairs for every page, brand OG defaults.
 // Page-specific title/description come from each page's +title / +description.
@@ -41,7 +42,15 @@ export default function Head() {
       {!article?.cover && <meta property="og:image:height" content="630" />}
       <meta name="twitter:card" content="summary_large_image" />
       <JsonLd data={organizationLd(getI18n(locale).t("brand.maker"), settings?.phone ?? "")} />
-      <meta name="theme-color" content="#3f2f9f" />
+      {/* browser chrome follows the page: the chosen theme, or the OS when none was chosen */}
+      {pageContext.theme ? (
+        <meta name="theme-color" content={THEME_COLORS[pageContext.theme]} />
+      ) : (
+        <>
+          <meta name="theme-color" media="(prefers-color-scheme: light)" content={THEME_COLORS.light} />
+          <meta name="theme-color" media="(prefers-color-scheme: dark)" content={THEME_COLORS.dark} />
+        </>
+      )}
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     </>
   );

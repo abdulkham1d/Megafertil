@@ -16,7 +16,12 @@
     "close": "Yopish",
     "language": "Til",
     "skipToContent": "Asosiy mazmunga oʻtish",
-    "consultation": "Konsultatsiya"
+    "consultation": "Konsultatsiya",
+    "theme": {
+      "toggle": "Mavzuni almashtirish",
+      "toDark": "Qorongʻi mavzuga oʻtish",
+      "toLight": "Yorugʻ mavzuga oʻtish"
+    }
   },
   "cta": {
     "test": "Bepul testdan oʻtish",

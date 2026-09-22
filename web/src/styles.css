@@ -4,7 +4,13 @@
    Two faces: Piazzolla for display sizes, Onest for everything else (src/fonts.css).
    One palette: warm paper, indigo-black ink, the packaging indigo as the only accent
    (buttons, links, focus, numerals), gold as the one supporting tone (the "Premium"
-   mark and hairlines). No tinted washes, no ramps. Light theme only. */
+   mark and hairlines). No tinted washes, no ramps.
+
+   Two themes (2026-09-22): the values below are the light theme; the dark theme
+   re-values the same tokens further down, so every component keeps one set of class
+   names. Tokens that must not flip with the page — the filled button, the inverted
+   band — carry their own pair (`accent-solid` / `on-accent`, `band` / `on-band`),
+   because `bg-accent text-white` and `bg-ink text-paper` would invert with it. */
 @theme {
   --font-sans: "Onest", "Onest Fallback", "Onest Fallback Arial", "Segoe UI", Arial, system-ui, sans-serif;
   --font-display: "Piazzolla", "Piazzolla Fallback", "Piazzolla Fallback Times", Georgia, "Times New Roman", serif;
@@ -23,15 +29,24 @@
   --color-surface: #fffdf9;
   --color-ink: #1b1826;
   --color-ink-soft: #454158;
-  --color-ink-muted: #b3aec4; /* secondary text on ink: 8.1:1 */
   --color-muted: #66627a; /* on paper 5.3:1 */
   --color-line: #e2ddd2;
   --color-line-strong: #8f8a7c; /* input borders: 3.1:1 on paper */
 
-  --color-accent: #3f2f9f; /* packaging indigo, on paper 8.9:1 */
+  --color-accent: #3f2f9f; /* packaging indigo, text and links, on paper 8.9:1 */
   --color-accent-deep: #32267f;
   --color-accent-tint: #eeeafb; /* selected / hover state only */
-  --color-accent-on-ink: #b9acf1; /* links and chips on ink: 8.5:1 */
+  /* filled controls: kept dark in both themes so the label stays white */
+  --color-accent-solid: #3f2f9f;
+  --color-accent-solid-hover: #32267f;
+  --color-accent-solid-press: #241a63;
+  --color-on-accent: #fffdf9;
+
+  /* the inverted band (ink section, active filter chip, video letterbox) and its text */
+  --color-band: #1b1826;
+  --color-on-band: #f6f3ec;
+  --color-on-band-soft: #b3aec4; /* secondary text on the band: 8.1:1 */
+  --color-on-band-accent: #b9acf1; /* links and chips on the band: 8.5:1 */
 
   --color-gold: #8a5a0b; /* text-safe supporting tone: 5.3:1 */
   --color-gold-soft: #d3b46a; /* hairlines only, never text */
@@ -49,9 +64,89 @@
   --shadow-lift: 0 10px 24px -14px rgb(27 24 38 / 0.35);
 }
 
+/* Dark theme. Same tokens, re-valued: near-black paper (never #000), light ink, a
+   lighter indigo for text (the packaging indigo has 2.4:1 on a dark page) while filled
+   buttons keep a solid indigo with a white label. The two blocks are identical on
+   purpose — the first follows the OS for visitors who never chose, the second is the
+   explicit choice from the cookie (<html data-theme>, src/lib/theme.ts). Contrast
+   measured against --color-paper: ink 15.6:1, ink-soft 9.9:1, muted 5.6:1, accent
+   9.0:1, line-strong 3.8:1 on surface, the filled button 3.3:1 on paper with a 5.5:1
+   label (AA text, WCAG 1.4.11 for UI boundaries). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --color-paper: #14121c;
+    --color-surface: #1c1a26;
+    --color-ink: #f2efe8;
+    --color-ink-soft: #cac5d6;
+    --color-muted: #9b96ab;
+    --color-line: #2d2939;
+    --color-line-strong: #797394; /* input borders on surface: 3.8:1 */
+
+    --color-accent: #b9acf1;
+    --color-accent-deep: #d3caf9;
+    --color-accent-tint: #262040;
+    --color-accent-solid: #6553d6; /* the button block on paper: 3.3:1, its label 5.5:1 */
+    --color-accent-solid-hover: #7565e0;
+    --color-accent-solid-press: #8878ee;
+    --color-on-accent: #fffdf9;
+
+    --color-band: #232030;
+    --color-on-band: #f4f1ea;
+    --color-on-band-soft: #bdb7cc;
+    --color-on-band-accent: #c3b7f5;
+
+    --color-gold: #c79a3f;
+    --color-gold-soft: #a58a4f;
+
+    --color-ok: #5ec98f;
+    --color-ok-tint: #16301f;
+    --color-danger: #f08a80;
+    --color-danger-tint: #3a1b19;
+
+    --shadow-lift: 0 10px 24px -14px rgb(0 0 0 / 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-paper: #14121c;
+  --color-surface: #1c1a26;
+  --color-ink: #f2efe8;
+  --color-ink-soft: #cac5d6;
+  --color-muted: #9b96ab;
+  --color-line: #2d2939;
+  --color-line-strong: #797394; /* input borders on surface: 3.8:1 */
+
+  --color-accent: #b9acf1;
+  --color-accent-deep: #d3caf9;
+  --color-accent-tint: #262040;
+  --color-accent-solid: #6553d6; /* the button block on paper: 3.3:1, its label 5.5:1 */
+  --color-accent-solid-hover: #7565e0;
+  --color-accent-solid-press: #8878ee;
+  --color-on-accent: #fffdf9;
+
+  --color-band: #232030;
+  --color-on-band: #f4f1ea;
+  --color-on-band-soft: #bdb7cc;
+  --color-on-band-accent: #c3b7f5;
+
+  --color-gold: #c79a3f;
+  --color-gold-soft: #a58a4f;
+
+  --color-ok: #5ec98f;
+  --color-ok-tint: #16301f;
+  --color-danger: #f08a80;
+  --color-danger-tint: #3a1b19;
+
+  --shadow-lift: 0 10px 24px -14px rgb(0 0 0 / 0.7);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    color-scheme: light; /* form controls and scrollbars follow the theme */
   }
   body {
     @apply bg-paper text-ink font-sans antialiased;
@@ -124,17 +219,37 @@
     min-height: 48px;
   }
   .btn-primary {
-    @apply bg-accent text-white hover:bg-accent-deep;
+    background-color: var(--color-accent-solid);
+    color: var(--color-on-accent);
   }
   .btn-primary:hover {
+    background-color: var(--color-accent-solid-hover);
     box-shadow: var(--shadow-lift);
   }
   .btn-primary:active {
     box-shadow: none;
-    background-color: var(--color-ink);
+    background-color: var(--color-accent-solid-press);
   }
   .btn-secondary {
     @apply border border-ink bg-transparent text-ink hover:bg-ink hover:text-paper;
+  }
+  /* the theme toggle shows the icon of the theme in force; the other one stays hidden */
+  .theme-dark-only {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-dark-only {
+      display: inline-flex;
+    }
+    :root:not([data-theme="light"]) .theme-light-only {
+      display: none;
+    }
+  }
+  :root[data-theme="dark"] .theme-dark-only {
+    display: inline-flex;
+  }
+  :root[data-theme="dark"] .theme-light-only {
+    display: none;
   }
   .btn-secondary:active {
     background-color: var(--color-ink-soft);

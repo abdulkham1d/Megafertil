@@ -22,6 +22,9 @@ app.use("*", async (c, next) => {
     "Content-Security-Policy",
     "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   );
+  // The HTML carries the visitor's theme (cookie -> <html data-theme>), so a shared cache
+  // must keep the two variants apart. Assets do not vary.
+  if (c.res.headers.get("content-type")?.includes("text/html")) c.header("Vary", "Cookie");
 });
 
 app.all("/api/public/*", (c) => {

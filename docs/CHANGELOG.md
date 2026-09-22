@@ -3,6 +3,30 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Light and dark (2026-09-22)
+
+Owner asked for a light mode that can be switched on the website, in the admin and in the
+consultant UI. All three follow the operating system until the visitor picks a theme.
+
+Added
+- Website: `src/lib/theme.ts` (cookie), `pages/+htmlAttributes.ts` (server-rendered
+  `<html data-theme>`, no flash and no inline script — the CSP allows 'self' only),
+  `ThemeToggle` in the header, dark values for every token in `src/styles.css`, and two
+  new token pairs so a filled button and the inverted band do not invert with the page
+  (`accent-solid` / `on-accent`, `band` / `on-band…`). `Vary: Cookie` on HTML responses.
+- Consultant UI: dark tokens, a switch in the top bar, the choice in `localStorage`
+  applied before the first paint from `index.html`.
+- Admin: jazzmin's Light / Dark / Auto chooser enabled (navbar, palette icon), default
+  "auto"; the bootswatch theme picker next to it hidden; the indigo lock has a dark pair.
+- `scripts/shots.mjs <label> dark` captures every surface in the dark scheme.
+- Tests: `src/lib/theme.test.tsx` (7), `ThemeButton.test.tsx`, and an e2e that switches
+  the theme and reloads. web 61 unit, crm-ui 13, e2e 10/10, Lighthouse `/` 90,
+  `/megafertil` 91, a11y 100.
+
+Changed
+- The admin funnel page shows the TZ §13 counters only; the raw event rows are gone from
+  it and the model is off the sidebar (owner). Events are still recorded.
+
 ## Uzbek KB loaded (2026-09-22)
 
 The client's Uzbek translation of the 624 Q&A (`kb/source/Mega_Fertil_624_savol_javob_UZ.pdf`)

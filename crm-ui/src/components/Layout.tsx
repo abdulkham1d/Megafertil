@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
+import { ThemeButton } from "./ThemeButton";
 
 export function Layout() {
   const { t } = useTranslation();
@@ -36,6 +37,7 @@ export function Layout() {
             {user?.username}
             {user?.role && <span className="muted"> · {t(`nav.role.${user.role}`)}</span>}
           </span>
+          <ThemeButton />
           <button type="button" className="link" onClick={onLogout}>
             {t("nav.logout")}
           </button>

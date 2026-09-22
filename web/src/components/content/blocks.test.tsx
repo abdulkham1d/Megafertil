@@ -93,8 +93,8 @@ describe("Section", () => {
       </Section>,
     );
     const section = container.querySelector("section")!;
-    expect(section).toHaveClass("py-24", "bg-ink");
+    expect(section).toHaveClass("py-24", "bg-band");
     expect(section.querySelector(".container-page")).toHaveClass("md:grid-cols-12");
-    expect(screen.getByRole("heading", { level: 2 })).toHaveClass("text-paper");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveClass("text-on-band");
   });
 });

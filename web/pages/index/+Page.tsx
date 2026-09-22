@@ -76,7 +76,7 @@ export default function Page() {
           <Reveal>
             <HowItWorksStrip blocks={product.blocks} />
             <p className="mt-10">
-              <Link href="/megafertil#mechanism" className="link !text-accent-on-ink !decoration-accent-on-ink/50 hover:!text-paper">
+              <Link href="/megafertil#mechanism" className="link !text-on-band-accent !decoration-on-band-accent/50 hover:!text-on-band">
                 {t("home.how.more")}
               </Link>
             </p>

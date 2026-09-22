@@ -1,15 +1,23 @@
 {% extends "admin/change_list.html" %}
 {% load i18n %}
 
+{# The funnel report (TZ §13). The raw event rows are not shown: the owner does not work
+   with them (2026-09-22) and there are thousands. They are still recorded — these counters
+   are computed from them — and remain reachable through the model's own URLs. Colours come
+   from Bootstrap variables so the page follows the admin's light / dark mode. #}
+
 {% block content_title %}<h1>{% translate "Funnel" %}</h1>{% endblock %}
 
-{% block object-tools %}
+{# One block replaces the whole change list (search, filters, rows, pagination): the page
+   is a report, and this does not depend on how jazzmin nests its own blocks. #}
+{% block content %}
 <style>
   .funnel { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 0 0 16px; }
-  .funnel div { background: var(--darkened-bg, #f8f8f8); border: 1px solid var(--border-color, #ddd); border-radius: 4px; padding: 8px 10px; }
+  .funnel div { background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: 4px; padding: 8px 10px; color: var(--bs-body-color); }
   .funnel b { display: block; font-size: 20px; }
-  .funnel-side { display: flex; gap: 32px; flex-wrap: wrap; margin-bottom: 16px; }
+  .funnel-side { display: flex; gap: 32px; flex-wrap: wrap; margin-bottom: 16px; color: var(--bs-body-color); }
   .funnel-side table { border-collapse: collapse; }
+  .funnel-side caption { caption-side: top; padding: 0 0 4px; font-weight: 600; color: var(--bs-body-color); }
   .funnel-side td { padding: 2px 10px 2px 0; }
 </style>
 <div class="funnel">
@@ -36,5 +44,4 @@
     {% for row in funnel.by_source %}<tr><td>{{ row.utm_source }}</td><td><b>{{ row.n }}</b></td></tr>{% empty %}<tr><td>{% translate "No tagged traffic yet." %}</td></tr>{% endfor %}
   </table>
 </div>
-{{ block.super }}
 {% endblock %}

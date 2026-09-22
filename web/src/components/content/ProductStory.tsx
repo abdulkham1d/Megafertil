@@ -24,7 +24,7 @@ export function SourceChips({ numbers, onInk = false }: { numbers: number[]; onI
   return (
     <p className="mt-3 flex flex-wrap gap-1.5" aria-label={t("product.story.source")} data-testid="kb-chips">
       {numbers.map((n) => (
-        <span key={n} className={"chip " + (onInk ? "border-ink-muted/40 text-ink-muted" : "")}>
+        <span key={n} className={"chip " + (onInk ? "border-on-band-soft/40 text-on-band-soft" : "")}>
           Q{n}
         </span>
       ))}
@@ -36,8 +36,8 @@ function BlockCard({ block, compact = false, hideTitle = false, onInk = false }:
   const title = compact ? "text-base font-semibold" : "text-xl font-semibold";
   return (
     <article className={compact ? "rule pt-4" : ""} data-testid={`block-${block.slug}`}>
-      {!hideTitle && <h3 className={title + (onInk ? " text-paper" : "")}>{block.title}</h3>}
-      <SectionText text={block.text} className={(compact ? "mt-1 text-base" : hideTitle ? "text-lg" : "mt-2 text-lg") + (onInk ? " !text-ink-muted" : "")} />
+      {!hideTitle && <h3 className={title + (onInk ? " text-on-band" : "")}>{block.title}</h3>}
+      <SectionText text={block.text} className={(compact ? "mt-1 text-base" : hideTitle ? "text-lg" : "mt-2 text-lg") + (onInk ? " !text-on-band-soft" : "")} />
       <SourceChips numbers={block.source_kb} onInk={onInk} />
     </article>
   );
@@ -141,8 +141,8 @@ export function HowItWorksStrip({ blocks }: ProductStoryProps) {
     <div className="grid gap-8 md:grid-cols-2 md:gap-12" data-testid="how-it-works-strip">
       {mechanism.map((block) => (
         <div key={block.slug}>
-          <h3 className="text-xl font-semibold text-paper">{block.title}</h3>
-          <p className="mt-2 max-w-[44ch] text-lg text-ink-muted">{firstParagraph(block.text)}</p>
+          <h3 className="text-xl font-semibold text-on-band">{block.title}</h3>
+          <p className="mt-2 max-w-[44ch] text-lg text-on-band-soft">{firstParagraph(block.text)}</p>
           <SourceChips numbers={block.source_kb} onInk />
         </div>
       ))}

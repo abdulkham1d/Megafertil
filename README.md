@@ -347,6 +347,13 @@ APIs 404 on the site → no token in the bundle — and checks the CRM as admin:
 cd web && E2E_ADMIN_PASSWORD=<DEMO_ADMIN_PASSWORD> npm run e2e
 ```
 
+Themes: light and dark on all three surfaces. Each follows the operating system until
+someone picks a theme — the site with the sun/moon button in the header (a `theme` cookie,
+so the server renders the right theme with no flash), the consultant UI with the button in
+the top bar (`localStorage`), the admin through the palette icon in the navbar
+(jazzmin, Light / Dark / Auto). `node web/scripts/shots.mjs <label> dark` captures every
+page in the dark scheme.
+
 Motion: `web/src/motion/` (provider, tokens, `Reveal`/`RevealItem`, `HeroPhoto`, `Counter`,
 `CheckDraw`, `PageEnter`) — Motion via `LazyMotion`, `m.*` components only; the OS
 reduced-motion setting is honoured through `MotionConfig`. Server HTML is always fully

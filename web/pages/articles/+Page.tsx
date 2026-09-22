@@ -66,6 +66,6 @@ export default function Page() {
 function chip(active: boolean): string {
   return (
     "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 " +
-    (active ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink hover:text-ink")
+    (active ? "border-band bg-band text-on-band" : "border-line text-ink-soft hover:border-ink hover:text-ink")
   );
 }

@@ -1,6 +1,11 @@
-/* Dense, table-first work tool. One light theme; no component library.
-   Tokens follow the site (web/src/styles.css): the packaging indigo is the one accent,
-   cool neutrals, one radius scale. Density is a work-tool decision, not a style one. */
+/* Dense, table-first work tool; no component library. Tokens follow the site
+   (web/src/styles.css): the packaging indigo is the one accent, cool neutrals, one radius
+   scale. Density is a work-tool decision, not a style one.
+
+   Light and dark (2026-09-22): the block below is light, the two blocks under it are the
+   same tokens re-valued — the first follows the OS for consultants who never chose, the
+   second is an explicit choice (data-theme on <html>, src/lib/theme.ts). `--on-accent`
+   keeps the filled button's label readable in both. */
 :root {
   --bg: #f6f6fa;
   --panel: #ffffff;
@@ -24,8 +29,60 @@
   --info: #0b5cad;
   --info-bg: #e2effc;
   --agent-bg: #f7f8fa;
+  --on-accent: #ffffff;
   --font: "Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #131320;
+    --panel: #1b1b2a;
+    --text: #f0eef8;
+    --text-soft: #c9c5da;
+    --muted: #9a96ad;
+    --border: #2b2b3d;
+    --border-strong: #6e6a8f;
+    --accent: #b3a6ef;
+    --accent-hover: #cdc3f8;
+    --accent-bg: #2a2545;
+    --accent-soft: #221e38;
+    --on-accent: #ffffff;
+    --ok: #63c98f;
+    --ok-bg: #16301f;
+    --warn: #d9a74a;
+    --warn-bg: #33270e;
+    --danger: #f08a80;
+    --danger-bg: #3a1b19;
+    --info: #74b3f0;
+    --info-bg: #14283c;
+    --agent-bg: #191926;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131320;
+  --panel: #1b1b2a;
+  --text: #f0eef8;
+  --text-soft: #c9c5da;
+  --muted: #9a96ad;
+  --border: #2b2b3d;
+  --border-strong: #6e6a8f;
+  --accent: #b3a6ef;
+  --accent-hover: #cdc3f8;
+  --accent-bg: #2a2545;
+  --accent-soft: #221e38;
+  --on-accent: #ffffff;
+  --ok: #63c98f;
+  --ok-bg: #16301f;
+  --warn: #d9a74a;
+  --warn-bg: #33270e;
+  --danger: #f08a80;
+  --danger-bg: #3a1b19;
+  --info: #74b3f0;
+  --info-bg: #14283c;
+  --agent-bg: #191926;
 }
 
 * {
@@ -106,7 +163,21 @@ button:disabled {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
+}
+/* the filled button keeps a solid indigo in dark mode: the white label reads 5.5:1 on
+   it and the block itself 3.2:1 against the panel (WCAG 1.4.11) */
+:root[data-theme="dark"] button.primary,
+:root[data-theme="dark"] button.primary:hover:not(:disabled) {
+  background: #6553d6;
+  border-color: #6553d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) button.primary,
+  :root:not([data-theme="light"]) button.primary:hover:not(:disabled) {
+    background: #6553d6;
+    border-color: #6553d6;
+  }
 }
 button.link {
   border: 0;

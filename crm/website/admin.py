@@ -326,7 +326,9 @@ class VisitAdmin(admin.ModelAdmin):
 
 @admin.register(FunnelEvent)
 class FunnelEventAdmin(admin.ModelAdmin):
-    """Change list with the TZ §13 counters on top (template: admin/website/funnel.html)."""
+    """The funnel report (TZ §13): counters only — the raw rows are hidden in the template
+    and the model is off the sidebar (owner, 2026-09-22). Events are still recorded; the
+    counters are computed from them."""
 
     change_list_template = "admin/website/funnel.html"
     list_display = ("ts", "event", "path", "lang", "visit", "lead")

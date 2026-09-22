@@ -8,10 +8,13 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from leads.models import Lead
 from website.models import (
     Article,
+    EventName,
+    FunnelEvent,
     Order,
     Product,
     ProductSection,
@@ -19,6 +22,7 @@ from website.models import (
     Review,
     SectionKey,
     TestDefinition,
+    Visit,
 )
 
 
@@ -98,11 +102,18 @@ def test_consultant_moves_orders_and_the_lead_follows(consultant_client, db):
 
 
 @pytest.mark.django_db
-def test_funnel_page_renders_counts(admin_client, db):
+def test_funnel_page_shows_the_counters_and_not_the_raw_events(admin_client, db):
+    """The report the owner reads (TZ §13). The rows behind it stay out of the page."""
+    visit = Visit.objects.create(session_id="s-funnel", utm_source="instagram")
+    FunnelEvent.objects.create(
+        visit=visit, event=EventName.PAGE_VIEW, path="/only-in-a-row", ts=timezone.now()
+    )
     r = admin_client.get(reverse("admin:website_funnelevent_changelist"))
     assert r.status_code == 200
     body = r.content.decode()
     assert "Воронка" in body and "Визиты" in body and "Лиды по статусам" in body
+    assert "instagram" in body  # counted by source
+    assert "/only-in-a-row" not in body  # but not listed row by row
 
 
 @pytest.mark.django_db

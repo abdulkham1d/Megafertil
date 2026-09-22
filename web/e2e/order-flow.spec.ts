@@ -56,3 +56,29 @@ test("content centre and SEO surface: articles list, sitemap, robots, JSON-LD", 
   expect(types).toEqual(expect.arrayContaining(["Organization", "Product", "BreadcrumbList"]));
   await expect(page.locator('link[rel="alternate"][hreflang="uz"]')).toHaveCount(1);
 });
+
+// Light / dark: the OS preference applies without a cookie, the toggle overrides it, and
+// the choice survives a reload because the server renders it (no flash, no inline script).
+test("theme: follows the OS, the switch wins and is remembered", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/ru");
+  // the page repaints on the frame after the tokens change, so poll rather than read once
+  const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const DARK = "rgb(20, 18, 28)";
+  const LIGHT = "rgb(246, 243, 236)";
+  await expect.poll(paper).toBe(DARK);
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.*/);
+
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect.poll(paper).toBe(LIGHT);
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await paper()).toBe(LIGHT); // server-rendered: light from the first paint, no flash
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByTestId("theme-toggle").click();
+  await page.reload();
+  expect(await paper()).toBe(DARK);
+});

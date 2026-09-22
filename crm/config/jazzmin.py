@@ -18,13 +18,17 @@ JAZZMIN_SETTINGS = {
     "copyright": "Perfect Pharma",
     "search_model": ["leads.Lead", "kb.KBEntry"],
     "show_sidebar": True,
+    # light / dark switch in the navbar (the bootswatch theme picker in the same menu is
+    # hidden in core/admin.css — one skin, two colour schemes)
+    "show_theme_chooser": True,
     "navigation_expanded": True,
     "show_ui_builder": False,
     "changeform_format": "single",
     "related_modal_active": False,
     "hide_apps": [],
-    # turns are read from the call page; tokens are issued from the shell
-    "hide_models": ["calls.Turn", "core.ServiceToken"],
+    # turns are read from the call page; tokens are issued from the shell; funnel events
+    # are read as the "Funnel" report (custom_links below), not row by row
+    "hide_models": ["calls.Turn", "core.ServiceToken", "website.FunnelEvent"],
     "order_with_respect_to": [
         "leads",
         "website",
@@ -102,11 +106,14 @@ JAZZMIN_SETTINGS = {
     "default_icon_parents": "fas fa-folder",
     "default_icon_children": "fas fa-circle",
     "custom_css": "core/admin.css",  # colour lock: indigo primary (design iteration 2026-09-21)
+    "custom_js": "core/admin.js",  # the Color Scheme select shows "auto" when nothing was chosen
 }
 
 JAZZMIN_UI_TWEAKS = {
     "theme": "flatly",
-    "dark_mode_theme": None,
+    # follow the operating system until the user picks Light or Dark in the navbar menu
+    # (jazzmin stores the choice in localStorage and sets data-bs-theme before paint)
+    "default_theme_mode": "auto",
     "navbar": "navbar-white navbar-light",
     "brand_colour": "navbar-indigo",
     "accent": "accent-indigo",

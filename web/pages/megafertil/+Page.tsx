@@ -196,7 +196,7 @@ export default function Page() {
         <Section id="video" title={t("product.sections.video")} space="tight">
           <div className="grid gap-4 md:grid-cols-2">
             {videos.map((m) => (
-              <video key={m.url} controls preload="metadata" className="photo w-full bg-ink" title={m.title}>
+              <video key={m.url} controls preload="metadata" className="photo w-full bg-band" title={m.title}>
                 <source src={m.url} />
               </video>
             ))}

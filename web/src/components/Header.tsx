@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { usePageContext } from "vike-react/usePageContext";
 import { List, X } from "@phosphor-icons/react";
 import { LOCALES, LOCALE_NAMES, localizedPath, type Locale } from "#src/lib/locale";
+import { ThemeToggle } from "./ThemeToggle";
 import { EASE_IN, EASE_OUT, STAGGER } from "#src/motion/tokens";
 import { Link } from "./Link";
 
@@ -47,8 +48,9 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 md:gap-3">
           <LanguageSwitch locale={locale} pathname={pageContext.urlPathname} />
+          <ThemeToggle />
           <Link href="/order" className="btn-primary hidden !min-h-11 !px-4 !py-2.5 md:inline-flex">
             {t("cta.order")}
           </Link>
