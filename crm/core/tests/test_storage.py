@@ -57,3 +57,12 @@ def test_get_storage_minio_when_configured(settings):
     settings.MINIO_SECRET_KEY = "b"
     storage = get_storage()
     assert type(storage).__name__ == "MinioStorage" and storage.bucket == settings.RECORDINGS_BUCKET
+
+
+@pytest.mark.parametrize(("name", "expected"), [("a.webp", "image/webp"), ("a.avif", "image/avif")])
+def test_modern_image_types_are_known(name, expected):
+    """The slim image and Windows Python have no .webp/.avif entry; core registers them so
+    uploads and the /media view send the right Content-Type."""
+    import mimetypes
+
+    assert mimetypes.guess_type(name)[0] == expected
