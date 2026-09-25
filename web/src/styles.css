@@ -146,6 +146,8 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* anchor targets (/megafertil#photos, #mechanism) land below the sticky header (h-16 + 1px) */
+    scroll-padding-top: 5rem;
     color-scheme: light; /* form controls and scrollbars follow the theme */
   }
   body {
@@ -190,7 +192,14 @@
     @apply mx-auto w-full max-w-[1200px] px-4 sm:px-8;
   }
 
-  /* display sizes: the only places letter-spacing tightens */
+  /* display sizes: the only places letter-spacing tightens. A display word breaks only at
+     a soft hyphen (U+00AD) in the copy: browsers have no Uzbek dictionary, so `auto` would
+     not help, and `manual` is pinned here because `hyphens` inherits (src/i18n/copy.test.ts) */
+  .display-1,
+  .display-2,
+  .display-3 {
+    hyphens: manual;
+  }
   .display-1 {
     @apply font-display font-medium leading-[1.02];
     font-size: clamp(2.75rem, 2rem + 4.2vw, 5rem);

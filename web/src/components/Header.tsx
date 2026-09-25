@@ -30,13 +30,16 @@ export function Header() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-surface focus:px-3 focus:py-2">
         {t("nav.skipToContent")}
       </a>
-      <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-baseline gap-1.5 font-display text-[1.375rem] font-medium leading-none text-ink">
-          {t("brand.site")}
-          <span className="font-sans text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-gold">Premium</span>
+      <div className="container-page flex h-16 items-center justify-between gap-3 lg:gap-4">
+        {/* the link is a 40px tap target; the baseline pair inside keeps its place */}
+        <Link href="/" className="flex min-h-10 items-center font-display text-[1.375rem] font-medium leading-none text-ink">
+          <span className="flex items-baseline gap-1.5">
+            {t("brand.site")}
+            <span className="font-sans text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-gold">Premium</span>
+          </span>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {NAV.map((item) => (
             <Link
               key={item.key}
@@ -48,15 +51,17 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 md:gap-3">
+        {/* on a phone the 40px language link carries its own side space, so the gaps around
+            them shrink by as much: the glyphs stay where they were and the row is no wider */}
+        <div className="flex items-center gap-1 lg:gap-3">
           <LanguageSwitch locale={locale} pathname={pageContext.urlPathname} />
           <ThemeToggle />
-          <Link href="/order" className="btn-primary hidden !min-h-11 !px-4 !py-2.5 md:inline-flex">
+          <Link href="/order" className="btn-primary hidden !min-h-11 !px-4 !py-2.5 lg:inline-flex">
             {t("cta.order")}
           </Link>
           <button
             type="button"
-            className="btn-ghost !px-2 md:hidden"
+            className="btn-ghost ml-1 !px-2 lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? t("nav.close") : t("nav.menu")}
@@ -73,7 +78,7 @@ export function Header() {
             key="mobile-nav"
             id="mobile-nav"
             aria-label="Main"
-            className="overflow-hidden border-t border-line bg-paper md:hidden"
+            className="overflow-hidden border-t border-line bg-paper lg:hidden"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1, transition: { duration: 0.28, ease: EASE_OUT, staggerChildren: STAGGER } }}
             exit={{ height: 0, opacity: 0, transition: { duration: 0.18, ease: EASE_IN } }}
@@ -97,14 +102,36 @@ export function Header() {
   );
 }
 
+// Phones get one link to the other language: with both codes as 40px targets the row was
+// 39px wider than a 360px screen (measured on a build). From lg up both codes show,
+// with the desktop nav: at md (768) that row was 174-256px wider than the screen.
 function LanguageSwitch({ locale, pathname }: { locale: Locale; pathname: string }) {
   const { t } = useTranslation();
+  const other = LOCALES.find((code) => code !== locale) ?? locale;
   return (
-    <div className="flex items-center gap-0.5 text-sm font-semibold" role="group" aria-label={t("nav.language")}>
+    <>
+      <a
+        href={localizedPath(pathname, other)}
+        hrefLang={other}
+        lang={other}
+        aria-label={LOCALE_NAMES[other]}
+        title={LOCALE_NAMES[other]}
+        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius-control)] text-sm font-semibold uppercase text-muted transition-colors duration-150 hover:text-ink lg:hidden"
+      >
+        {other}
+      </a>
+      <LanguageGroup locale={locale} pathname={pathname} label={t("nav.language")} />
+    </>
+  );
+}
+
+function LanguageGroup({ locale, pathname, label }: { locale: Locale; pathname: string; label: string }) {
+  return (
+    <div className="hidden items-center gap-0.5 text-sm font-semibold lg:flex" role="group" aria-label={label}>
       {LOCALES.map((code, i) => (
         <span key={code} className="flex items-center">
           {i > 0 && (
-            <span aria-hidden="true" className="px-1 text-muted">
+            <span aria-hidden="true" className="text-muted lg:px-1">
               /
             </span>
           )}
@@ -114,7 +141,7 @@ function LanguageSwitch({ locale, pathname }: { locale: Locale; pathname: string
             lang={code}
             aria-current={code === locale ? "true" : undefined}
             className={
-              "rounded-[var(--radius-control)] px-1.5 py-1 uppercase transition-colors duration-150 " +
+              "inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius-control)] px-1.5 py-1 uppercase lg:min-w-0 transition-colors duration-150 " +
               (code === locale ? "text-ink underline decoration-gold-soft decoration-2 underline-offset-4" : "text-muted hover:text-ink")
             }
             title={LOCALE_NAMES[code]}

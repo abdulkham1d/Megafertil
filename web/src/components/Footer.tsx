@@ -24,10 +24,11 @@ export function Footer({ phone, telegram }: { phone?: string; telegram?: string 
           <p className="mt-3 max-w-[36ch] text-base text-ink-soft">{t("brand.tagline")}</p>
         </div>
         <nav aria-label="Footer" className="md:col-span-4">
+          {/* each link is a 40px row, a phone tap target; the text keeps its size and colour */}
           <ul className="columns-2 gap-8 text-base">
             {LINKS.map((item) => (
-              <li key={item.key} className="py-1">
-                <Link href={item.href} className="text-ink-soft transition-colors duration-150 hover:text-ink">
+              <li key={item.key} className="flex">
+                <Link href={item.href} className="inline-flex min-h-10 items-center text-ink-soft transition-colors duration-150 hover:text-ink">
                   {t(`nav.${item.key}`)}
                 </Link>
               </li>
@@ -36,21 +37,22 @@ export function Footer({ phone, telegram }: { phone?: string; telegram?: string 
         </nav>
         <div className="text-base text-ink-soft md:col-span-3">
           <p className="text-sm font-semibold text-muted">{t("footer.contacts")}</p>
-          {phone && (
-            <p className="mt-2">
-              <a href={`tel:${phone.replace(/\s+/g, "")}`} className="transition-colors duration-150 hover:text-ink">
-                {phone}
-              </a>
-            </p>
+          {(phone || telegram) && (
+            <div className="mt-0.5 flex flex-col items-start">
+              {phone && (
+                <a href={`tel:${phone.replace(/\s+/g, "")}`} className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-ink">
+                  {phone}
+                </a>
+              )}
+              {telegram && (
+                <a href={telegram} rel="noopener" className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-ink">
+                  Telegram
+                </a>
+              )}
+            </div>
           )}
-          {telegram && (
-            <p className="mt-1">
-              <a href={telegram} rel="noopener" className="transition-colors duration-150 hover:text-ink">
-                Telegram
-              </a>
-            </p>
-          )}
-          <p className="mt-3">{t("footer.maker", { maker })}</p>
+          {/* the 40px rows above already hold half of the old 12px gap */}
+          <p className={phone || telegram ? "mt-1.5" : "mt-3"}>{t("footer.maker", { maker })}</p>
         </div>
       </div>
       <div className="border-t border-line">

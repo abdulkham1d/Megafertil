@@ -21,7 +21,7 @@ test("order: pack from URL → form → thank-you", async ({ page }) => {
   await page.screenshot({ path: "e2e-shots/order-thanks.png", fullPage: true });
 });
 
-test("pages render on a phone: home, product, faq", async ({ page }) => {
+test("pages render on a phone: home, product, faq", async ({ page, request }) => {
   for (const [path, name] of [
     ["/", "home"],
     ["/megafertil", "product"],
@@ -35,7 +35,16 @@ test("pages render on a phone: home, product, faq", async ({ page }) => {
   await page.goto("/ru/megafertil");
   await expect(page.getByTestId("packs")).toBeVisible();
   await expect(page.getByTestId("faq").getByTestId("faq-item")).toHaveCount(6);
-  await expect(page.locator("#reviews")).toHaveCount(0); // nothing verified yet: no placeholder testimonials
+  // Reviews follow the data: the page shows exactly what the public API serves (verified
+  // reviews only; seed_demo_content adds one sample) and no section while there is none,
+  // so neither a placeholder nor an unverified review can appear.
+  const served = await request.get("/api/public/content/reviews?lang=ru");
+  expect(served.ok()).toBe(true);
+  const reviews = (await served.json()) as { text: string }[];
+  const section = page.locator("#reviews");
+  await expect(section).toHaveCount(reviews.length > 0 ? 1 : 0);
+  await expect(section.getByRole("listitem")).toHaveCount(reviews.length);
+  for (const review of reviews) await expect(section).toContainText(review.text);
 });
 
 test("content centre and SEO surface: articles list, sitemap, robots, JSON-LD", async ({ page, request }) => {
