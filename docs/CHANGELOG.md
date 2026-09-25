@@ -3,6 +3,65 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Fixes from the owner's phone check (2026-09-24)
+
+The owner checked the site, the CRM UI and the admin on his phone and reported four
+problems. The data behind point 2: the CRM log has no «Ha» request after either of his two
+finished tests. The «Ha / Yo'q» card sat below the CTA row, so he opened «Batafsil» and later
+sent the consultation form. That form created a `new` lead with no test and no utm, and the
+utm link had been opened in a different browser session.
+
+Fixed
+- Website result screen: «Ha / Yo'q» comes straight after the result text, before the order and
+  learn-more links. After «Ha» the contact form scrolls into view (no smooth scroll under
+  reduced motion) and the name field gets focus.
+- A callback or an order from a visit with a finished, unlinked test links that test to the lead
+  and moves the lead forward to `test_done`. An existing lead with no utm at all takes the
+  visit's utm (plus referrer and landing path when empty); nothing is overwritten.
+- `order_placed` and `callback_requested` were stored twice (browser + server). Only the server
+  records them now, with the lead. `/api/public/events` drops browser copies of these two
+  events and of `test_started` / `test_finished`.
+- Postgres ran out of connections ("too many clients already") and every request failed with a
+  500. The cause: `CONN_MAX_AGE = 60` under `runserver`, which starts a thread per request, so
+  every kept connection leaked. The setting is now `DJANGO_CONN_MAX_AGE`, default 0.
+- `.webp` and `.avif` are registered with `mimetypes`: the slim image and Windows Python did not
+  know them, so the local media fallback served photos as `application/octet-stream`.
+- Rule 8 guard: in Uzbek, a product result showed the order button without the Q9 no-guarantee
+  line, because Q9 is not approved in Uzbek yet. A product result whose Q9 line cannot be shown
+  in the page's language now offers a consultation instead of an order.
+- After «Yo'q» the confirmation gets focus and is announced, instead of focus jumping back to
+  the result title.
+- Site header on phones: the row was 39 px wider than a 360 px screen, and at 768-1023 px (tablets,
+  phones in landscape) the desktop nav made it 174-256 px wider. Phones get one link to the other
+  language; both codes and the desktop nav show from `lg`. The Uzbek hero word
+  «rejalashtirayotganlar» was clipped; it carries a soft hyphen (plan step B6, for native review),
+  and `copy.test.ts` guards long display words. Anchored sections clear the sticky header. The
+  language and footer links, the CRM UI controls and the admin controls are 40 px tap targets on
+  phones. CRM UI counts use Russian plural forms.
+
+Added
+- Admin funnel page (`crm/website/analytics.py`): period links (today / 7 / 30 days / all,
+  Tashkent days, default 30), counters for the period, «Последние прохождения теста» (contact
+  state: lead link / отказался / телефон не оставлен / не завершён, utm) and «Последние
+  визиты». The number of queries is fixed.
+- Lead admin page: read-only tables of the lead's tests and orders. The name column reads «Имя».
+- CRM UI on a phone: a two-row header, the calls and KB lists as cards below 640 px, the call
+  page with a facts grid, a full-width player and transcript turn cards (stages folded), and the
+  KB entry with Russian stacked over Uzbek. `crm-ui/e2e/mobile.spec.ts` runs at 390×844 in light
+  and dark and checks the page against its own layout width.
+- Admin on a phone (`core/static/core/admin.css`, which imports `admin-base.css` and
+  `admin-cards.css`, plus `admin.js`; no template overrides): below 576 px change lists, tabular
+  inlines and the funnel tables become one card per row with the column names as labels, so
+  «Статус» and UTM show without swiping. From 576 to 991 px tables scroll inside their box. The
+  date bar scrolls, filters sit in a two-column grid, the top-bar search boxes are hidden, the
+  menu starts closed, forms stack, the two-pane picker stacks, transcript turns are cards, and
+  print fits the paper width. The danger button passes contrast at every width, and the
+  stacked-inline labels point at their own fields.
+- `manage.py seed_demo_content [--remove]`: one example labelled «Namuna» / «Пример» each for
+  Article, Review (says it is a sample, not a customer), FAQ and product photo. It prints where
+  each shows up and which KB entries to approve in Uzbek. It never invents prices, the phone or
+  the Telegram handle.
+
 ## Redesign audit 3 and the finish-the-project plan (2026-09-22)
 
 No production code changed.

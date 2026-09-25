@@ -196,6 +196,8 @@ the machine.
 
 *Wave 1; drafted by: frontend*
 
+**Status (2026-09-25):** done in `c50079e` (soft hyphen, `hyphens: manual`, `copy.test.ts`), together with the phone header fix. Still open: the `layout.spec` fixme (Q0 is not built yet) and a native speaker's OK on the break point.
+
 **Goal.** Stop the Uzbek home headline (and any display word) clipping at 360-390px, in both themes and both locales.
 
 **Depends on:** Q0

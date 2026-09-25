@@ -110,6 +110,17 @@ unclean shutdown. Fix: quit Docker Desktop, rename `%LOCALAPPDATA%\Docker\run` a
 `%LOCALAPPDATA%\docker-secrets-engine` (e.g. add `.stale`), and turn off *Docker AI /
 Model Runner* in Settings (it is what creates those sockets). Docker recreates the folders.
 
+If every CRM request returns 500 and the log says *"sorry, too many clients already"*,
+Postgres ran out of connections. The CRM runs `runserver`, which starts a thread per request,
+so keep `DJANGO_CONN_MAX_AGE=0` (the default) in `infra/.env`, then restart it:
+`docker compose -f infra/docker-compose.yml restart crm worker`.
+
+To open the site, the CRM UI or the admin from a phone on the same Wi-Fi, add the laptop's
+LAN address (`ipconfig`, the IPv4 of the Wi-Fi adapter) to `DJANGO_ALLOWED_HOSTS` and, with the
+ports, to `DJANGO_CSRF_TRUSTED_ORIGINS` in `infra/.env`, then
+`docker compose -f infra/docker-compose.yml up -d crm worker`. The address can change when the
+router restarts.
+
 
 ## Phase 1: KB, retrieval and the text agent
 
@@ -290,6 +301,11 @@ Uzbek text at the end:
 cd crm-ui && E2E_CONSULTANT_PASSWORD=<DEMO_CONSULTANT_PASSWORD> E2E_ADMIN_PASSWORD=<DEMO_ADMIN_PASSWORD> E2E_BASE_URL=http://localhost:8080 E2E_CALL=9 npm run e2e
 ```
 
+The same run includes `e2e/mobile.spec.ts`: at 390×844, light and dark, it logs in through
+the API and checks that login, the KB list, one entry, the calls list and one call page never
+scroll sideways (compared with the page's own layout width). `E2E_SHOTS_DIR` sets where the
+full-page screenshots go. Phone breakpoints: `src/lib/media.ts` and `src/responsive.css`.
+
 After changing `crm-ui/` rebuild the container: `docker compose -f
 infra/docker-compose.yml up -d --build crm-ui`.
 
@@ -321,6 +337,20 @@ the client must state the regimen). The free test is served unapproved only whil
 ```bash
 docker compose -f infra/docker-compose.yml exec crm python manage.py seed_website_demo --approve
 ```
+
+To check that the admin content sections reach the site, add one labelled example each
+(«Namuna» / «Пример»: an article, a review that says it is a sample, a FAQ entry and a
+product photo). The command prints where each one shows up in uz and ru, and which KB
+entries to approve in Uzbek. It never fills in prices, the phone or the Telegram handle.
+Remove the examples before the site goes public:
+
+```bash
+docker compose -f infra/docker-compose.yml exec crm python manage.py seed_demo_content --site-url http://localhost:8081
+docker compose -f infra/docker-compose.yml exec crm python manage.py seed_demo_content --remove
+```
+
+The admin funnel page (`/admin/website/funnelevent/`, «Воронка») has period links (today,
+7 days, 30 days, all) and lists the recent test sessions and visits, each linked to its record.
 
 Development server (hot reload, `/api` proxied to the CRM on `CRM_PROXY_TARGET`,
 default `http://localhost:8010`):
