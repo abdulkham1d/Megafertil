@@ -10,6 +10,7 @@
   "nav": {
     "kb": "База знаний",
     "calls": "Звонки",
+    "label": "Разделы",
     "logout": "Выйти",
     "role": {
       "admin": "администратор",
@@ -36,7 +37,7 @@
     "yes": "Да",
     "no": "Нет",
     "search": "Поиск",
-    "searchKbPlaceholder": "Текст вопроса или ответа, либо номер (Q511)",
+    "searchKbPlaceholder": "Вопрос, ответ или номер (Q511)",
     "searchCallsPlaceholder": "Номер телефона или имя лида",
     "reset": "Сбросить",
     "apply": "Применить",
@@ -82,11 +83,26 @@
       "uzStatus": "UZ"
     },
     "counts": {
-      "total": "записей",
-      "needsReview": "ожидают проверки",
-      "approved": "русский утверждён",
-      "uzDraft": "узбекских черновиков",
-      "uzApproved": "узбекских утверждено"
+      "total_one": "<b>{{count}}</b> запись",
+      "total_few": "<b>{{count}}</b> записи",
+      "total_many": "<b>{{count}}</b> записей",
+      "total_other": "<b>{{count}}</b> записи",
+      "needsReview_one": "<b>{{count}}</b> ожидает проверки",
+      "needsReview_few": "<b>{{count}}</b> ожидают проверки",
+      "needsReview_many": "<b>{{count}}</b> ожидают проверки",
+      "needsReview_other": "<b>{{count}}</b> ожидают проверки",
+      "approved_one": "<b>{{count}}</b> русский утверждён",
+      "approved_few": "<b>{{count}}</b> русских утверждено",
+      "approved_many": "<b>{{count}}</b> русских утверждено",
+      "approved_other": "<b>{{count}}</b> русских утверждено",
+      "uzDraft_one": "<b>{{count}}</b> узбекский черновик",
+      "uzDraft_few": "<b>{{count}}</b> узбекских черновика",
+      "uzDraft_many": "<b>{{count}}</b> узбекских черновиков",
+      "uzDraft_other": "<b>{{count}}</b> узбекского черновика",
+      "uzApproved_one": "<b>{{count}}</b> узбекский утверждён",
+      "uzApproved_few": "<b>{{count}}</b> узбекских утверждено",
+      "uzApproved_many": "<b>{{count}}</b> узбекских утверждено",
+      "uzApproved_other": "<b>{{count}}</b> узбекских утверждено"
     },
     "badges": {
       "needsReview": "Требует проверки",
@@ -94,6 +110,9 @@
       "notApproved": "RU не утверждён",
       "inactive": "Отключена",
       "tier": "Риск {{tier}}"
+    },
+    "card": {
+      "uz": "UZ: {{status}}"
     },
     "russian": "Русский текст",
     "uzbek": "Узбекский текст",
@@ -161,6 +180,15 @@
       "review": "Проверка",
       "lead": "Лид"
     },
+    "card": {
+      "recording": "Есть запись",
+      "turns_one": "{{count}} реплика",
+      "turns_few": "{{count}} реплики",
+      "turns_many": "{{count}} реплик",
+      "turns_other": "{{count}} реплики",
+      "escalationOpen": "Эскалация открыта",
+      "escalationResolved": "Эскалация решена"
+    },
     "header": {
       "started": "Начало",
       "ended": "Окончание",
@@ -200,6 +228,7 @@
       "state": "Состояние",
       "kb": "База знаний",
       "score": "Скор",
+      "scoreShort": "скор",
       "latency": "Задержка",
       "stages": "Этапы",
       "interrupted": "прервана на {{ms}} мс",

@@ -20,7 +20,7 @@ export function Layout() {
     <div className="app">
       <header className="topbar">
         <span className="brand">{t("app.title")}</span>
-        <nav className="nav">
+        <nav className="nav" aria-label={t("nav.label")}>
           {permissions.kb_view && (
             <NavLink to="/kb" className={({ isActive }) => (isActive ? "active" : "")}>
               {t("nav.kb")}
@@ -33,12 +33,12 @@ export function Layout() {
           )}
         </nav>
         <div className="user">
-          <span data-testid="current-user">
+          <span className="user-name" data-testid="current-user">
             {user?.username}
-            {user?.role && <span className="muted"> · {t(`nav.role.${user.role}`)}</span>}
+            {user?.role && <span className="muted user-role"> · {t(`nav.role.${user.role}`)}</span>}
           </span>
           <ThemeButton />
-          <button type="button" className="link" onClick={onLogout}>
+          <button type="button" className="link logout" onClick={onLogout}>
             {t("nav.logout")}
           </button>
         </div>

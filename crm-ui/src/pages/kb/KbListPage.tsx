@@ -5,8 +5,12 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { fetchKbEntries, fetchKbMeta } from "../../api/kb";
 import { KB_FILTER_KEYS } from "../../api/types";
+import type { KbListItem } from "../../api/types";
 import { Badge, ErrorLine, FilterSelect, EmptyRow, Loading, Pager, uzTone } from "../../components/common";
+import { PHONE, useMediaQuery } from "../../lib/media";
 import { useUrlFilters } from "../../lib/searchParams";
+import { KbCards } from "./KbCards";
+import { KbCounts } from "./KbCounts";
 
 const PAGE_SIZE = 50;
 
@@ -14,6 +18,7 @@ export function KbListPage() {
   const { t } = useTranslation();
   const { filters, page, setFilter, setPage, reset, filterQuery } = useUrlFilters(KB_FILTER_KEYS);
   const [search, setSearch] = useState(filters.q ?? "");
+  const phone = useMediaQuery(PHONE);
 
   const meta = useQuery({ queryKey: ["kb", "meta"], queryFn: fetchKbMeta });
   const entries = useQuery({
@@ -36,25 +41,7 @@ export function KbListPage() {
     <section>
       <div className="page-head">
         <h1>{t("kb.listTitle")}</h1>
-        {meta.data && (
-          <div className="counts" data-testid="kb-counts">
-            <span>
-              <b>{meta.data.counts.total}</b> {t("kb.counts.total")}
-            </span>
-            <span>
-              <b>{meta.data.counts.needs_review}</b> {t("kb.counts.needsReview")}
-            </span>
-            <span>
-              <b>{meta.data.counts.approved}</b> {t("kb.counts.approved")}
-            </span>
-            <span>
-              <b>{meta.data.counts.uz_draft}</b> {t("kb.counts.uzDraft")}
-            </span>
-            <span>
-              <b>{meta.data.counts.uz_approved}</b> {t("kb.counts.uzApproved")}
-            </span>
-          </div>
-        )}
+        {meta.data && <KbCounts counts={meta.data.counts} />}
       </div>
 
       <form className="filters" onSubmit={onSearch}>
@@ -136,50 +123,62 @@ export function KbListPage() {
       {entries.isPending && <Loading />}
       {entries.data && (
         <>
-          <table className="table kb-table" data-testid="kb-table">
-            <thead>
-              <tr>
-                <th className="num">{t("kb.columns.number")}</th>
-                <th>{t("kb.columns.section")}</th>
-                <th>{t("kb.columns.question")}</th>
-                <th>{t("kb.columns.riskTier")}</th>
-                <th>{t("kb.columns.needsReview")}</th>
-                <th>{t("kb.columns.approved")}</th>
-                <th>{t("kb.columns.uzStatus")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.data.items.length === 0 && (
-                <EmptyRow colSpan={7} />
-              )}
-              {entries.data.items.map((e) => (
-                <tr key={e.number} className={e.active ? "" : "inactive"} data-number={e.number}>
-                  <td className="num">
-                    <Link to={`/kb/${e.number}${filterQuery}`}>Q{e.number}</Link>
-                  </td>
-                  <td className="section">{e.section}</td>
-                  <td className="text">
-                    <Link to={`/kb/${e.number}${filterQuery}`}>{e.question_ru}</Link>
-                  </td>
-                  <td className="num">{e.risk_tier}</td>
-                  <td>{e.needs_review && <Badge tone="warn">{t("kb.badges.needsReview")}</Badge>}</td>
-                  <td>
-                    {e.approved ? (
-                      <Badge tone="ok">{t("kb.filters.approvedYes")}</Badge>
-                    ) : (
-                      <span className="muted">{t("common.dash")}</span>
-                    )}
-                  </td>
-                  <td>
-                    <Badge tone={uzTone(e.uz_status)}>{t(`enums.uzStatus.${e.uz_status}`)}</Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {phone ? (
+            <KbCards entries={entries.data.items} filterQuery={filterQuery} />
+          ) : (
+            <KbTable entries={entries.data.items} filterQuery={filterQuery} />
+          )}
           <Pager page={page} pageSize={PAGE_SIZE} total={entries.data.total} onPage={setPage} />
         </>
       )}
     </section>
+  );
+}
+
+/** The desktop list: one row per entry. */
+function KbTable({ entries, filterQuery }: { entries: KbListItem[]; filterQuery: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="table-scroll">
+      <table className="table kb-table" data-testid="kb-table">
+        <thead>
+          <tr>
+            <th className="num">{t("kb.columns.number")}</th>
+            <th>{t("kb.columns.section")}</th>
+            <th>{t("kb.columns.question")}</th>
+            <th>{t("kb.columns.riskTier")}</th>
+            <th>{t("kb.columns.needsReview")}</th>
+            <th>{t("kb.columns.approved")}</th>
+            <th>{t("kb.columns.uzStatus")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.length === 0 && <EmptyRow colSpan={7} />}
+          {entries.map((e) => (
+            <tr key={e.number} className={e.active ? "" : "inactive"} data-number={e.number}>
+              <td className="num">
+                <Link to={`/kb/${e.number}${filterQuery}`}>Q{e.number}</Link>
+              </td>
+              <td className="section">{e.section}</td>
+              <td className="text">
+                <Link to={`/kb/${e.number}${filterQuery}`}>{e.question_ru}</Link>
+              </td>
+              <td className="num">{e.risk_tier}</td>
+              <td>{e.needs_review && <Badge tone="warn">{t("kb.badges.needsReview")}</Badge>}</td>
+              <td>
+                {e.approved ? (
+                  <Badge tone="ok">{t("kb.filters.approvedYes")}</Badge>
+                ) : (
+                  <span className="muted">{t("common.dash")}</span>
+                )}
+              </td>
+              <td>
+                <Badge tone={uzTone(e.uz_status)}>{t(`enums.uzStatus.${e.uz_status}`)}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

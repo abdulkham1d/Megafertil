@@ -1,7 +1,9 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Turn } from "../../api/types";
 import { renderWithProviders } from "../../test/render";
+import { mockScreenWidth } from "../../test/media";
 import { Transcript } from "./Transcript";
 
 const turns: Turn[] = [
@@ -97,5 +99,75 @@ describe("Transcript", () => {
   it("says so when there are no turns", () => {
     renderWithProviders(<Transcript turns={[]} />);
     expect(screen.getByText("Реплик нет.")).toBeInTheDocument();
+  });
+});
+
+describe("Transcript on a wide screen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the table at 1024px", () => {
+    mockScreenWidth(1024);
+    renderWithProviders(<Transcript turns={turns} />);
+    expect(screen.getByTestId("transcript")).toHaveAttribute("data-layout", "table");
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+  });
+});
+
+describe("Transcript on a phone (390px)", () => {
+  beforeEach(() => mockScreenWidth(390));
+  afterEach(() => vi.unstubAllGlobals());
+
+  function cards() {
+    const list = screen.getByTestId("transcript");
+    expect(list).toHaveAttribute("data-layout", "cards");
+    return within(list).getAllByRole("listitem");
+  }
+
+  it("stacks one card per turn instead of the table", () => {
+    renderWithProviders(<Transcript turns={turns} />);
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(cards()).toHaveLength(3);
+  });
+
+  it("puts speaker, language and time on the head line and the text under it", () => {
+    renderWithProviders(<Transcript turns={turns} />);
+    const caller = cards()[1]!;
+    expect(caller).toHaveClass("turn-caller");
+    const head = caller.querySelector(".turn-head") as HTMLElement;
+    expect(within(head).getByText("Абонент")).toBeInTheDocument();
+    expect(within(head).getByText("рус")).toBeInTheDocument();
+    expect(within(head).getByText("1:05")).toBeInTheDocument();
+    expect(within(caller).getByText("Как хранить препарат?")).toHaveClass("turn-text");
+  });
+
+  it("shows intent, state, KB link, score and latency as chips", () => {
+    renderWithProviders(<Transcript turns={turns} />);
+    const [greeting, question, answer] = cards();
+    expect(within(question!).getByText("вопрос о препарате")).toBeInTheDocument();
+    expect(within(question!).getByText("Вопросы")).toBeInTheDocument();
+    const link = within(answer!).getByRole("link", { name: "Q512" });
+    expect(link).toHaveAttribute("href", "/kb/512");
+    expect(link).toHaveClass("chip-kb");
+    expect(within(answer!).getByText("0.93")).toBeInTheDocument();
+    expect(within(answer!).getByText("812 мс")).toBeInTheDocument();
+    expect(within(greeting!).getByText("—")).toBeInTheDocument(); // agent turn without an entry
+    expect(within(question!).queryByText("—")).toBeNull(); // caller turns show nothing
+  });
+
+  it("folds the stages behind a closed disclosure that opens on tap", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Transcript turns={turns} />);
+    const [greeting, question, answer] = cards();
+    expect(greeting!.querySelector("details")).toBeNull(); // no stages, no disclosure
+    const details = answer!.querySelector("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    const summary = within(details).getByText("Этапы");
+    expect(within(details).getByText("· прервана")).toHaveClass("stage-interrupted");
+    const interrupted = within(details).getByText("прервана 2741");
+    expect(interrupted).toHaveAttribute("title", "прервана на 2741 мс");
+    expect(within(details).getByText("LLM 1200")).toBeInTheDocument();
+    expect(within(question!).getByText("STT 2455")).toBeInTheDocument();
+    await user.click(summary);
+    expect(details.open).toBe(true);
   });
 });

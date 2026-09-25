@@ -26,16 +26,22 @@ export function CallPage() {
   if (call.isError) return <ErrorLine error={call.error} onRetry={() => call.refetch()} />;
   const c = call.data;
   const intake = Object.entries(c.intake_json);
-  const facts: [string, string][] = [
-    [t("calls.header.started"), formatDateTime(c.started_at)],
-    [t("calls.header.ended"), formatDateTime(c.ended_at) || t("common.dash")],
-    [t("calls.header.duration"), formatDuration(c.duration_s) || t("common.dash")],
-    [t("calls.header.direction"), t(`enums.direction.${c.direction}`)],
-    [t("calls.header.from"), c.from_number],
-    [t("calls.header.to"), c.to_number],
-    [t("calls.header.lang"), t(`enums.language.${c.language_detected}`)],
-    [t("calls.header.finalState"), t(`enums.state.${c.final_state}`)],
-    [t("calls.header.lead"), c.lead ? `${c.lead.name} · ${c.lead.phone}` : t("common.dash")],
+  // `wide` facts take both columns of the phone grid (responsive.css)
+  const facts: { label: string; value: string; wide?: boolean }[] = [
+    { label: t("calls.header.started"), value: formatDateTime(c.started_at) },
+    { label: t("calls.header.ended"), value: formatDateTime(c.ended_at) || t("common.dash") },
+    { label: t("calls.header.duration"), value: formatDuration(c.duration_s) || t("common.dash") },
+    { label: t("calls.header.direction"), value: t(`enums.direction.${c.direction}`) },
+    { label: t("calls.header.from"), value: c.from_number },
+    { label: t("calls.header.to"), value: c.to_number },
+    { label: t("calls.header.lang"), value: t(`enums.language.${c.language_detected}`) },
+    { label: t("calls.header.finalState"), value: t(`enums.state.${c.final_state}`) },
+    {
+      label: t("calls.header.lead"),
+      // a lead from a call may have no name yet: show the phone alone, not "· phone"
+      value: c.lead ? [c.lead.name, c.lead.phone].filter(Boolean).join(" · ") : t("common.dash"),
+      wide: true,
+    },
   ];
 
   return (
@@ -56,10 +62,10 @@ export function CallPage() {
       </div>
 
       <dl className="facts">
-        {facts.map(([label, value]) => (
-          <div className="fact" key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
+        {facts.map((fact) => (
+          <div className={fact.wide ? "fact fact-wide" : "fact"} key={fact.label}>
+            <dt>{fact.label}</dt>
+            <dd>{fact.value}</dd>
           </div>
         ))}
       </dl>
@@ -79,16 +85,14 @@ export function CallPage() {
           {intake.length === 0 ? (
             <p className="muted">{t("calls.intakeEmpty")}</p>
           ) : (
-            <table className="table compact" data-testid="intake">
-              <tbody>
-                {intake.map(([key, value]) => (
-                  <tr key={key}>
-                    <th>{key}</th>
-                    <td>{intakeValue(value)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <dl className="kv" data-testid="intake">
+              {intake.map(([key, value]) => (
+                <div key={key}>
+                  <dt>{key}</dt>
+                  <dd>{intakeValue(value)}</dd>
+                </div>
+              ))}
+            </dl>
           )}
         </section>
 

@@ -177,7 +177,7 @@ export function KbEntryPage() {
         onClearReview={() => doClear.mutate()}
       />
 
-      <p className="muted small">{t("kb.shortcuts")}</p>
+      <p className="muted small kbd-hint">{t("kb.shortcuts")}</p>
 
       <section className="history">
         <h2>{t("kb.history")}</h2>
