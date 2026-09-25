@@ -1,7 +1,8 @@
 // The order form (TZ §14): pack, quantity, name, phone, region / district / address,
 // delivery method, comment → POST /api/public/orders → thank-you with the manager step.
 // Funnel: checkout_started on the first interaction, checkout_abandoned on pagehide
-// while unfinished, order_placed on success. Prices come from the API; a pack without
+// while unfinished; order_placed is recorded by the CRM with the order's lead, so the
+// browser never sends it (docs/DECISIONS.md). Prices come from the API; a pack without
 // a public price shows "price on request" and the order still goes through.
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -91,7 +92,6 @@ export function OrderForm({ variants, settings, locale, initialVariantId = null 
       });
       placedRef.current = true;
       setPlaced(out);
-      track("order_placed", locale);
       window.scrollTo({ top: 0 });
     } catch (e) {
       setError(e instanceof ApiError && e.status === 429 ? t("form.tooMany") : t("order.error"));

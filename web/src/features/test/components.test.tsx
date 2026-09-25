@@ -58,6 +58,29 @@ describe("ResultView", () => {
     expect(onWantsContact).toHaveBeenCalledWith(true);
   });
 
+  it("asks Ha / Yo'q straight after the result text, before the order and learn-more links", () => {
+    renderWithLocale(<ResultView result={productResult} onWantsContact={vi.fn()} />, "ru");
+    const card = screen.getByTestId("contact-question");
+    const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByText(productResult.no_guarantee), card)).toBe(true);
+    expect(follows(card, screen.getByTestId("cta-order"))).toBe(true);
+    expect(follows(card, screen.getByTestId("cta-learn"))).toBe(true);
+    expect(card).toContainElement(screen.getByTestId("contact-yes"));
+    // the Ha card is the one primary action; the links below are secondary
+    expect(screen.getByTestId("contact-yes")).toHaveClass("btn-primary");
+    expect(screen.getByTestId("cta-order")).not.toHaveClass("btn-primary");
+  });
+
+  it("after Ha the contact form takes the card's place, still above the links", () => {
+    renderWithLocale(
+      <ResultView result={productResult} onWantsContact={vi.fn()} decided="yes" contact={<div data-testid="slot">form</div>} />,
+      "ru",
+    );
+    expect(screen.queryByTestId("contact-question")).toBeNull();
+    const slot = screen.getByTestId("slot");
+    expect(Boolean(slot.compareDocumentPosition(screen.getByTestId("cta-order")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
   it("never offers an order on specialist results and records a No", async () => {
     const user = userEvent.setup();
     const onWantsContact = vi.fn();

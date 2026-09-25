@@ -31,6 +31,7 @@ from website.services import (
     OrderIn,
     get_or_create_visit,
     lead_for_visit,
+    link_finished_test,
     notify_manager_async,
     place_order,
     record_events,
@@ -337,11 +338,26 @@ class EventsIn(AttributionSchema):
     events: list[EventIn] = Field(min_length=1, max_length=20)
 
 
+# Recorded by the server where they happen (session start, finish, order, callback) with
+# the right lead; a browser copy would count them twice, so it is dropped, not rejected
+# (an old cached bundle still sends order_placed / callback_requested).
+SERVER_EVENTS = frozenset(
+    {
+        EventName.TEST_STARTED,
+        EventName.TEST_FINISHED,
+        EventName.ORDER_PLACED,
+        EventName.CALLBACK_REQUESTED,
+    }
+)
+
+
 @router.post("/events", response={204: None}, summary="Funnel events, batched")
 def api_events(request: HttpRequest, payload: EventsIn):
     enforce_rate_limit(request, "autosave")
     visit = get_or_create_visit(payload.to_attribution())
-    record_events(visit, [e.model_dump() for e in payload.events], lead_for_visit(visit))
+    events = [e.model_dump() for e in payload.events if e.event not in SERVER_EVENTS]
+    if events:
+        record_events(visit, events, lead_for_visit(visit))
     return Status(204, None)
 
 
@@ -370,6 +386,8 @@ def api_callback(request: HttpRequest, payload: CallbackIn):
         lead = resolve_lead(
             LeadIn(phone=payload.phone, name=payload.name.strip(), lang=payload.lang, visit=visit)
         )
+        # a test finished in this visit without «Ha» still belongs to this person
+        link_finished_test(lead, visit)
         record_events(
             visit,
             [

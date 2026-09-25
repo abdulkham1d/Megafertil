@@ -7,6 +7,8 @@ import { OrderForm } from "./OrderForm";
 
 const api = vi.hoisted(() => ({ placeOrder: vi.fn() }));
 vi.mock("#src/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("#src/lib/api")>()), ...api }));
+const attribution = vi.hoisted(() => ({ track: vi.fn(), trackBeacon: vi.fn() }));
+vi.mock("#src/lib/attribution", async (importOriginal) => ({ ...(await importOriginal<typeof import("#src/lib/attribution")>()), ...attribution }));
 
 const variants: ProductVariant[] = [
   { id: 1, sku: "MF-180", title: "180 капсул", capsules: 180, price: 1250000, old_price: null },
@@ -17,6 +19,8 @@ const settings: SiteSettings = { brand_name: "MegaFertil", phone: "", telegram: 
 describe("OrderForm", () => {
   beforeEach(() => {
     api.placeOrder.mockReset().mockResolvedValue({ id: "o-1", amount: 2500000, currency: "UZS" });
+    attribution.track.mockReset();
+    attribution.trackBeacon.mockReset();
     window.sessionStorage.clear();
   });
 
@@ -62,6 +66,9 @@ describe("OrderForm", () => {
       lang: "uz",
       website: "",
     });
+    // checkout_started is the browser's; order_placed is recorded by the server with the lead
+    expect(attribution.track).toHaveBeenCalledWith("checkout_started", "uz");
+    expect(attribution.track.mock.calls.map((call) => call[0])).not.toContain("order_placed");
   });
 
   it("pickup needs no address", async () => {

@@ -1036,3 +1036,8 @@ msgstr "UTM-источник"
 
 msgid "UTM campaign"
 msgstr "UTM-кампания"
+
+# Lead: the person's name column (2026-09-24)
+
+msgid "person name"
+msgstr "Имя"

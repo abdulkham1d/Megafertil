@@ -1,6 +1,7 @@
 // The free test (TZ §4): intro → 15 screens → result → Ha / Yo'q → contact → thanks.
 // Answers are autosaved after every screen; the session id lives in localStorage so
 // an interrupted test resumes. The verdict is computed by the CRM (routing engine).
+// After «Ha» the contact form replaces the question and receives focus.
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { m } from "motion/react";
@@ -50,13 +51,26 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
   const stateRef = useRef(state);
   stateRef.current = state;
   const headingRef = useRef<HTMLElement | null>(null);
+  const contactRef = useRef<HTMLDivElement | null>(null);
+  const declinedRef = useRef<HTMLElement | null>(null);
   // 1 = forward, -1 = back: the next question enters from the side the reader is moving to
   const direction = useRef(1);
 
   // Each new screen moves focus to its heading, so keyboard and screen-reader users
-  // hear where they are (scrolling alone only helps sighted users).
+  // hear where they are (scrolling alone only helps sighted users). After «Ha» the
+  // contact form is the next step: it scrolls into view and its first field gets focus.
+  // After «Yo'q» the confirmation that replaced the card gets focus, so it is announced.
   useEffect(() => {
     if (state.stage === "intro") return;
+    if (state.stage === "contact") {
+      revealContactForm(contactRef.current);
+      return;
+    }
+    if (state.stage === "declined" && declinedRef.current) {
+      declinedRef.current.focus({ preventScroll: true });
+      declinedRef.current.scrollIntoView?.({ block: "nearest" });
+      return;
+    }
     headingRef.current?.focus({ preventScroll: false });
   }, [state.stage, state.index]);
 
@@ -183,17 +197,25 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
   }
 
   if (state.stage === "result" || state.stage === "declined") {
-    return result ? <ResultView result={result} onWantsContact={wantsContact} decided={decided} headingRef={headingRef} /> : null;
+    return result ? (
+      <ResultView result={result} onWantsContact={wantsContact} decided={decided} headingRef={headingRef} declinedRef={declinedRef} />
+    ) : null;
   }
 
   if (state.stage === "contact" && result) {
     return (
-      <div>
-        <ResultView result={result} onWantsContact={wantsContact} decided="yes" headingRef={headingRef} />
-        <div className="mt-6">
-          <ContactForm title={t("test.contact.title")} busy={busy} error={state.error} onSubmit={submitContact} />
-        </div>
-      </div>
+      <ResultView
+        result={result}
+        onWantsContact={wantsContact}
+        decided="yes"
+        headingRef={headingRef}
+        contact={
+          // scroll-mt clears the sticky header when the form scrolls to the top
+          <div ref={contactRef} className="mt-8 scroll-mt-24">
+            <ContactForm title={t("test.contact.title")} busy={busy} error={state.error} onSubmit={submitContact} />
+          </div>
+        }
+      />
     );
   }
 
@@ -276,4 +298,15 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
       </div>
     </div>
   );
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
+/** Brings the contact form into view (instantly under reduced motion) and focuses its name field. */
+function revealContactForm(box: HTMLElement | null): void {
+  if (!box) return;
+  box.scrollIntoView({ behavior: prefersReducedMotion() ? "instant" : "smooth", block: "start" });
+  box.querySelector<HTMLInputElement>("input[name='name']")?.focus({ preventScroll: true });
 }

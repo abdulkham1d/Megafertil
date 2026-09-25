@@ -229,7 +229,8 @@ def evaluate(definition: Definition, answers: dict[str, str]) -> Outcome:
 def result_payload(definition: Definition, verdict: str, kb: tuple[int, ...], lang: Lang) -> dict:
     """What the site shows: the title, the KB texts (verbatim), the no-guarantee line
     for product results, and the CTA kind. Uzbek falls back to the definition's draft
-    line when the KB entry has no approved Uzbek text (rule 11)."""
+    line when the KB entry has no approved Uzbek text (rule 11). A product result whose
+    no-guarantee line cannot be shown gets the consult CTA (rule 8)."""
     spec = definition.results[verdict]
     entries = {
         e.number: e
@@ -250,6 +251,7 @@ def result_payload(definition: Definition, verdict: str, kb: tuple[int, ...], la
     if not paragraphs and lang == "uz":
         paragraphs.append(spec.uz)
     no_guarantee = ""
+    cta = spec.cta
     if spec.cta == "product":
         entry = entries.get(definition.no_guarantee_kb)
         if entry is not None:
@@ -258,9 +260,13 @@ def result_payload(definition: Definition, verdict: str, kb: tuple[int, ...], la
                 if lang == "ru"
                 else (entry.answer_uz if entry.speakable_in("uz") else "")
             )
+        # Rule 8: no product close without the no-guarantee line. Until Q9 is approved in
+        # this language the result offers a consultation instead of an order.
+        if not no_guarantee:
+            cta = "consult"
     return {
         "result_key": spec.key,
-        "cta": spec.cta,
+        "cta": cta,
         "title": getattr(spec.title, lang),
         "paragraphs": paragraphs,
         "no_guarantee": no_guarantee,

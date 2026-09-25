@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TestDefinition, TestResult } from "#src/lib/api";
 import { renderWithLocale } from "#src/test/render";
 import { TestWizard } from "./TestWizard";
@@ -34,6 +34,9 @@ const result: TestResult = {
   kb: [79, 9],
 };
 
+// jsdom has no layout (and no scrollIntoView): each test records the scroll requests
+const originalScrollIntoView = Element.prototype.scrollIntoView;
+
 describe("TestWizard", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -41,7 +44,24 @@ describe("TestWizard", () => {
     api.saveTestAnswers.mockReset().mockResolvedValue({ id: "sess-1", finished: false, answered: [], result_key: null });
     api.finishTestSession.mockReset().mockResolvedValue(result);
     api.sendTestContact.mockReset().mockResolvedValue({ ok: true });
+    Element.prototype.scrollIntoView = vi.fn();
   });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+    vi.unstubAllGlobals();
+  });
+
+  async function reachResult(user: ReturnType<typeof userEvent.setup>) {
+    renderWithLocale(<TestWizard definition={definition} locale="uz" />, "uz");
+    await user.click(screen.getByTestId("test-start"));
+    await screen.findByRole("radiogroup");
+    await user.click(screen.getByRole("radio", { name: "Ikkalamiz" }));
+    await user.click(screen.getByTestId("test-next"));
+    await user.click(screen.getByRole("radio", { name: "Yo'q" }));
+    await user.click(screen.getByTestId("test-next"));
+    await screen.findByTestId("test-result");
+  }
 
   it("starts a session, autosaves every screen, finishes and shows the server result", async () => {
     const user = userEvent.setup();
@@ -91,6 +111,38 @@ describe("TestWizard", () => {
     await user.click(screen.getByTestId("test-next"));
     await screen.findByTestId("test-result");
     expect(api.saveTestAnswers).toHaveBeenLastCalledWith("old-1", { planning: "female", pregnant: "yes" });
+  });
+
+  it("after Ha, focus moves to the contact form's name field and the form scrolls into view", async () => {
+    const user = userEvent.setup();
+    await reachResult(user);
+    const scroll = vi.mocked(Element.prototype.scrollIntoView);
+    scroll.mockClear();
+    await user.click(screen.getByTestId("contact-yes"));
+    const form = await screen.findByTestId("contact-form");
+    await waitFor(() => expect(screen.getByLabelText("Ismingiz")).toHaveFocus());
+    expect(scroll).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(scroll.mock.contexts[0]).toContainElement(form);
+    // the form sits where the Ha card was, above the order and learn-more links
+    expect(Boolean(form.compareDocumentPosition(screen.getByTestId("cta-learn")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it("after Yo'q, focus moves to the confirmation, which is announced, not back to the title", async () => {
+    const user = userEvent.setup();
+    await reachResult(user);
+    await user.click(screen.getByTestId("contact-no"));
+    const declined = await screen.findByTestId("declined");
+    await waitFor(() => expect(declined).toHaveFocus());
+    expect(declined).toHaveAttribute("role", "status");
+  });
+
+  it("does not smooth-scroll to the contact form when the reader prefers reduced motion", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+    const user = userEvent.setup();
+    await reachResult(user);
+    await user.click(screen.getByTestId("contact-yes"));
+    await waitFor(() => expect(screen.getByLabelText("Ismingiz")).toHaveFocus());
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
   });
 
   it("a failed finish shows the error and keeps the answers", async () => {

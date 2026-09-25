@@ -256,6 +256,27 @@ def test_hard_stop_result_has_no_product_cta_and_uz_falls_back_to_draft(
 
 
 @pytest.mark.django_db
+def test_product_result_without_the_no_guarantee_line_offers_no_order(
+    approved_definition, kb_entries, admin_user
+):
+    """Rule 8: no product close without Q9. In Uzbek, Q9 is shown only once its Uzbek
+    text is approved; until then the result offers a consultation, not an order."""
+    client = Client()
+    sid = post(client, "/test/sessions", {**ATTR, "lang": "uz"}).json()["id"]
+    put(client, f"/test/sessions/{sid}/answers", {"answers": FULL_ANSWERS})
+    result = post(client, f"/test/sessions/{sid}/finish", {"lang": "uz"}).json()
+    assert result["result_key"] == "product" and result["no_guarantee"] == ""
+    assert result["cta"] == "consult"
+    assert TestSubmission.objects.get(pk=sid).verdict == "RECOMMEND_PRODUCT"
+
+    q9 = kb_entries[9]
+    q9.save_uz_draft(admin_user, "Kafolat bormi?", "Mutaxassis 100% kafolat bermaydi.")
+    assert q9.approve_uz(admin_user)
+    result = post(client, f"/test/sessions/{sid}/finish", {"lang": "uz"}).json()
+    assert result["cta"] == "product" and result["no_guarantee"] == q9.answer_uz
+
+
+@pytest.mark.django_db
 def test_contact_no_and_honeypot(approved_definition, kb_entries):
     client = Client()
     sid = post(client, "/test/sessions", {**ATTR, "lang": "ru"}).json()["id"]

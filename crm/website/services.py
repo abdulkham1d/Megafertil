@@ -1,5 +1,6 @@
 """Website domain operations shared by the public API and admin: visits, one-lead-per-
-person resolution, orders, and the manager notification hand-off."""
+person resolution (with the utm backfill), linking a finished test to its lead, orders,
+and the manager notification hand-off."""
 
 from __future__ import annotations
 
@@ -69,10 +70,36 @@ class LeadIn:
     extra: dict = field(default_factory=dict)
 
 
+UTM_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")
+
+
+def _backfill_attribution(lead: Lead, visit: Visit | None) -> list[str]:
+    """Copy the visit's attribution onto a lead that has none. Only when all five utm
+    fields of the lead are empty and the visit carries at least one utm value; referrer
+    and landing path come along when the lead's are empty. Never overwrites a value.
+    Returns the changed field names (the caller saves)."""
+    if visit is None or any(getattr(lead, f) for f in UTM_FIELDS):
+        return []
+    if not any(getattr(visit, f) for f in UTM_FIELDS):
+        return []
+    changed: list[str] = []
+    for name in (*UTM_FIELDS, "referrer", "landing_path"):
+        value = getattr(visit, name)
+        if value and not getattr(lead, name):
+            setattr(lead, name, value)
+            changed.append(name)
+    return changed
+
+
 @transaction.atomic
 def resolve_lead(data: LeadIn, submission: TestSubmission | None = None) -> Lead:
     """One Lead per person: the test session's lead, else the latest lead with this
-    phone, else a new row carrying the visit's attribution (docs/DECISIONS.md)."""
+    phone, else a new row carrying the visit's attribution (docs/DECISIONS.md).
+
+    An existing lead gets the visit's session id when it has none, the new name, the
+    `extra` profile fields it is missing, and the visit's utm / referrer / landing path
+    when the lead has no utm at all (`_backfill_attribution`). A non-empty value on
+    the lead is never overwritten."""
     lead: Lead | None = submission.lead if submission is not None else None
     if lead is None:
         lead = Lead.objects.filter(phone=data.phone).order_by("-created_at").first()
@@ -99,6 +126,7 @@ def resolve_lead(data: LeadIn, submission: TestSubmission | None = None) -> Lead
         if value and not getattr(lead, key):
             setattr(lead, key, value)
             changed.append(key)
+    changed.extend(f for f in _backfill_attribution(lead, data.visit) if f not in changed)
     if changed:
         lead.save(update_fields=[*changed, "updated_at"])
     return lead
@@ -128,6 +156,34 @@ def record_events(visit: Visit, events: list[dict], lead: Lead | None = None) ->
     FunnelEvent.objects.bulk_create(rows)
     Visit.objects.filter(pk=visit.pk).update(events_count=visit.events_count + len(rows))
     return len(rows)
+
+
+def link_finished_test(lead: Lead, visit: Visit | None) -> TestSubmission | None:
+    """The visitor finished the free test but left the result without «Ha», then sent
+    the callback or the order form from the same browser session: link the visit's most
+    recent finished test that has no lead yet to this lead and move the lead forward to
+    `test_done`. `Lead.advance_status` is forward-only, so a lead already further along
+    (or closed) keeps its status; `wants_contact` stays as the visitor left it. A test
+    already linked to a lead is never re-linked. Call inside the caller's transaction.
+    Returns the linked submission, or None."""
+    if visit is None:
+        return None
+    submission = (
+        TestSubmission.objects.filter(visit=visit, lead__isnull=True, finished_at__isnull=False)
+        .order_by("-finished_at", "-started_at")
+        .first()
+    )
+    if submission is None:
+        return None
+    # conditional update: a concurrent request that linked it first wins
+    linked = TestSubmission.objects.filter(pk=submission.pk, lead__isnull=True).update(
+        lead=lead, updated_at=timezone.now()
+    )
+    if not linked:
+        return None
+    submission.lead = lead
+    lead.advance_status(LeadStatus.TEST_DONE)
+    return submission
 
 
 def lead_for_visit(visit: Visit | None) -> Lead | None:
@@ -160,7 +216,9 @@ class OrderIn:
 @transaction.atomic
 def place_order(data: OrderIn, visit: Visit | None) -> Order:
     """Order + lead (status forward to order_placed, or repeat when the phone already
-    ordered), prices snapshotted from the variant, then the manager is notified."""
+    ordered), prices snapshotted from the variant, then the manager is notified. A test
+    finished in the same visit without «Ha» is linked to the lead first
+    (`link_finished_test`)."""
     previous_orders = Order.objects.filter(phone=data.phone).exists()
     lead = resolve_lead(
         LeadIn(
@@ -171,6 +229,7 @@ def place_order(data: OrderIn, visit: Visit | None) -> Order:
             extra={"region": data.region, "district": data.district, "interest": data.variant.sku},
         )
     )
+    link_finished_test(lead, visit)
     unit_price = data.variant.price
     amount = unit_price * data.quantity if unit_price is not None else None
     order = Order.objects.create(

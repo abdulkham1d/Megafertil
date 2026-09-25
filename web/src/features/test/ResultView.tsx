@@ -1,7 +1,9 @@
 // The result screen: the KB texts the routing engine named, the Q9 line for product
-// results, the CTA that matches the verdict (never an order button on specialist or
-// hard-stop results — CLAUDE.md rules 3 and 8), then the Ha / Yo'q question.
-import type { MutableRefObject } from "react";
+// results, then the Ha / Yo'q question as the one primary action (on a phone it must be
+// reached before any link away), then the CTA that matches the verdict (never an order
+// button on specialist or hard-stop results — CLAUDE.md rules 3 and 8). After «Ha» the
+// contact form takes the question's place.
+import type { MutableRefObject, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "#src/components/Link";
 import type { TestResult } from "#src/lib/api";
@@ -11,9 +13,13 @@ interface ResultViewProps {
   onWantsContact: (yes: boolean) => void;
   decided?: "yes" | "no" | null;
   headingRef?: MutableRefObject<HTMLElement | null>;
+  /** The «Yo'q» confirmation; the wizard focuses it so it is announced where the card was. */
+  declinedRef?: MutableRefObject<HTMLElement | null>;
+  /** Rendered in place of the Ha / Yo'q card once the visitor said «Ha». */
+  contact?: ReactNode;
 }
 
-export function ResultView({ result, onWantsContact, decided = null, headingRef }: ResultViewProps) {
+export function ResultView({ result, onWantsContact, decided = null, headingRef, declinedRef, contact = null }: ResultViewProps) {
   const { t } = useTranslation();
   return (
     <div data-testid="test-result">
@@ -35,15 +41,8 @@ export function ResultView({ result, onWantsContact, decided = null, headingRef 
       </div>
       <p className="mt-4 text-sm text-muted">{t("test.result.disclaimer")}</p>
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        {result.cta === "product" && (
-          <Link href="/order" className="btn-primary" data-testid="cta-order">{t("cta.order")}</Link>
-        )}
-        <Link href="/megafertil" className="btn-secondary" data-testid="cta-learn">{t("cta.learnMore")}</Link>
-      </div>
-
       {decided === null ? (
-        <div className="card mt-8 p-5" role="group" aria-labelledby="wants-contact">
+        <div className="card mt-8 border-2 border-accent p-5 md:p-6" role="group" aria-labelledby="wants-contact" data-testid="contact-question">
           <p id="wants-contact" className="text-xl font-semibold">{t("test.result.question")}</p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <button type="button" className="btn-primary" onClick={() => onWantsContact(true)} data-testid="contact-yes">
@@ -55,8 +54,27 @@ export function ResultView({ result, onWantsContact, decided = null, headingRef 
           </div>
         </div>
       ) : decided === "no" ? (
-        <p className="mt-8 text-ink-soft" data-testid="declined">{t("test.contact.declined")}</p>
-      ) : null}
+        <p
+          className="mt-8 text-ink-soft outline-none"
+          data-testid="declined"
+          role="status"
+          tabIndex={-1}
+          ref={(el) => {
+            if (declinedRef) declinedRef.current = el;
+          }}
+        >
+          {t("test.contact.declined")}
+        </p>
+      ) : (
+        contact
+      )}
+
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row" data-testid="result-ctas">
+        {result.cta === "product" && (
+          <Link href="/order" className="btn-secondary" data-testid="cta-order">{t("cta.order")}</Link>
+        )}
+        <Link href="/megafertil" className="btn-ghost" data-testid="cta-learn">{t("cta.learnMore")}</Link>
+      </div>
     </div>
   );
 }

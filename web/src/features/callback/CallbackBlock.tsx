@@ -1,11 +1,12 @@
 // "Get a consultation" in Phase 3b-2a = a callback request handled by a manager
 // (the AI consultant widget is 3b-2b). Used on /consultation and when the test is
-// not available yet.
+// not available yet. The CRM records callback_requested with the lead (and links a test
+// finished in the same visit), so the browser sends no funnel event of its own.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { requestCallback } from "#src/lib/api";
 import { CheckDraw } from "#src/motion/CheckDraw";
-import { captureAttribution, track } from "#src/lib/attribution";
+import { captureAttribution } from "#src/lib/attribution";
 import type { Locale } from "#src/lib/locale";
 import { ContactForm, type ContactValues } from "#src/features/test/ContactForm";
 
@@ -20,7 +21,6 @@ export function CallbackBlock({ locale, title }: { locale: Locale; title?: strin
     setError(null);
     try {
       await requestCallback({ ...captureAttribution(), ...values, lang: locale });
-      track("callback_requested", locale);
       setDone(true);
     } catch {
       setError(t("test.error"));
