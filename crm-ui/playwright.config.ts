@@ -12,7 +12,9 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:8080",
     browserName: "chromium",
     screenshot: "only-on-failure",
-    trace: "retain-on-failure",
+    // No traces: they record the values typed by fill(), and the smoke types the demo
+    // passwords into the login form. Failure screenshots mask password fields.
+    trace: "off",
   },
   outputDir: "test-results",
 });
