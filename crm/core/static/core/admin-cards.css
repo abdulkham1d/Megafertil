@@ -1,0 +1,419 @@
+/* ---------------------------------------------------------------------------------------
+   Phones below 576px (review at 390px, 2026-09-25). Sideways scrolling inside a box left
+   only the first two columns in view: the lead list showed phone and name, Статус was cut
+   and UTM three swipes away. */
+@media (max-width: 575.98px) {
+  /* Tables as cards: one card per row, one "label  value" line per cell. core/admin.js copies
+     each column's header text into data-label and sets .mf-cards on the change list, the
+     tabular inlines and the funnel report's tables; without the script they keep scrolling
+     inside their box. The header row stays in the document for screen readers. */
+  .table.mf-cards,
+  .table.mf-cards > tbody {
+    display: block;
+    width: 100%;
+  }
+  .table.mf-cards > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .table.mf-cards > tbody > tr {
+    position: relative;
+    display: block;
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+  }
+  .table.mf-cards > tbody > tr:last-child {
+    margin-bottom: 0;
+  }
+  /* align-content: the lines of a value (the rows below) sit together in the middle of a
+     line made taller by min-height, instead of sharing its height out */
+  .table.mf-cards > tbody > tr > * {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: center;
+    align-content: center;
+    min-height: 2rem;
+    padding: 0.25rem 0;
+    color: var(--bs-body-color);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .table.mf-cards > tbody > tr > * + * {
+    border-top: 1px solid var(--bs-border-color-translucent);
+  }
+  /* the label spans every line of the cell, so each part of the value (an input and its error
+     line, a text and a link) stacks in the value column */
+  .table.mf-cards > tbody > tr > [data-label]::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    align-self: start;
+    padding-top: 0.125rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--bs-secondary-color);
+    overflow-wrap: normal;
+  }
+  .table.mf-cards > tbody > tr > [data-label]:has(> input:not([type="hidden"]), > select, > .select2-container)::before {
+    align-self: center;
+    padding-top: 0;
+  }
+  .table.mf-cards > tbody > tr > :not([data-label]) {
+    display: block;
+    min-height: 0;
+  }
+  /* a file field (current file, its link, the picker) needs the card's width: the label on
+     its own line above it; beside the label the picker cut "No file chosen" to "No ...osen" */
+  .table.mf-cards > tbody > tr > [data-label]:has(input[type="file"]) {
+    display: block;
+  }
+  .table.mf-cards > tbody > tr > [data-label]:has(input[type="file"])::before {
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+  .table.mf-cards > tbody > tr > * > p {
+    margin: 0;
+  }
+  .table.mf-cards > tbody > tr > * > .help-block:empty {
+    display: none;
+  }
+
+  /* change list: the selection checkbox in the card's top right corner, a 44px target (a tap
+     beside the box toggles it, core/admin.js); a selected row is tinted */
+  #changelist .card:has(> .card-body > #result_list.mf-cards) {
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  #result_list.mf-cards > tbody > tr > td.action-checkbox {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-height: 0;
+    padding: 0 !important;
+    border: 0;
+  }
+  #result_list.mf-cards > tbody > tr > td.action-checkbox + * {
+    padding-right: 2.25rem;
+    border-top: 0;
+  }
+  #result_list.mf-cards > tbody > tr.selected {
+    background: var(--mf-indigo-soft);
+    border-color: var(--mf-indigo-text);
+  }
+  /* Sorting: the header row stays visible as one line of sort buttons that scrolls sideways
+     in its own box, "select all" first; a column that cannot be sorted is left to screen
+     readers. */
+  #result_list.mf-cards > thead {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.75rem;
+    overflow: visible;
+    clip-path: none;
+  }
+  #result_list.mf-cards > thead > tr {
+    display: flex;
+    gap: 0.5rem;
+    padding-bottom: 0.25rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  #result_list.mf-cards > thead > tr::-webkit-scrollbar {
+    display: none;
+  }
+  #result_list.mf-cards > thead > tr > th {
+    display: flex;
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 2.5rem;
+    padding: 0 !important;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 999px;
+    box-shadow: none;
+  }
+  #result_list.mf-cards > thead > tr > th > .text {
+    display: flex;
+    align-items: center;
+    padding: 0 0.875rem;
+  }
+  /* the whole button sorts, not only its word */
+  #result_list.mf-cards > thead > tr > th > .text > a:first-child {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    margin-left: -0.875rem;
+    padding-left: 0.875rem;
+  }
+  #result_list.mf-cards > thead > tr > th > .text > a:only-child {
+    margin-right: -0.875rem;
+    padding-right: 0.875rem;
+  }
+  #result_list.mf-cards > thead > tr > th:not(:has(a, input)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: -1px;
+    padding: 0 !important;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+  }
+  /* the column the list is sorted by (jazzmin marks it with a direction icon) */
+  #result_list.mf-cards > thead > tr > th:has(i[class*="fa-sort"]) {
+    border-color: var(--mf-indigo-text);
+  }
+
+  /* tabular inlines: the inputs fill the value column; the hidden id cell takes no room;
+     the error line and "Add another" are not cards */
+  .table.mf-cards > tbody > tr > td.original {
+    padding: 0;
+  }
+  .table.mf-cards > tbody > tr > td.original > p:not(:empty) {
+    padding-bottom: 0.25rem;
+    font-weight: 600;
+  }
+  .table.mf-cards > tbody > tr > td.original + * {
+    border-top: 0;
+  }
+  .table.mf-cards > tbody > tr > * input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  .table.mf-cards > tbody > tr > * select:not(.select2-hidden-accessible),
+  .table.mf-cards > tbody > tr > * textarea {
+    width: 100% !important;
+    max-width: 100%;
+    min-height: 2.5rem;
+  }
+  /* fields rendered without a widget class (the variant prices) look like the others */
+  .table.mf-cards > tbody > tr > * input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]) {
+    padding: 0.375rem 0.75rem;
+    line-height: 1.5;
+    color: var(--bs-body-color);
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+  }
+  /* a line holding a checkbox is a 44px target (a tap anywhere on it toggles the box) */
+  .table.mf-cards > tbody > tr > *:has(> input[type="checkbox"]) {
+    min-height: 2.75rem;
+  }
+  .table.mf-cards > tbody > tr > * .select2-container {
+    width: 100% !important;
+    max-width: 100%;
+  }
+  .table.mf-cards > tbody > tr > * .select2-selection--single {
+    min-height: 2.5rem;
+    display: flex;
+    align-items: center;
+  }
+  .table.mf-cards > tbody > tr.row-form-errors,
+  .table.mf-cards > tbody > tr.add-row {
+    margin-bottom: 0.5rem;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .table.mf-cards > tbody > tr.add-row {
+    margin: 0.75rem 0 0;
+  }
+  .inline-group .tabular .table.mf-cards .add-row a {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+  /* the funnel report's cards sit in a card without padding, where AdminLTE indents the
+     first and the last cell of a row (td:first-of-type; :nth-child(n) outweighs it) */
+  .card-body.p-0 > .table.mf-cards > tbody {
+    padding: 0.75rem;
+  }
+  .card-body.p-0 > .table.mf-cards > tbody > tr > td:nth-child(n),
+  .card-body.p-0 > .table.mf-cards > tbody > tr > th:nth-child(n) {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  /* the index: the model name level with its Add / Change buttons */
+  .dashboard #content-main .card .table td {
+    vertical-align: middle;
+  }
+
+  /* Touch targets: 40px for buttons, sidebar links, checkboxes and their labels. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+  }
+  .app-sidebar .sidebar-menu .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+  .change-form input[type="checkbox"],
+  .inline-group input[type="checkbox"],
+  #result_list input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    vertical-align: middle;
+  }
+  .change-form .form-group:has(input[type="checkbox"]) > .row > label,
+  .change-form label.vCheckboxLabel {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    margin-bottom: 0;
+  }
+  .change-form label.vCheckboxLabel {
+    padding-left: 0.375rem;
+  }
+}
+
+/* Call page transcript (11 columns) on a phone and on paper: one card per turn. The number,
+   time, speaker and language first, the text on its own line, then intent, state, KB entry,
+   score, latency and stages. */
+@media (max-width: 767.98px), print {
+  #call-transcript #transcript thead {
+    display: none;
+  }
+  #call-transcript #transcript,
+  #call-transcript #transcript tbody {
+    display: block;
+    width: 100%;
+  }
+  #call-transcript #transcript tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.625rem;
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  #call-transcript #transcript tr.agent {
+    background: var(--darkened-bg);
+  }
+  #call-transcript #transcript td {
+    padding: 0;
+    text-align: left;
+  }
+  #call-transcript #transcript td.text {
+    order: 1;
+    flex: 0 0 100%;
+    width: auto;
+    padding: 0.125rem 0 0.25rem;
+  }
+  #call-transcript #transcript td:nth-child(n + 6) {
+    order: 2;
+    font-size: 0.8125rem;
+    color: var(--bs-secondary-color);
+  }
+}
+
+/* Top bar: the two model search boxes squeeze the header on a phone; the change lists
+   have their own search. Up to 767px, not only below 576px: from 576px the top links show
+   as well and left the boxes 20-150px wide (a phone in landscape). */
+@media (max-width: 767.98px) {
+  #jazzy-navbar .container-fluid > form {
+    display: none !important;
+  }
+}
+
+/* Print (the owner printed the product page to PDF): paper is narrower than AdminLTE's menu
+   breakpoint, so the open menu was printed over the form, and a scroll box cannot scroll on
+   paper. Print the content only, with the wide tables wrapped to the page width. Last in the
+   file so it wins over the phone rules above (A4 with margins is under 768px). */
+@media print {
+  .app-sidebar,
+  .sidebar-overlay,
+  .app-header,
+  .app-footer {
+    display: none !important;
+  }
+  .app-main {
+    margin-left: 0 !important;
+  }
+  #changelist .table-responsive,
+  .inline-group .tabular fieldset.module,
+  #change-list-date-hierarchy .date-hierarchy,
+  #call-transcript {
+    overflow: visible !important;
+  }
+  #change-list-date-hierarchy .date-hierarchy {
+    flex-wrap: wrap;
+  }
+  /* the change list: every column squeezed onto the page, long values broken */
+  #result_list {
+    table-layout: fixed;
+    width: 100% !important;
+  }
+  #result_list th,
+  #result_list td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #result_list td.action-checkbox,
+  #result_list th.djn-checkbox-select-all,
+  #result_list th.action-checkbox-column {
+    position: static;
+    width: 2rem;
+    min-width: 0;
+  }
+  /* inline tables: a smaller type, inputs as wide as their value, headers wrapped between
+     words; a file picker means nothing on paper (the current file name stays) */
+  .inline-group .tabular table {
+    width: 100% !important;
+    font-size: 0.8125rem;
+  }
+  .inline-group .tabular td input[type="file"] {
+    display: none;
+  }
+  .inline-group .tabular th,
+  .inline-group .tabular td {
+    white-space: normal;
+    padding: 0.375rem 0.25rem;
+  }
+  .inline-group .tabular td {
+    overflow-wrap: anywhere;
+  }
+  .inline-group .tabular td input:not([type="checkbox"]),
+  .inline-group .tabular td select:not(.select2-hidden-accessible),
+  .inline-group .tabular td textarea {
+    field-sizing: content;
+    width: auto !important;
+    min-width: 4ch !important;
+    max-width: 100%;
+    padding: 0.25rem 0.375rem;
+  }
+  .inline-group .tabular td .select2-container {
+    width: auto !important;
+    max-width: 100%;
+  }
+}

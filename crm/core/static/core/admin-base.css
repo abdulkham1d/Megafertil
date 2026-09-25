@@ -1,0 +1,463 @@
+/* Admin (jazzmin) colour lock: the packaging indigo is the one accent, like the site
+   and the consultant UI. Flatly's navy primary is overridden here only.
+
+   Light and dark (2026-09-22): jazzmin switches Bootstrap with data-bs-theme (navbar
+   menu -> Color Scheme; "auto" follows the operating system, see config/jazzmin.py).
+   Dark needs a lighter indigo for text — #3f2f9f on a dark surface is 2.4:1 — while
+   filled buttons keep a solid indigo with a white label. The theme picker in the same
+   menu is hidden: one skin, two colour schemes. */
+:root {
+  --mf-indigo: #3f2f9f;
+  --mf-indigo-dark: #32267f;
+  --mf-indigo-soft: #e8e4f7;
+  --mf-indigo-solid: #3f2f9f;
+  --mf-indigo-text: #3f2f9f;
+}
+[data-bs-theme="dark"] {
+  --mf-indigo: #b9acf1;
+  --mf-indigo-dark: #7565e0;
+  --mf-indigo-soft: #262040;
+  --mf-indigo-solid: #6553d6;
+  --mf-indigo-text: #b9acf1;
+}
+
+/* one skin: the Color Scheme select stays, the bootswatch theme select goes */
+#jazzy-theme-chooser .dropdown-header:first-of-type,
+#jazzy-theme-chooser #jazzmin-theme-select,
+#jazzy-theme-chooser #jazzmin-theme-select + *,
+#jazzy-theme-chooser .px-3:has(#jazzmin-theme-select) {
+  display: none;
+}
+.btn-primary,
+.btn-primary:not(:disabled):not(.disabled):active,
+.btn-primary:focus {
+  background-color: var(--mf-indigo-solid);
+  border-color: var(--mf-indigo-solid);
+  color: #fff;
+}
+.btn-primary:hover {
+  background-color: var(--mf-indigo-dark);
+  border-color: var(--mf-indigo-dark);
+}
+[data-bs-theme="dark"] .btn-primary:hover {
+  background-color: #7565e0;
+  border-color: #7565e0;
+}
+.btn-outline-primary {
+  color: var(--mf-indigo-text);
+  border-color: var(--mf-indigo-text);
+}
+.btn-outline-primary:hover,
+.btn-outline-primary:not(:disabled):not(.disabled):active {
+  background-color: var(--mf-indigo-solid);
+  border-color: var(--mf-indigo-solid);
+  color: #fff;
+}
+/* Flatly's danger red (#e74c3c) under a white label is 3.8:1; #c0392b is 5.4:1, and its hover
+   and pressed shades are darker still. The same in both colour schemes. */
+.btn-danger {
+  --bs-btn-bg: #c0392b;
+  --bs-btn-border-color: #c0392b;
+  --bs-btn-hover-bg: #a93226;
+  --bs-btn-hover-border-color: #a93226;
+  --bs-btn-active-bg: #962d22;
+  --bs-btn-active-border-color: #962d22;
+  --bs-btn-disabled-bg: #c0392b;
+  --bs-btn-disabled-border-color: #c0392b;
+  --bs-btn-focus-shadow-rgb: 192, 57, 43;
+}
+a,
+.content-wrapper a:not(.btn) {
+  color: var(--mf-indigo-text);
+}
+.nav-sidebar .nav-link.active {
+  background-color: var(--mf-indigo-solid) !important;
+  color: #fff !important;
+}
+.card-primary:not(.card-outline) > .card-header {
+  background-color: var(--mf-indigo-solid);
+  color: #fff;
+}
+.form-control:focus {
+  border-color: var(--mf-indigo);
+  box-shadow: 0 0 0 0.2rem rgba(63, 47, 159, 0.25);
+}
+.badge-primary,
+.bg-primary {
+  background-color: var(--mf-indigo-solid) !important;
+}
+
+/* The call page template (calls/templates/admin/calls/call/change_form.html) shades agent
+   turns with Django admin's --darkened-bg, which jazzmin never defines: the #f8f8f8
+   fallback put light text on a white row in dark mode, and in light mode it matched the
+   page (#f8f9fa), so agent and caller turns looked the same. Point it at the theme's next
+   shade, one step off the page in both schemes. */
+#call-transcript {
+  --darkened-bg: var(--bs-secondary-bg);
+  --body-quiet-color: var(--bs-secondary-color);
+}
+
+/* ---------------------------------------------------------------------------------------
+   Phones (owner phone check 2026-09-24). Desktop (992px and wider, AdminLTE's menu
+   breakpoint) is unchanged: everything below sits in a max-width or a print query.
+
+   Sidebar. The server always renders <body class="sidebar-open">, and AdminLTE only closes
+   the menu below its 992px breakpoint once its script has run, so on a phone the menu slid
+   over the content on every load. It also measures window.innerWidth, which a phone grows
+   when it zooms out of a page that is too wide, so an overflowing page (the product form)
+   opened the menu for good. Until core/admin.js has put the menu in its phone state
+   (body.mf-sidebar-ready) it stays closed; the breakpoint is AdminLTE's own. */
+@media (max-width: 991.98px) {
+  body.sidebar-open:not(.mf-sidebar-ready) .app-sidebar {
+    margin-left: calc(var(--lte-sidebar-width) * -1);
+    transition: none;
+  }
+  body.sidebar-open:not(.mf-sidebar-ready) .sidebar-overlay {
+    visibility: hidden;
+  }
+  /* the closed menu's shadow (Bootstrap .shadow) fell as a grey band on the page's left edge */
+  body:not(.sidebar-open) .app-sidebar.shadow,
+  body:not(.mf-sidebar-ready) .app-sidebar.shadow {
+    box-shadow: none !important;
+  }
+}
+
+/* Below the same breakpoint the content is no longer a scroll box of its own (AdminLTE's
+   .app-main scrolls only beside the open desktop menu), so anything wider than the screen
+   scrolled the whole page: the product variants table, the date bar, the call transcript
+   (below 768px it becomes one card per turn, see the phone block). Phones in landscape
+   (844px) land here too. Wide parts scroll inside their own box instead. */
+@media (max-width: 991.98px) {
+  #changelist .table-responsive,
+  .inline-group .tabular fieldset.module,
+  #call-transcript {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  /* "Add another" sat at the far right end of the scrolled table */
+  .inline-group .tabular .add-row td {
+    white-space: normal;
+  }
+  .inline-group .tabular .add-row a {
+    float: none !important;
+    position: sticky;
+    left: 0.5rem;
+    display: inline-block;
+  }
+
+  /* Date hierarchy: one row that scrolls sideways. */
+  #change-list-date-hierarchy .date-hierarchy {
+    display: flex;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  #change-list-date-hierarchy .date-hierarchy::-webkit-scrollbar {
+    display: none;
+  }
+  #change-list-date-hierarchy .date-hierarchy > .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* Phones: one-line rows, a compact filter grid, labels above fields. */
+@media (max-width: 767.98px) {
+  #changelist .card-body.table-responsive {
+    padding: 0;
+  }
+  #changelist .card {
+    margin-bottom: 0.75rem;
+  }
+  #result_list {
+    margin-bottom: 0;
+  }
+  #result_list thead th .text {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  #result_list thead th .text .float-end {
+    float: none !important;
+    order: 2;
+  }
+  .inline-group .tabular table {
+    margin-bottom: 0;
+  }
+  #change-list-date-hierarchy {
+    padding-bottom: 1rem !important;
+  }
+  #change-list-date-hierarchy .date-hierarchy > .btn {
+    padding: 0.25rem 0.625rem;
+  }
+
+  /* Filters: a compact two-column grid; the search box and its button take full rows. */
+  #change-list-filters {
+    padding-bottom: 1rem !important;
+  }
+  #change-list-filters > .d-flex {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  #changelist-search {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem !important;
+    width: 100%;
+  }
+  #changelist-search .form-group {
+    margin: 0;
+    min-width: 0;
+  }
+  #changelist-search .select2-container {
+    width: 100% !important;
+    max-width: 100%;
+  }
+  #changelist-search #searchbar {
+    grid-column: 1 / -1;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  #changelist-search > .btn {
+    grid-column: 1 / -1;
+  }
+  #changelist-search > .small {
+    grid-column: 1 / -1;
+    margin-left: 0 !important;
+  }
+  #change-list-filters .object-tools {
+    width: 100%;
+  }
+
+  /* Actions bar: the select fills the line, the button and the counter follow. */
+  #changelist .change-list-actions {
+    padding-bottom: 0.75rem !important;
+  }
+  #changelist .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  #changelist .actions label {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  #changelist .actions .select2-container {
+    width: 100% !important;
+    max-width: 100%;
+  }
+  #changelist .actions button {
+    margin: 0 !important;
+  }
+
+  /* Pagination row: the count on one line, the pages below it and wrapping. Side by side
+     (5/7 columns) the page list of a long list ran off the left edge over the count. */
+  #changelist > .row > .col-5,
+  #changelist > .row > .col-7 {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  #changelist .dataTables_info {
+    white-space: nowrap;
+  }
+  #changelist .pagination {
+    float: none !important;
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    margin-top: 0.5rem !important;
+  }
+
+  /* Change forms and stacked inlines: labels above fields, fields at full width. The
+     select that select2 hides stays 1px wide (it would widen the page). */
+  .change-form .form-group > .row > label,
+  .change-form .form-group > .row > .fieldBox,
+  .change-form .form-group > .row > [class*="col-sm-"] {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  .change-form .form-group > .row > label {
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+  }
+  .change-form .form-group input[type="text"],
+  .change-form .form-group input[type="email"],
+  .change-form .form-group input[type="url"],
+  .change-form .form-group input[type="tel"],
+  .change-form .form-group input[type="number"],
+  .change-form .form-group input[type="password"],
+  .change-form .form-group input[type="search"],
+  .change-form .form-group textarea,
+  .change-form .form-group select:not(.select2-hidden-accessible),
+  .change-form .form-group .select2-container,
+  .change-form .form-group .readonly {
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .change-form .form-group .readonly {
+    overflow-wrap: anywhere;
+  }
+  .change-form .card .p-5 {
+    padding: 1rem !important;
+  }
+  .change-form .card-body {
+    padding: 0.75rem;
+  }
+  .inline-related .form-row,
+  .inline-related .form-group {
+    padding: 0.25rem 0;
+  }
+  /* stacked inlines: one frame per item instead of three nested ones */
+  .inline-group[data-inline-type="stacked"] > fieldset.card {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .inline-group[data-inline-type="stacked"] > fieldset.card > .card-body {
+    padding: 0;
+  }
+  .inline-group .card-header .card-title {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  #jazzy-actions {
+    position: static;
+    margin-top: 0.5rem;
+  }
+
+  /* Page header: title and breadcrumbs wrap instead of pushing the page wider. */
+  .app-content-header h3,
+  .app-content-header h1 {
+    overflow-wrap: anywhere;
+  }
+  .app-content-header .breadcrumb {
+    flex-wrap: wrap;
+  }
+
+  /* Two-pane picker (filter_horizontal: a user's groups and permissions). Side by side each
+     pane was 22px wide and the page scrolled sideways; stacked, the arrows sit in a row
+     between the panes and point down (add) and up (remove). jazzmin styles the arrows as
+     links, Django 5 renders buttons with a text label: the label stays for screen readers. */
+  .related-widget-wrapper:has(> .selector) {
+    flex-wrap: wrap;
+  }
+  .related-widget-wrapper > .selector {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .selector {
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+  }
+  .selector .selector-available,
+  .selector .selector-chosen {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+  }
+  .selector select {
+    height: 11rem;
+  }
+  .selector ul.selector-chooser {
+    flex-direction: row;
+    align-self: center;
+    gap: 0.75rem;
+    width: auto;
+    padding: 0;
+    transform: none;
+    background: none;
+  }
+  .selector ul.selector-chooser li {
+    padding: 0;
+  }
+  .selector .selector-add,
+  .selector .selector-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 2.5rem;
+    padding: 0;
+    font-size: 0;
+    text-indent: 0;
+    color: var(--bs-body-color);
+    background: var(--bs-secondary-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+  }
+  .selector .selector-add::before,
+  .selector .selector-remove::before {
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 1rem;
+    content: "\f078";
+  }
+  .selector .selector-remove::before {
+    content: "\f077";
+  }
+  .selector .selector-add:disabled,
+  .selector .selector-remove:disabled {
+    opacity: 0.5;
+  }
+  .selector .selector-chooseall,
+  .selector .selector-clearall {
+    width: 100%;
+    min-height: 2.5rem;
+    margin-top: 0.25rem;
+  }
+}
+
+/* A phone in landscape and a small tablet (576-767px): one line per table row, the columns
+   keep their width and the table scrolls inside its box. Below 576px the rows are cards
+   (next block). */
+@media (min-width: 576px) and (max-width: 767.98px) {
+  #result_list th,
+  #result_list td {
+    white-space: nowrap;
+    padding: 0.5rem 0.625rem;
+    vertical-align: middle;
+  }
+  /* the checkbox column stays at the left edge while the rest scrolls, with a touch target */
+  #result_list td.action-checkbox,
+  #result_list th.djn-checkbox-select-all,
+  #result_list th.action-checkbox-column {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0.5rem 0.25rem 0.5rem 0.75rem !important;
+    text-align: left;
+    box-shadow: inset -1px 0 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
+  }
+  #result_list input[type="checkbox"],
+  .inline-group .tabular input[type="checkbox"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    vertical-align: middle;
+  }
+  .inline-group .tabular th,
+  .inline-group .tabular td {
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  /* inline inputs sized for their content, not for a desktop column */
+  .inline-group .tabular td input[type="text"],
+  .inline-group .tabular td input[type="url"],
+  .inline-group .tabular td input[type="email"] {
+    width: 11rem;
+  }
+  .inline-group .tabular td input[type="number"] {
+    width: 6.5rem;
+  }
+}
+
