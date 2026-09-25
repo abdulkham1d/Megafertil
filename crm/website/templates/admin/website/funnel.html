@@ -1,25 +1,48 @@
 {% extends "admin/change_list.html" %}
 {% load i18n %}
 
-{# The funnel report (TZ §13). The raw event rows are not shown: the owner does not work
-   with them (2026-09-22) and there are thousands. They are still recorded — these counters
-   are computed from them — and remain reachable through the model's own URLs. Colours come
-   from Bootstrap variables so the page follows the admin's light / dark mode. #}
+{# The funnel report (TZ §13) for a period (?period=today|7d|30d|all, default 30 days,
+   Tashkent days; website/analytics.py). The raw event rows are not shown: the owner does
+   not work with them (2026-09-22) and there are thousands. They are still recorded — the
+   counters are computed from them — and remain reachable through the model's own URLs.
+   The two "recent" tables answer "who took the test / who came" and link to the records.
+   Colours come from Bootstrap variables and classes so the page follows the admin's
+   light / dark mode. The period buttons are the admin's indigo (core/admin.css): the grey
+   outline buttons were 2.4:1. On a phone the side tables scroll sideways inside their own
+   box, and below 576px the two "recent" tables become one card per row (core/admin.js
+   labels the cells from the headers, core/admin.css lays them out). #}
 
 {% block content_title %}<h1>{% translate "Funnel" %}</h1>{% endblock %}
 
 {# One block replaces the whole change list (search, filters, rows, pagination): the page
-   is a report, and this does not depend on how jazzmin nests its own blocks. #}
+   is a report, and this does not depend on how jazzmin nests its own blocks. jazzmin puts
+   this block straight inside a .row, so everything sits in one .col-12 like its own lists. #}
 {% block content %}
 <style>
-  .funnel { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 0 0 16px; }
+  .funnel-periods { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+  .funnel-range { color: var(--bs-secondary-color); margin-left: 4px; }
+  .funnel { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 16px; }
   .funnel div { background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: 4px; padding: 8px 10px; color: var(--bs-body-color); }
   .funnel b { display: block; font-size: 20px; }
-  .funnel-side { display: flex; gap: 32px; flex-wrap: wrap; margin-bottom: 16px; color: var(--bs-body-color); }
+  .funnel-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .funnel-side { display: flex; gap: 16px 32px; flex-wrap: wrap; margin-bottom: 16px; color: var(--bs-body-color); }
   .funnel-side table { border-collapse: collapse; }
   .funnel-side caption { caption-side: top; padding: 0 0 4px; font-weight: 600; color: var(--bs-body-color); }
-  .funnel-side td { padding: 2px 10px 2px 0; }
+  .funnel-side td { padding: 2px 10px 2px 0; white-space: nowrap; }
+  .funnel-recent { margin: 0 0 16px; }
+  .funnel-recent .card-title { font-size: 1.05rem; margin: 0; }
+  .funnel-recent table { margin: 0; }
+  .funnel-recent th, .funnel-recent td { white-space: nowrap; vertical-align: top; }
+  .funnel-recent td.funnel-wrap { white-space: normal; min-width: 9rem; overflow-wrap: anywhere; }
+  .funnel-muted { color: var(--bs-secondary-color); }
 </style>
+<div class="col-12 funnel-report">
+
+<nav class="funnel-periods" aria-label="{% translate 'Period' %}">
+  {% for item in periods %}<a class="btn btn-sm {% if item.active %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?period={{ item.key }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
+  {% if period.first_day %}<span class="funnel-range">{{ period.first_day|date:"d.m.Y" }} – {{ period.last_day|date:"d.m.Y" }}</span>{% endif %}
+</nav>
+
 <div class="funnel">
   <div><b>{{ funnel.visits }}</b>{% translate "Visits" %}</div>
   <div><b>{{ funnel.page_views }}</b>{% translate "Page views" %}</div>
@@ -34,14 +57,96 @@
   <div><b>{{ funnel.orders_paid }}</b>{% translate "Paid or delivered" %}</div>
   <div><b>{{ funnel.callbacks }}</b>{% translate "Callback requests" %}</div>
 </div>
+
 <div class="funnel-side">
-  <table>
-    <caption>{% translate "Leads by status" %}</caption>
-    {% for label, n in funnel.leads_by_status %}<tr><td>{{ label }}</td><td><b>{{ n }}</b></td></tr>{% endfor %}
-  </table>
-  <table>
-    <caption>{% translate "Visits by source" %}</caption>
-    {% for row in funnel.by_source %}<tr><td>{{ row.utm_source }}</td><td><b>{{ row.n }}</b></td></tr>{% empty %}<tr><td>{% translate "No tagged traffic yet." %}</td></tr>{% endfor %}
-  </table>
+  <div class="funnel-scroll">
+    <table>
+      <caption>{% translate "Leads by status" %}</caption>
+      {% for label, n in funnel.leads_by_status %}<tr><td>{{ label }}</td><td><b>{{ n }}</b></td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="funnel-scroll">
+    <table>
+      <caption>{% translate "Visits by source" %}</caption>
+      {% for row in funnel.by_source %}<tr><td>{{ row.utm_source }}</td><td><b>{{ row.n }}</b></td></tr>{% empty %}<tr><td>{% translate "No tagged traffic yet." %}</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<section class="card funnel-recent" id="recent-tests">
+  <div class="card-header"><h2 class="card-title">{% translate "Recent test sessions" %}</h2></div>
+  <div class="card-body p-0 table-responsive funnel-scroll">
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr>
+          <th>{{ _("started at")|capfirst }}</th>
+          <th>{{ _("language")|capfirst }}</th>
+          <th>{{ _("finished at")|capfirst }}</th>
+          <th>{% translate "Result" %}</th>
+          <th>{% translate "Contact" %}</th>
+          <th>{% translate "UTM source" %}</th>
+          <th>{% translate "UTM campaign" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in recent_tests %}
+        <tr>
+          <td><a href="{% url 'admin:website_testsubmission_change' row.id %}">{{ row.started_at|date:"d.m.y H:i" }}</a></td>
+          <td>{{ row.lang|upper }}</td>
+          <td>{% if row.finished_at %}<span title="{{ row.finished_at|date:'d.m.Y H:i' }}">{{ row.finished_at|date:"H:i" }}</span>{% else %}<span class="funnel-muted">—</span>{% endif %}</td>
+          <td class="funnel-wrap">{{ row.result_label|default:"—" }}</td>
+          <td class="funnel-wrap">
+            {% if row.contact == "lead" %}<a href="{% url 'admin:leads_lead_change' row.lead.id %}">{% if row.lead.name %}{{ row.lead.name }}, {% endif %}{{ row.lead.phone }}</a>
+            {% elif row.contact == "declined" %}{% translate "Declined" %}
+            {% elif row.contact == "no_phone" %}{% translate "No phone left" %}
+            {% else %}<span class="funnel-muted">{% translate "Not finished" %}</span>{% endif %}
+          </td>
+          <td>{{ row.utm_source|default:"—" }}</td>
+          <td class="funnel-wrap">{{ row.utm_campaign|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="funnel-muted">{% translate "No test sessions in this period." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card funnel-recent" id="recent-visits">
+  <div class="card-header"><h2 class="card-title">{% translate "Recent visits" %}</h2></div>
+  <div class="card-body p-0 table-responsive funnel-scroll">
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr>
+          <th>{{ _("first seen")|capfirst }}</th>
+          <th>{% translate "UTM source" %}</th>
+          <th>{% translate "UTM campaign" %}</th>
+          <th>{{ _("landing path")|capfirst }}</th>
+          <th>{% translate "Page views" %}</th>
+          <th>{% translate "Test" %}</th>
+          <th>{{ _("lead")|capfirst }}</th>
+          <th>{% translate "Orders" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in recent_visits %}
+        <tr>
+          <td><a href="{% url 'admin:website_visit_change' row.id %}">{{ row.first_seen|date:"d.m.y H:i" }}</a></td>
+          <td>{{ row.utm_source|default:"—" }}</td>
+          <td class="funnel-wrap">{{ row.utm_campaign|default:"—" }}</td>
+          <td class="funnel-wrap">{{ row.landing_path|default:"—" }}</td>
+          <td>{{ row.page_views }}</td>
+          <td>{% if row.test == "finished" %}{% translate "Finished" %}{% elif row.test == "started" %}{% translate "Started" %}{% else %}<span class="funnel-muted">—</span>{% endif %}</td>
+          <td class="funnel-wrap">{% if row.lead %}<a href="{% url 'admin:leads_lead_change' row.lead.id %}">{% if row.lead.name %}{{ row.lead.name }}, {% endif %}{{ row.lead.phone }}</a>{% else %}<span class="funnel-muted">—</span>{% endif %}</td>
+          <td>{{ row.orders }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="funnel-muted">{% translate "No visits in this period." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
 </div>
 {% endblock %}

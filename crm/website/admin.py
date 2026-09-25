@@ -1,18 +1,21 @@
 """Django admin for the website (TZ §20): the client edits prices, product texts,
 FAQ, articles and reviews here; consultants work orders; the funnel view shows the
-TZ §13 counters."""
+TZ §13 counters for a period and the latest test sessions and visits."""
 
 from django.contrib import admin
-from django.db.models import Count
 from django.utils import timezone
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from core.filters import DefaultBooleanFilter
-from leads.models import Lead, LeadStatus
+from leads.models import LeadStatus
+from website import analytics
+
+# re-exported: `website.admin.funnel_counts` predates the analytics module
+from website.analytics import funnel_counts
 from website.models import (
     FAQ,
     Article,
-    EventName,
     FunnelEvent,
     Order,
     OrderStatus,
@@ -27,6 +30,15 @@ from website.models import (
     TestSubmission,
     Visit,
 )
+
+# the funnel page's ?period= links, in the order they are shown
+PERIOD_PARAM = "period"
+PERIOD_LABELS = {
+    "today": _("Today"),
+    "7d": _("7 days"),
+    "30d": _("30 days"),
+    "all": _("All time"),
+}
 
 
 class SingletonAdmin(admin.ModelAdmin):
@@ -326,9 +338,9 @@ class VisitAdmin(admin.ModelAdmin):
 
 @admin.register(FunnelEvent)
 class FunnelEventAdmin(admin.ModelAdmin):
-    """The funnel report (TZ §13): counters only — the raw rows are hidden in the template
-    and the model is off the sidebar (owner, 2026-09-22). Events are still recorded; the
-    counters are computed from them."""
+    """The funnel report (TZ §13): counters for a period, the latest test sessions and
+    visits. The raw rows are hidden in the template and the model is off the sidebar
+    (owner, 2026-09-22); events are still recorded and the counters come from them."""
 
     change_list_template = "admin/website/funnel.html"
     list_display = ("ts", "event", "path", "lang", "visit", "lead")
@@ -341,39 +353,22 @@ class FunnelEventAdmin(admin.ModelAdmin):
         return False
 
     def changelist_view(self, request, extra_context=None):
-        extra = dict(extra_context or {})
-        extra["funnel"] = funnel_counts()
+        period = analytics.parse_period(request.GET.get(PERIOD_PARAM))
+        if PERIOD_PARAM in request.GET:
+            # not a model field: the change list would reject it as a lookup (?e=1)
+            query = request.GET.copy()
+            del query[PERIOD_PARAM]
+            request.GET = query
+        span = (period.date_from, period.date_to)
+        extra = {
+            **(extra_context or {}),
+            "period": period,
+            "periods": [
+                {"key": key, "label": PERIOD_LABELS[key], "active": key == period.key}
+                for key in analytics.PERIODS
+            ],
+            "funnel": funnel_counts(*span),
+            "recent_tests": analytics.recent_tests(*span, lang=get_language()),
+            "recent_visits": analytics.recent_visits(*span),
+        }
         return super().changelist_view(request, extra_context=extra)
-
-
-def funnel_counts() -> dict:
-    """Counts for the admin funnel page. Absences (test done but no phone, result but no
-    order) are derived here, not reported by the browser."""
-    events = dict(FunnelEvent.objects.values_list("event").annotate(n=Count("id")))
-    submissions = TestSubmission.objects.all()
-    finished = submissions.filter(finished_at__isnull=False)
-    orders = Order.objects.exclude(status=OrderStatus.CANCELLED)
-    leads = Lead.objects.all()
-    return {
-        "visits": Visit.objects.count(),
-        "page_views": events.get(EventName.PAGE_VIEW, 0),
-        "viewed_product": events.get(EventName.VIEWED_PRODUCT, 0),
-        "tests_started": submissions.count(),
-        "tests_finished": finished.count(),
-        "tests_finished_no_phone": finished.filter(lead__isnull=True).count(),
-        "tests_with_contact": finished.filter(lead__isnull=False).count(),
-        "checkout_started": events.get(EventName.CHECKOUT_STARTED, 0),
-        "checkout_abandoned": events.get(EventName.CHECKOUT_ABANDONED, 0),
-        "orders": orders.count(),
-        "orders_paid": orders.filter(status__in=[OrderStatus.PAID, OrderStatus.DELIVERED]).count(),
-        "callbacks": events.get(EventName.CALLBACK_REQUESTED, 0),
-        "leads_by_status": [
-            (label, leads.filter(status=value).count()) for value, label in LeadStatus.choices
-        ],
-        "by_source": list(
-            Visit.objects.exclude(utm_source="")
-            .values("utm_source")
-            .annotate(n=Count("id"))
-            .order_by("-n")[:15]
-        ),
-    }

@@ -3,10 +3,14 @@ and the public media view."""
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -22,6 +26,7 @@ from website.models import (
     Review,
     SectionKey,
     TestDefinition,
+    TestSubmission,
     Visit,
 )
 
@@ -114,6 +119,84 @@ def test_funnel_page_shows_the_counters_and_not_the_raw_events(admin_client, db)
     assert "Воронка" in body and "Визиты" in body and "Лиды по статусам" in body
     assert "instagram" in body  # counted by source
     assert "/only-in-a-row" not in body  # but not listed row by row
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("who", ["admin_client", "consultant_client"])
+@pytest.mark.parametrize("period", [None, "today", "7d", "30d", "all", "bogus"])
+def test_funnel_page_opens_for_both_roles_with_any_period(request, who, period):
+    client = request.getfixturevalue(who)
+    url = reverse("admin:website_funnelevent_changelist")
+    r = client.get(url, {"period": period} if period is not None else {})
+    assert r.status_code == 200  # ?period is not taken for a lookup (no ?e=1 redirect)
+    body = r.content.decode()
+    active = period if period in ("today", "7d", "30d", "all") else "30d"
+    assert f'href="?period={active}" aria-current="page"' in body
+    assert body.count('aria-current="page"') == 1
+    assert 'id="recent-tests"' in body and 'id="recent-visits"' in body
+
+
+@pytest.mark.django_db
+def test_funnel_page_lists_the_latest_tests_and_visits_with_links(admin_client):
+    """The owner took the test on his phone: the page shows that test with a link to
+    his lead, and the visit it came from; older rows only under ?period=all."""
+    visit = Visit.objects.create(
+        session_id="s-owner", utm_source="owner", utm_campaign="phone-check", landing_path="/"
+    )
+    FunnelEvent.objects.create(
+        visit=visit, event=EventName.PAGE_VIEW, path="/raw-event-path", ts=timezone.now()
+    )
+    lead = Lead.objects.create(
+        name="Abdulkhamid", phone="+998977500975", source="landing", language="uz"
+    )
+    taken = TestSubmission.objects.create(
+        visit=visit, lead=lead, lang="uz", result_key="product", finished_at=timezone.now()
+    )
+    declined = TestSubmission.objects.create(
+        lang="ru", wants_contact=False, finished_at=timezone.now()
+    )
+    old = TestSubmission.objects.create(lang="ru")
+    TestSubmission.objects.filter(pk=old.pk).update(started_at=timezone.now() - timedelta(days=45))
+    url = reverse("admin:website_funnelevent_changelist")
+
+    body = admin_client.get(url).content.decode()
+    tests = body[body.index('id="recent-tests"') : body.index('id="recent-visits"')]
+    visits = body[body.index('id="recent-visits"') :]
+    lead_url = reverse("admin:leads_lead_change", args=[lead.pk])
+    assert f'href="{lead_url}"' in tests and "Abdulkhamid, +998977500975" in tests
+    assert reverse("admin:website_testsubmission_change", args=[taken.pk]) in tests
+    assert reverse("admin:website_testsubmission_change", args=[declined.pk]) in tests
+    assert "Declined" in tests or "Отказался" in tests
+    assert "phone-check" in tests
+    assert reverse("admin:website_testsubmission_change", args=[old.pk]) not in tests
+    assert reverse("admin:website_visit_change", args=[visit.pk]) in visits
+    assert f'href="{lead_url}"' in visits
+    assert "/raw-event-path" not in body  # raw event rows stay hidden
+
+    everything = admin_client.get(url, {"period": "all"}).content.decode()
+    assert reverse("admin:website_testsubmission_change", args=[old.pk]) in everything
+
+
+@pytest.mark.django_db
+def test_funnel_page_queries_do_not_grow_with_rows(admin_client):
+    url = reverse("admin:website_funnelevent_changelist")
+
+    def add(n: int, start: int) -> None:
+        for i in range(start, start + n):
+            visit = Visit.objects.create(session_id=f"s-q-{i}", utm_source="instagram")
+            lead = Lead.objects.create(phone=f"+99890{i:07d}", source="landing", language="uz")
+            TestSubmission.objects.create(visit=visit, lead=lead, lang="uz")
+
+    def count() -> int:
+        with CaptureQueriesContext(connection) as ctx:
+            assert admin_client.get(url).status_code == 200
+        return len(ctx.captured_queries)
+
+    add(2, 0)
+    admin_client.get(url)  # warm the per-process caches (content types, permissions)
+    few = count()
+    add(12, 2)
+    assert count() == few
 
 
 @pytest.mark.django_db

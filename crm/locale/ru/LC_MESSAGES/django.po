@@ -1037,6 +1037,56 @@ msgstr "UTM-источник"
 msgid "UTM campaign"
 msgstr "UTM-кампания"
 
+# Funnel page: period and recent lists (2026-09-24)
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "7 days"
+msgstr "7 дней"
+
+msgid "30 days"
+msgstr "30 дней"
+
+msgid "All time"
+msgstr "Всё"
+
+msgid "Period"
+msgstr "Период"
+
+msgid "Recent test sessions"
+msgstr "Последние прохождения теста"
+
+msgid "Recent visits"
+msgstr "Последние визиты"
+
+msgid "Contact"
+msgstr "Контакт"
+
+msgid "Declined"
+msgstr "Отказался"
+
+msgid "No phone left"
+msgstr "Телефон не оставлен"
+
+msgid "Not finished"
+msgstr "Не завершён"
+
+msgid "Test"
+msgstr "Тест"
+
+msgid "Started"
+msgstr "Начат"
+
+msgid "Finished"
+msgstr "Завершён"
+
+msgid "No test sessions in this period."
+msgstr "За этот период тест никто не начинал."
+
+msgid "No visits in this period."
+msgstr "За этот период визитов нет."
+
 # Lead: the person's name column (2026-09-24)
 
 msgid "person name"
