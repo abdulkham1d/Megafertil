@@ -35,6 +35,10 @@ def database_from_url(url: str) -> dict:
     parsed = urlparse(url)
     if parsed.scheme not in {"postgres", "postgresql"}:
         raise ValueError(f"unsupported DATABASE_URL scheme {parsed.scheme!r}")
+    # 0 = close after each request. The compose stack runs `runserver`, which serves every
+    # request on a new thread: a kept connection is never reused and leaked until Postgres
+    # refused clients (2026-09-24). Raise it only behind a real app server (Phase 5).
+    conn_max_age = int(env("DJANGO_CONN_MAX_AGE", "0"))
     return {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": parsed.path.lstrip("/"),
@@ -42,7 +46,8 @@ def database_from_url(url: str) -> dict:
         "PASSWORD": parsed.password or "",
         "HOST": parsed.hostname or "localhost",
         "PORT": str(parsed.port or 5432),
-        "CONN_MAX_AGE": 60,
+        "CONN_MAX_AGE": conn_max_age,
+        "CONN_HEALTH_CHECKS": conn_max_age > 0,
     }
 
 
