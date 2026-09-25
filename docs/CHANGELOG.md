@@ -57,6 +57,11 @@ Added
   menu starts closed, forms stack, the two-pane picker stacks, transcript turns are cards, and
   print fits the paper width. The danger button passes contrast at every width, and the
   stacked-inline labels point at their own fields.
+- Client documents in the trust block (admin data, not code): the sanitary-epidemiological
+  conclusion № 504189 (valid until 27.04.2029) and the Ministry of Health permit № 001333 (2022,
+  5 years) are product certificates on /megafertil#certificates, and the trust strip counts them.
+  The efficacy and toxicology conclusions of 2022 came as cover pages only and are not
+  published (rule 7).
 - `manage.py seed_demo_content [--remove]`: one example labelled «Namuna» / «Пример» each for
   Article, Review (says it is a sample, not a customer), FAQ and product photo. It prints where
   each shows up and which KB entries to approve in Uzbek. It never invents prices, the phone or
