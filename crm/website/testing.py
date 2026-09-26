@@ -20,6 +20,7 @@ from agent.rules import hard_stops
 from agent.rules.routing import RoutingTable, load_table, route
 from kb.models import KBEntry
 from website.models import TestDefinition
+from website.public_content import NO_GUARANTEE_KB, publishable
 
 DEFINITION_PATH = Path(__file__).resolve().parent / "test_definition.yaml"
 QUESTIONS_ASKED = 15  # rule 10: the whole test counts as the question budget
@@ -64,7 +65,7 @@ class Definition(BaseModel):
     name: Text
     questions: list[Question] = Field(min_length=1)
     results: dict[str, ResultSpec]
-    no_guarantee_kb: int = 9
+    no_guarantee_kb: int = NO_GUARANTEE_KB
 
     def question(self, key: str) -> Question | None:
         return next((q for q in self.questions if q.key == key), None)
@@ -228,42 +229,31 @@ def evaluate(definition: Definition, answers: dict[str, str]) -> Outcome:
 
 def result_payload(definition: Definition, verdict: str, kb: tuple[int, ...], lang: Lang) -> dict:
     """What the site shows: the title, the KB texts (verbatim), the no-guarantee line
-    for product results, and the CTA kind. Uzbek falls back to the definition's draft
-    line when the KB entry has no approved Uzbek text (rule 11). A product result whose
-    no-guarantee line cannot be shown gets the consult CTA (rule 8)."""
+    for product results, and the CTA kind. Only entries the public site may show are
+    used, even when routing points at others (rule 7: never a flagged entry, never a
+    clinical claim the client has not approved — `public_content.publishable`). Uzbek
+    falls back to the definition's draft line when no KB entry has an approved Uzbek
+    text (rule 11). A product result whose no-guarantee line cannot be shown gets the
+    consult CTA (rule 8)."""
     spec = definition.results[verdict]
-    entries = {
-        e.number: e
-        for e in KBEntry.objects.filter(number__in=[*kb, definition.no_guarantee_kb], active=True)
-    }
-    paragraphs: list[str] = []
-    for number in kb:
+    no_guarantee_kb = definition.no_guarantee_kb
+    entries = {e.number: e for e in KBEntry.objects.filter(number__in=[*kb, no_guarantee_kb])}
+
+    def shown(number: int) -> str:
         entry = entries.get(number)
-        if entry is None or entry.needs_review:
-            continue
-        text = (
-            entry.answer_ru
-            if lang == "ru"
-            else (entry.answer_uz if entry.speakable_in("uz") else "")
-        )
-        if text:
-            paragraphs.append(text)
+        if entry is None or not publishable(entry, lang, no_guarantee_kb=no_guarantee_kb):
+            return ""
+        return getattr(entry, f"answer_{lang}")
+
+    paragraphs = [text for text in map(shown, kb) if text]
     if not paragraphs and lang == "uz":
         paragraphs.append(spec.uz)
-    no_guarantee = ""
+    no_guarantee = shown(no_guarantee_kb) if spec.cta == "product" else ""
     cta = spec.cta
-    if spec.cta == "product":
-        entry = entries.get(definition.no_guarantee_kb)
-        if entry is not None:
-            no_guarantee = (
-                entry.answer_ru
-                if lang == "ru"
-                else (entry.answer_uz if entry.speakable_in("uz") else "")
-            )
-        # Rule 8: no product close without the no-guarantee line. Until Q9 is approved in
-        # this language the result offers a consultation instead of an order.
-        if not no_guarantee:
-            cta = "consult"
+    # Rule 8: no product close without the no-guarantee line. Until Q9 is shown in this
+    # language (approved Uzbek text, not flagged) the result offers a consultation.
+    if spec.cta == "product" and not no_guarantee:
+        cta = "consult"
     return {
         "result_key": spec.key,
         "cta": cta,

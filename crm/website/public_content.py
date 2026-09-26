@@ -1,18 +1,29 @@
 """`/api/public/content/*` — read-only, unauthenticated, only published/approved/
 verified content (TZ §7, §8, §16). Not rate-limited (the website server-renders from
-these on every request)."""
+these on every request).
+
+Rule 7 is enforced here, not trusted to the admin: no row reaches the site while it
+names or quotes a KB entry flagged needs_review (or inactive), or a clinical claim
+(risk tier 3) the client has not approved — see `ClaimGuard`. The test result applies
+the same `publishable` rule (website/testing.py)."""
 
 from __future__ import annotations
 
+import html
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from django.http import HttpRequest
+from django.db.models import Q, QuerySet
+from django.http import Http404, HttpRequest
 from django.shortcuts import get_object_or_404
+from django.utils.html import strip_tags
 from ninja import Query, Router, Schema
 from pydantic import Field
 
 from core.pagination import PageParams, paginate
+from kb.models import KBEntry, RiskTier
 from website.models import (
     FAQ,
     Article,
@@ -26,6 +37,99 @@ from website.models import (
 router = Router(tags=["public-content"])
 
 Lang = Literal["uz", "ru"]
+
+NO_GUARANTEE_KB = 9  # rule 8: the no-guarantee line on every product close
+QUOTED_FIELDS = ("question_ru", "answer_ru", "question_uz", "answer_uz")
+
+
+def unapproved_claim(entry: KBEntry, *, no_guarantee_kb: int = NO_GUARANTEE_KB) -> bool:
+    """A clinical claim (risk tier 3) without the client's KB sign-off. Q9 is the
+    exception: rule 8 puts it on every product close, and it is tier 3 only because it
+    names the 100% guarantee it declines."""
+    return (
+        entry.risk_tier == RiskTier.CLINICAL
+        and not entry.approved
+        and entry.number != no_guarantee_kb
+    )
+
+
+def publishable(entry: KBEntry, lang: str, *, no_guarantee_kb: int = NO_GUARANTEE_KB) -> bool:
+    """Rule 7 on the public site: speakable in the language (active, not flagged, an
+    approved Uzbek text for uz) and not an unapproved clinical claim."""
+    return entry.speakable_in(lang) and not unapproved_claim(entry, no_guarantee_kb=no_guarantee_kb)
+
+
+# Typography an admin's keyboard changes without changing the words: each variant maps
+# to one spelling (or to nothing) before quotes are compared.
+_TYPOGRAPHY = str.maketrans(
+    {
+        **dict.fromkeys("‘’ʻʼ`´", "'"),
+        **dict.fromkeys("«»„“”", '"'),
+        **dict.fromkeys("‐‑‒–—―−", "-"),
+        "ё": "е",
+        "Ё": "е",
+        **dict.fromkeys("\u00ad\u200b\u200c\u200d\u2060\ufeff", None),
+    }
+)
+
+
+def comparable(text: str) -> str:
+    """A text as quotes are compared: markup stripped and entities decoded, one spelling
+    per quote mark, dash and apostrophe, case and whitespace folded."""
+    if "<" in text or "&" in text:
+        text = html.unescape(strip_tags(text))
+    return " ".join(text.translate(_TYPOGRAPHY).casefold().split())
+
+
+def _quotes(entries: Iterable[KBEntry]) -> tuple[str, ...]:
+    found = (comparable(getattr(e, f)) for e in entries for f in QUOTED_FIELDS)
+    return tuple(dict.fromkeys(q for q in found if q))
+
+
+@dataclass(frozen=True)
+class ClaimGuard:
+    """What rule 7 keeps off the public site, loaded once per request: entries flagged
+    needs_review or inactive (`never`) and unapproved clinical claims (`claims`). A row
+    is withheld when it names one as a source or quotes its question or answer verbatim
+    in either language (typography aside; a partial quote is not detected, so the source
+    number stays the primary gate). A row a person approved in the admin (a product
+    section or block with `approved_by`) may carry the claims it was approved with, never
+    a flagged entry; the seed's bulk `--approve` is no one's approval."""
+
+    never: frozenset[int]
+    claims: frozenset[int]
+    never_quotes: tuple[str, ...]
+    claim_quotes: tuple[str, ...]
+
+    @classmethod
+    def load(cls) -> ClaimGuard:
+        rows = list(
+            KBEntry.objects.filter(
+                Q(active=False)
+                | Q(needs_review=True)
+                | Q(risk_tier=RiskTier.CLINICAL, approved_at__isnull=True)
+            ).only("number", "active", "needs_review", "risk_tier", "approved_at", *QUOTED_FIELDS)
+        )
+        never = [e for e in rows if not e.speakable]
+        claims = [e for e in rows if e.speakable and unapproved_claim(e)]
+        return cls(
+            never=frozenset(e.number for e in never),
+            claims=frozenset(e.number for e in claims),
+            never_quotes=_quotes(never),
+            claim_quotes=_quotes(claims),
+        )
+
+    def allows(self, sources: Iterable[object], *texts: str, signed: bool = False) -> bool:
+        blocked = self.never if signed else self.never | self.claims
+        if any(isinstance(n, int) and n in blocked for n in sources):
+            return False
+        quotes = self.never_quotes if signed else self.never_quotes + self.claim_quotes
+        shown = [comparable(t) for t in texts if t]
+        return not any(q in s for s in shown for q in quotes)
+
+    def clean(self, text: str) -> str:
+        """A single text (settings, captions): blank when it quotes a kept-off entry."""
+        return text if self.allows((), text) else ""
 
 
 class LangQuery(Schema):
@@ -123,12 +227,13 @@ class ArticleFilters(Schema):
 def api_settings(request: HttpRequest, params: Query[LangQuery]):
     s = SiteSettings.load()
     lang = params.lang
+    guard = ClaimGuard.load()
     return {
-        "brand_name": s.text("brand_name", lang),
+        "brand_name": guard.clean(s.text("brand_name", lang)),
         "phone": s.phone,
         "telegram": s.telegram,
-        "delivery_text": s.text("delivery_text", lang),
-        "order_note": s.text("order_note", lang),
+        "delivery_text": guard.clean(s.text("delivery_text", lang)),
+        "order_note": guard.clean(s.text("order_note", lang)),
         "currency": s.currency,
     }
 
@@ -137,10 +242,14 @@ def api_settings(request: HttpRequest, params: Query[LangQuery]):
 def api_product(request: HttpRequest, params: Query[LangQuery]):
     lang = params.lang
     product = Product.main()
+    guard = ClaimGuard.load()
+    shown_sections = (
+        (s, getattr(s, f"text_{lang}") or s.text_ru) for s in product.sections.filter(approved=True)
+    )
     sections = [
-        {"key": s.key, "text": getattr(s, f"text_{lang}") or s.text_ru}
-        for s in product.sections.filter(approved=True)
-        if getattr(s, f"text_{lang}") or s.text_ru
+        {"key": s.key, "text": text}
+        for s, text in shown_sections
+        if text and guard.allows([s.source_kb], text, signed=s.approved_by_id is not None)
     ]
     variants = [
         {
@@ -154,7 +263,7 @@ def api_product(request: HttpRequest, params: Query[LangQuery]):
         for v in product.variants.filter(active=True)
     ]
     media = [
-        {"kind": m.kind, "url": m.file.url, "title": m.title(lang)}
+        {"kind": m.kind, "url": m.file.url, "title": guard.clean(m.title(lang))}
         for m in product.media.filter(published=True)
         if m.file
     ]
@@ -168,6 +277,9 @@ def api_product(request: HttpRequest, params: Query[LangQuery]):
         }
         for b in product.blocks.approved()
         if b.text(lang)
+        and guard.allows(
+            b.source_kb, b.title(lang), b.text(lang), signed=b.approved_by_id is not None
+        )
     ]
     return {
         "name": product.name,
@@ -182,6 +294,7 @@ def api_product(request: HttpRequest, params: Query[LangQuery]):
 def api_faq(request: HttpRequest, params: Query[LangQuery]):
     lang = params.lang
     rows = FAQ.objects.filter(**{f"published_{lang}": True}).exclude(**{f"question_{lang}": ""})
+    guard = ClaimGuard.load()
     return [
         {
             "id": f.pk,
@@ -189,12 +302,14 @@ def api_faq(request: HttpRequest, params: Query[LangQuery]):
             "answer": getattr(f, f"answer_{lang}"),
         }
         for f in rows
+        if guard.allows([f.source_kb], getattr(f, f"question_{lang}"), getattr(f, f"answer_{lang}"))
     ]
 
 
 @router.get("/reviews", response=list[ReviewOut], summary="Verified reviews only")
 def api_reviews(request: HttpRequest, params: Query[LangQuery]):
     lang = params.lang
+    guard = ClaimGuard.load()
     return [
         {
             "id": r.pk,
@@ -205,8 +320,19 @@ def api_reviews(request: HttpRequest, params: Query[LangQuery]):
             "date": r.verified_at or r.created_at,
         }
         for r in Review.objects.filter(verified=True)
-        if r.text(lang)
+        if r.text(lang) and guard.allows((), r.text(lang))
     ]
+
+
+def _published_articles(lang: str) -> QuerySet[Article]:
+    return Article.objects.filter(**{f"published_{lang}": True}).exclude(**{f"title_{lang}": ""})
+
+
+ARTICLE_TEXTS = ("title", "lead", "body", "meta_description")
+
+
+def _article_allowed(a: Article, lang: str, guard: ClaimGuard) -> bool:
+    return guard.allows((), *(getattr(a, f"{f}_{lang}") for f in ARTICLE_TEXTS))
 
 
 def _article_summary(a: Article, lang: str) -> dict:
@@ -223,10 +349,14 @@ def _article_summary(a: Article, lang: str) -> dict:
 @router.get("/articles", response=ArticlePage, summary="Published articles")
 def api_articles(request: HttpRequest, filters: Query[ArticleFilters], page: Query[PageParams]):
     lang = filters.lang
-    rows = Article.objects.filter(**{f"published_{lang}": True}).exclude(**{f"title_{lang}": ""})
+    rows = _published_articles(lang)
     if filters.category and filters.category in ArticleCategory.values:
         rows = rows.filter(category=filters.category)
-    result = paginate(rows, page)
+    # withheld before paginating, so the total and the pages count only what is shown
+    guard = ClaimGuard.load()
+    texts = rows.only("pk", *(f"{f}_{lang}" for f in ARTICLE_TEXTS))
+    withheld = [a.pk for a in texts if not _article_allowed(a, lang, guard)]
+    result = paginate(rows.exclude(pk__in=withheld), page)
     result["items"] = [_article_summary(a, lang) for a in result["items"]]
     return result
 
@@ -234,10 +364,9 @@ def api_articles(request: HttpRequest, filters: Query[ArticleFilters], page: Que
 @router.get("/articles/{slug}", response=ArticleOut, summary="One published article")
 def api_article(request: HttpRequest, slug: str, params: Query[LangQuery]):
     lang = params.lang
-    article = get_object_or_404(
-        Article.objects.filter(**{f"published_{lang}": True}).exclude(**{f"title_{lang}": ""}),
-        slug=slug,
-    )
+    article = get_object_or_404(_published_articles(lang), slug=slug)
+    if not _article_allowed(article, lang, ClaimGuard.load()):
+        raise Http404
     return {
         **_article_summary(article, lang),
         "body_html": getattr(article, f"body_{lang}"),

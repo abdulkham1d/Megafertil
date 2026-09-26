@@ -9,6 +9,26 @@ from django.utils.translation import gettext_lazy as _
 
 from website.html import clean_article_html
 
+APPROVAL_FIELDS = ["approved", "approved_by", "approved_at"]
+
+
+def void_approval_on_edit(obj: models.Model, signed_fields: tuple[str, ...], update_fields):
+    """An approval covers exactly the text and sources a person signed (rule 7), as the
+    free test definition's checksum does: saving an approved row with any of those fields
+    changed voids it. Approving in the same save as the edit (the admin checkbox) keeps it.
+    Returns the update_fields to pass on."""
+    if obj.pk is None or not obj.approved:
+        return update_fields
+    if update_fields is not None and not set(update_fields) & set(signed_fields):
+        return update_fields
+    old = type(obj).objects.filter(pk=obj.pk).values("approved", *signed_fields).first()
+    if old is None or not old["approved"]:
+        return update_fields
+    if all(old[name] == getattr(obj, name) for name in signed_fields):
+        return update_fields
+    obj.approved, obj.approved_by, obj.approved_at = False, None, None
+    return None if update_fields is None else [*update_fields, *APPROVAL_FIELDS]
+
 
 class SiteSettings(models.Model):
     """One row: contacts, delivery terms, the order note. `load()` creates it."""
@@ -99,8 +119,16 @@ class ProductSection(models.Model):
         ordering = ("id",)
         permissions = [("approve_productsection", "Can approve product texts")]
 
+    SIGNED_FIELDS = ("text_uz", "text_ru", "source_kb")
+
     def __str__(self) -> str:
         return f"{self.product} · {self.get_key_display()}"
+
+    def save(self, *args, **kwargs):
+        kwargs["update_fields"] = void_approval_on_edit(
+            self, self.SIGNED_FIELDS, kwargs.get("update_fields")
+        )
+        super().save(*args, **kwargs)
 
     def approve(self, user) -> None:
         self.approved = True
@@ -164,8 +192,16 @@ class ProductBlock(models.Model):
         ordering = ("order", "id")
         permissions = [("approve_productblock", "Can approve product blocks")]
 
+    SIGNED_FIELDS = ("title_uz", "title_ru", "text_uz", "text_ru", "source_kb")
+
     def __str__(self) -> str:
         return f"{self.get_kind_display()} · {self.title_ru or self.slug}"
+
+    def save(self, *args, **kwargs):
+        kwargs["update_fields"] = void_approval_on_edit(
+            self, self.SIGNED_FIELDS, kwargs.get("update_fields")
+        )
+        super().save(*args, **kwargs)
 
     def clean(self) -> None:
         # the admin edits source_kb as raw JSON: keep it a list of KB numbers
