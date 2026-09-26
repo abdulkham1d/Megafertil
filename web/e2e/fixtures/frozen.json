@@ -1,0 +1,117 @@
+{
+  "_comment": "Preservation contract of the public site (plans/megafertil-finish.md, step Q0), recorded 2026-09-26 on 1a29b08. A redesign keeps all of this. A change needs an owner-approved line in docs/DECISIONS.md and the matching edit here in the same commit. Checked by web/src/lib/frozen.test.ts (source) and web/e2e/layout.spec.ts (live pages).",
+  "routes": ["/", "/articles", "/articles/@slug", "/consultation", "/faq", "/megafertil", "/order", "/test"],
+  "localePrefix": { "uz": "", "ru": "/ru" },
+  "nav": {
+    "items": [
+      { "key": "product", "href": "/megafertil" },
+      { "key": "test", "href": "/test" },
+      { "key": "consultation", "href": "/consultation" },
+      { "key": "articles", "href": "/articles" },
+      { "key": "faq", "href": "/faq" }
+    ],
+    "labels": {
+      "uz": {
+        "product": "Preparat",
+        "test": "Bepul test",
+        "consultation": "Konsultatsiya",
+        "articles": "Foydali maqolalar",
+        "faq": "Savol-javob",
+        "order": "Buyurtma berish"
+      },
+      "ru": {
+        "product": "Препарат",
+        "test": "Бесплатный тест",
+        "consultation": "Консультация",
+        "articles": "Полезные статьи",
+        "faq": "Вопросы и ответы",
+        "order": "Заказать"
+      }
+    }
+  },
+  "anchors": {
+    "/": ["main"],
+    "/megafertil": ["main", "what", "who", "goal", "mechanism", "components", "comparison", "audience", "course", "composition", "faq", "photos"],
+    "/test": ["main"],
+    "/order": ["main"],
+    "/consultation": ["main"],
+    "/faq": ["main"],
+    "/articles": ["main"]
+  },
+  "_contentAnchors": "Rendered only while the client's material exists (uploads, verified reviews, the held-back usage section); not asserted, but never renamed.",
+  "contentAnchors": {
+    "/megafertil": ["usage", "video", "certificates", "reviews"]
+  },
+  "formFields": {
+    "order": ["quantity", "name", "phone", "delivery", "region", "district", "address", "comment", "website"],
+    "contact": ["name", "phone", "website"],
+    "_callback": "The callback request (/consultation, CallbackBlock) renders the contact form."
+  },
+  "testids": [
+    "article-body",
+    "articles",
+    "articles-empty",
+    "audience",
+    "block-*",
+    "callback-thanks",
+    "components-rest",
+    "contact-form",
+    "contact-no",
+    "contact-question",
+    "contact-yes",
+    "cta-learn",
+    "cta-order",
+    "declined",
+    "faq",
+    "faq-item",
+    "how-it-works-strip",
+    "kb-chips",
+    "numbers",
+    "order-form",
+    "order-submit",
+    "order-summary",
+    "order-thanks",
+    "order-total",
+    "packs",
+    "photo-gallery",
+    "process",
+    "result-ctas",
+    "sticky-cta",
+    "test-intro",
+    "test-next",
+    "test-question",
+    "test-result",
+    "test-start",
+    "test-thanks",
+    "theme-toggle",
+    "trust"
+  ],
+  "funnelEvents": [
+    "page_view",
+    "viewed_product",
+    "test_started",
+    "test_abandoned",
+    "test_finished",
+    "checkout_started",
+    "checkout_abandoned",
+    "order_placed",
+    "callback_requested"
+  ],
+  "wordmark": { "text": "MegaFertil", "suffix": "Premium" },
+  "legal": {
+    "uz": {
+      "test.result.disclaimer": "Bu test tashxis emas. U faqat keyingi qadamni koʻrsatadi.",
+      "test.contact.consent": "Men maʼlumotlarim maslahat uchun ishlatilishiga roziman.",
+      "order.consent": "Buyurtmani rasmiylashtirish uchun maʼlumotlarim qayta ishlanishiga roziman.",
+      "footer.legal": "Biologik faol qoʻshimcha. Dori vositasi emas. Qoʻllashdan oldin mutaxassis bilan maslahatlashing."
+    },
+    "ru": {
+      "test.result.disclaimer": "Этот тест — не диагноз. Он только подсказывает следующий шаг.",
+      "test.contact.consent": "Я согласен(на) на обработку данных для консультации.",
+      "order.consent": "Я согласен(на) на обработку данных для оформления заказа.",
+      "footer.legal": "Биологически активная добавка. Не является лекарственным средством. Перед применением проконсультируйтесь со специалистом."
+    }
+  },
+  "_apiLegal": "The Q9 no-guarantee line is KB text served by the CRM (TestResult.no_guarantee) and rendered by the test result as is; the site holds no copy of it.",
+  "apiLegal": ["no_guarantee"]
+}

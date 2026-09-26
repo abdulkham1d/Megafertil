@@ -4,10 +4,14 @@
 // one, «rejalashtirayotganlar» ran past a 390px screen and the hero clipped its end.
 // Page-meta keys work the other way round: +title / +description put their text verbatim
 // into <title>, <meta name="description"> and link previews, so they never carry one.
+// Copy hygiene (plan step Q0): both locales carry the same keys (rule 11), no value is
+// empty, Uzbek writes oʻ / gʻ with U+02BB, and own copy has no em / en dash; the legal
+// keys of e2e/fixtures/frozen.json are the dash allowlist (their text is frozen).
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import frozen from "../../e2e/fixtures/frozen.json";
 import ru from "./ru.json";
 import uz from "./uz.json";
 
@@ -83,5 +87,49 @@ describe("display copy", () => {
     expect(uz.home.hero.headline).toContain(`rejalashtira${SHY}yotganlar`);
     expect(uz.home.hero.headline.replaceAll(SHY, "")).toBe("Farzand rejalashtirayotganlar uchun kuniga uch kapsula");
     expect(ru.home.hero.headline).not.toContain(SHY);
+  });
+});
+
+// ---- copy hygiene (plan step Q0) ------------------------------------------------------
+
+/** Translator notes, never rendered. */
+const NOTE_KEY = /(^|\.)_meta$/;
+/** i18next plural forms differ per language (uz one/other, ru one/few/many). */
+const PLURAL = /_(zero|one|two|few|many|other)$/;
+const LEGAL = new Set(Object.keys(frozen.legal.ru));
+const DASH = /[\u2013\u2014]/;
+
+const copy = (lang: keyof typeof LOCALES) => flatten(LOCALES[lang]).filter(({ key }) => !NOTE_KEY.test(key));
+
+describe("copy hygiene", () => {
+  it("uz and ru carry the same keys", () => {
+    const keys = (lang: keyof typeof LOCALES) => [...new Set(copy(lang).map(({ key }) => key.replace(PLURAL, "")))].sort();
+    expect(keys("uz")).toEqual(keys("ru"));
+  });
+
+  it.each(Object.keys(LOCALES) as (keyof typeof LOCALES)[])("%s: no empty value", (lang) => {
+    expect(copy(lang).filter(({ value }) => value.trim() === "").map(({ key }) => key)).toEqual([]);
+  });
+
+  it("uz writes oʻ / gʻ with U+02BB, never an ASCII apostrophe or a quote mark", () => {
+    const offenders = copy("uz")
+      .filter(({ value }) => /['`]|[oOgG][\u2018\u2019]/.test(value))
+      .map(({ key, value }) => `${key}: ${value.slice(0, 60)}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("finds a dash where one is written (guard for the check below)", () => {
+    expect(copy("ru").some(({ value }) => DASH.test(value))).toBe(true);
+  });
+
+  // Known failure: R6 rewrites own copy without dashes (plans/megafertil-finish.md). This
+  // turns red once the copy is clean; R6 then makes it a plain `it`.
+  it.fails("fixme R6: no U+2014 / U+2013 in own copy outside the legal keys", () => {
+    const offenders = (Object.keys(LOCALES) as (keyof typeof LOCALES)[]).flatMap((lang) =>
+      copy(lang)
+        .filter(({ key, value }) => !LEGAL.has(key) && DASH.test(value))
+        .map(({ key }) => `${lang} ${key}`),
+    );
+    expect(offenders).toEqual([]);
   });
 });

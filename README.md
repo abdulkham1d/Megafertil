@@ -447,6 +447,15 @@ on request"), the brand spelling on the site, the payment provider (3b-2b), the
 client's sign-off on the test definition and the product sections, and the Uzbek copy
 (every `uz` string is a draft for native review).
 
+Layout guard (plan Q0): a second Playwright project, `layout`. It is read-only: it answers the funnel beacons itself and submits nothing, so it can run against the live stack at any time. It covers every public page in uz and ru, light and dark, at 360 / 390 / 1280 / 1440. Checks that fail on purpose right now are `test.fixme`, named with the plan step that fixes them.
+
+```bash
+cd web && npx playwright test --project=layout
+cd web && LAYOUT_RUN_FIXME=1 npx playwright test --project=layout --grep "desktop-nav"   # also run a step's known failures
+```
+
+`npm run e2e` runs both projects; `--project=e2e` runs only the flows. The preservation contract is `web/e2e/fixtures/frozen.json` (routes, nav, anchors, form field names, data-testids, funnel events, wordmark, legal copy), checked by `npm test`. Change it only together with an owner-approved `docs/DECISIONS.md` line. The performance baseline for later steps is `web/e2e-shots/baseline.json` (gitignored; Lighthouse from `node web/scripts/lighthouse.mjs q0-baseline`).
+
 ## Run tests and lint (laptop, no Docker)
 
 Prerequisites: Python 3.11+, [uv](https://docs.astral.sh/uv/).
