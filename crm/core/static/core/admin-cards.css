@@ -122,6 +122,23 @@
     background: var(--mf-indigo-soft);
     border-color: var(--mf-indigo-text);
   }
+  /* The link that opens a record (a lead's phone, an entry's number, a test session's start
+     in the funnel report, an inline's read-only link to its order or test session) is one
+     21px line as wide as the value column, which ends before the checkbox corner (the
+     padding above). It takes taps from a 40px band around it; the card keeps its lines. */
+  #result_list.mf-cards > tbody > tr > * > a[href],
+  .funnel-recent .table.mf-cards > tbody > tr > * > a[href],
+  .table.mf-cards > tbody > tr > * > p > a[href]:only-child {
+    position: relative;
+    display: block;
+  }
+  #result_list.mf-cards > tbody > tr > * > a[href]::after,
+  .funnel-recent .table.mf-cards > tbody > tr > * > a[href]::after,
+  .table.mf-cards > tbody > tr > * > p > a[href]:only-child::after {
+    content: "";
+    position: absolute;
+    inset: -0.625rem 0;
+  }
   /* Sorting: the header row stays visible as one line of sort buttons that scrolls sideways
      in its own box, "select all" first; a column that cannot be sorted is left to screen
      readers. */
@@ -146,11 +163,12 @@
   #result_list.mf-cards > thead > tr::-webkit-scrollbar {
     display: none;
   }
+  /* 40px inside the 1px border: the sort link fills the chip */
   #result_list.mf-cards > thead > tr > th {
     display: flex;
     flex: 0 0 auto;
     width: auto;
-    min-height: 2.5rem;
+    min-height: calc(2.5rem + 2px);
     padding: 0 !important;
     font-size: 0.875rem;
     white-space: nowrap;
@@ -175,6 +193,14 @@
   #result_list.mf-cards > thead > tr > th > .text > a:only-child {
     margin-right: -0.875rem;
     padding-right: 0.875rem;
+  }
+  /* the sorted column's "stop sorting by this" cross, an 11px icon */
+  #result_list.mf-cards > thead > tr > th > .text > a + a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    min-width: 2.5rem;
   }
   #result_list.mf-cards > thead > tr > th:not(:has(a, input)) {
     position: absolute;
@@ -228,11 +254,6 @@
     width: 100% !important;
     max-width: 100%;
   }
-  .table.mf-cards > tbody > tr > * .select2-selection--single {
-    min-height: 2.5rem;
-    display: flex;
-    align-items: center;
-  }
   .table.mf-cards > tbody > tr.row-form-errors,
   .table.mf-cards > tbody > tr.add-row {
     margin-bottom: 0.5rem;
@@ -260,16 +281,12 @@
     padding-left: 0;
   }
 
-  /* the index: the model name level with its Add / Change buttons */
-  .dashboard #content-main .card .table td {
-    vertical-align: middle;
-  }
-
   /* Touch targets: 40px for buttons, sidebar links, checkboxes and their labels. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-width: 2.5rem;
     min-height: 2.5rem;
   }
   .app-sidebar .sidebar-menu .nav-link {
@@ -337,12 +354,61 @@
   }
 }
 
-/* Top bar: the two model search boxes squeeze the header on a phone; the change lists
-   have their own search. Up to 767px, not only below 576px: from 576px the top links show
-   as well and left the boxes 20-150px wide (a phone in landscape). */
+/* Phones up to 767px (final phone check 2026-09-26): 40px targets outside the tables. */
 @media (max-width: 767.98px) {
+  /* Top bar: the two model search boxes squeeze the header on a phone; the change lists
+     have their own search. Up to 767px, not only below 576px: from 576px the top links
+     show as well and left the boxes 20-150px wide (a phone in landscape). */
   #jazzy-navbar .container-fluid > form {
     display: none !important;
+  }
+  /* the menu, colour scheme and account buttons were 28-30px wide; the last two carried
+     Flatly's button shadow, a box with no top edge on the white bar */
+  #jazzy-navbar .navbar-nav .nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+  #jazzy-navbar .navbar-nav .nav-link.btn:not(:focus-visible) {
+    box-shadow: none;
+  }
+  /* their menus: the colour scheme select (31px) and «Профиль» (37px) */
+  #jazzy-theme-chooser .form-select {
+    min-height: 2.5rem;
+  }
+  #jazzy-usermenu .dropdown-item {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+
+  /* The index: each model name a 40px link, level with its Add / Change buttons; the
+     recent actions' links too. */
+  body.dashboard .card-body > .table td {
+    vertical-align: middle;
+  }
+  body.dashboard .card-body > .table td > a[href] {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+  #recent-actions-module .timeline-header > a[href] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+
+  /* Call transcript: the KB numbers (Q79, Q9: 16px lines) take taps from a 40px box around
+     them, like the consultant UI's chips; nothing moves. */
+  #call-transcript #transcript td.kb a {
+    position: relative;
+  }
+  #call-transcript #transcript td.kb a::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem;
   }
 }
 

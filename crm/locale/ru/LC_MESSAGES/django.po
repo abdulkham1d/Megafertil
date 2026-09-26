@@ -1091,3 +1091,8 @@ msgstr "За этот период визитов нет."
 
 msgid "person name"
 msgstr "Имя"
+
+# jazzmin templates/admin/index.html («Последние действия»); jazzmin 3.0.5 ships no Russian for it
+
+msgid "%(timesince)s ago"
+msgstr "%(timesince)s назад"

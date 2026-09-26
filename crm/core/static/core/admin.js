@@ -128,3 +128,57 @@
     document.querySelectorAll(".inline-group[data-inline-type='stacked'] .form-group label[for]").forEach(relabel);
   });
 })();
+
+// Two-pane pickers (a user's groups and permissions): Django's SelectFilter2 asks whether a
+// pane has a selection by making it required for a moment and calling checkValidity(), which
+// fires "invalid" on a pane with nothing selected. AdminLTE's accessibility module turns every
+// "invalid" it hears into a red message under the field in the browser's language («Please
+// select an item in the list.») and announces it in #live-region: on every load and after
+// every move between the panes. The panes are never required. The event is stopped at the
+// window, before it reaches AdminLTE's listener on the field (capture runs first); anything
+// shown already is cleared once the pickers are built. Other fields still reach AdminLTE.
+(function () {
+  var PANES = ".selector select, select.filtered";
+
+  function clearPane(select) {
+    var id = (select.id || select.name) + "-error";
+    var note = document.getElementById(id);
+    var live = document.getElementById("live-region");
+    select.classList.remove("is-invalid");
+    if (select.getAttribute("aria-describedby") === id) select.removeAttribute("aria-describedby");
+    if (!note) return;
+    if (live && note.textContent && live.textContent.indexOf(note.textContent) !== -1) live.textContent = "";
+    note.remove();
+  }
+
+  window.addEventListener(
+    "invalid",
+    function (event) {
+      var field = event.target;
+      if (!(field instanceof HTMLSelectElement) || !field.matches(PANES)) return;
+      event.stopImmediatePropagation();
+      clearPane(field);
+    },
+    true
+  );
+  // SelectFilter2 builds the pickers on "load", registered before this file ran
+  window.addEventListener("load", function () {
+    document.querySelectorAll(PANES).forEach(clearPane);
+  });
+})();
+
+// The change list's search box has no label, and a placeholder only when the admin class
+// sets search_help_text. It takes the name of its own Search button, which Django has
+// already translated («Найти»).
+(function () {
+  document.addEventListener("DOMContentLoaded", function () {
+    var box = document.getElementById("searchbar");
+    var button = box && box.form && box.form.querySelector("button[type='submit']");
+    var name = button ? button.textContent.replace(/\s+/g, " ").trim() : "";
+    if (!name) return;
+    if (!box.placeholder) box.placeholder = name;
+    if (!box.labels.length && !box.hasAttribute("aria-label") && !box.hasAttribute("aria-labelledby")) {
+      box.setAttribute("aria-label", name);
+    }
+  });
+})();

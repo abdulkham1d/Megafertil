@@ -345,10 +345,8 @@ a,
   /* Two-pane picker (filter_horizontal: a user's groups and permissions). Side by side each
      pane was 22px wide and the page scrolled sideways; stacked, the arrows sit in a row
      between the panes and point down (add) and up (remove). jazzmin styles the arrows as
-     links, Django 5 renders buttons with a text label: the label stays for screen readers. */
-  .related-widget-wrapper:has(> .selector) {
-    flex-wrap: wrap;
-  }
+     links, Django 5 renders buttons with a text label: the label stays for screen readers.
+     The wrapper wraps (touch targets, below), the "add" link goes under the picker. */
   .related-widget-wrapper > .selector {
     flex: 1 1 100%;
     min-width: 0;
@@ -413,6 +411,131 @@ a,
     width: 100%;
     min-height: 2.5rem;
     margin-top: 0.25rem;
+  }
+
+  /* Touch targets (final phone check 2026-09-26): every control 40px or more.
+
+     Select2 replaces the selects jazzmin touches (form fields, the change-list filters, the
+     actions menu, the call's lead, the navbar's colour scheme) and is 28px tall. 40px here,
+     the text centred, and a long value wraps onto a second line instead of ending in "…"
+     (the KB filter «Статус узбекского текста» read «Статус узбекского те…»).
+     select2.min.css loads after this file, hence the doubled container class. */
+  .select2-container.select2-container--default .select2-selection--single {
+    display: flex;
+    align-items: center;
+    height: auto;
+    min-height: 2.5rem;
+  }
+  .select2-container.select2-container--default .select2-selection--single .select2-selection__rendered {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 0.3125rem;
+    padding-bottom: 0.3125rem;
+    line-height: 1.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .select2-container.select2-container--default .select2-selection--single .select2-selection__arrow {
+    top: 0;
+    bottom: 0;
+    height: auto;
+  }
+  /* a clear button (allowClear) comes first in the markup and floats right: in the flex row
+     it goes after the text instead */
+  .select2-container.select2-container--default .select2-selection--single .select2-selection__clear {
+    order: 1;
+    height: auto;
+  }
+  /* a multiple select: its chips and search box, one row or several, centred likewise. As
+     flex items the chip list would keep Bootstrap's list margin and the search box its line
+     box, 16px and 5px under them. */
+  .select2-container.select2-container--default .select2-selection--multiple {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    min-height: 2.5rem;
+  }
+  .select2-container.select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    margin-bottom: 0;
+  }
+  .select2-container.select2-container--default .select2-selection--multiple .select2-search--inline {
+    display: flex;
+    align-items: center;
+  }
+  /* the filter grid: a filter whose name wraps makes its row taller, its neighbour grows
+     with it (container, its .selection and the box stretch to the row) */
+  #changelist-search .form-group,
+  #changelist-search .form-group > .select2-container,
+  #changelist-search .form-group > .select2-container > .selection {
+    display: flex;
+  }
+  #changelist-search .form-group > .select2-container,
+  #changelist-search .form-group > .select2-container > .selection,
+  #changelist-search .form-group .select2-selection--single {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Text fields: Bootstrap's and jazzmin's 38px, the two-pane picker's filter box 31px. The
+     select that select2 hides stays 1px. */
+  .app-content .form-control:not(textarea):not(.select2-hidden-accessible),
+  .app-content input:is([type="text"], [type="email"], [type="url"], [type="tel"], [type="number"], [type="password"], [type="search"], [type="date"], [type="time"], [type="datetime-local"]),
+  .app-content select:not([multiple]):not(.select2-hidden-accessible) {
+    min-height: 2.5rem;
+  }
+
+  /* Related-object icons (change, add, delete, view: 24px each, 4px apart) as 40px buttons
+     in a row under the select, which keeps the full width for its value. */
+  .related-widget-wrapper {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    column-gap: 0;
+  }
+  .related-widget-wrapper > .select2-container {
+    flex: 1 1 100%;
+  }
+  .related-widget-wrapper > .related-widget-wrapper-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  /* Date and time: «Сегодня», «Сейчас» and the calendar and clock icons. */
+  .datetimeshortcuts {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+  }
+  .datetimeshortcuts a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+
+  /* «Сбросить пароль» on the user page, a link styled as nothing */
+  .change-form a.button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+
+  /* Breadcrumbs: each link a 40px box (a short word centred in it), the separators level
+     with the words. */
+  .app-content-header .breadcrumb-item {
+    display: flex;
+    align-items: center;
+  }
+  .app-content-header .breadcrumb-item > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
   }
 }
 
