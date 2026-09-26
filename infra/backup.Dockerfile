@@ -12,9 +12,13 @@ FROM pgvector/pgvector:pg16
 
 COPY --from=minio /usr/bin/mc /usr/bin/mc
 COPY infra/backup/ /opt/backup/
-# strip CR in case a script was edited on Windows (bash rejects a "bash\r" shebang)
+# strip CR in case a script was edited on Windows (bash rejects a "bash\r" shebang).
+# `restore` and `restore-check` (B3-2) are on PATH, so backup.sh runs them as commands:
+#   docker compose -f infra/docker-compose.yml run --rm backup restore-check
 RUN find /opt/backup -name '*.sh' -exec sed -i 's/\r$//' {} + \
     && find /opt/backup -name '*.sh' -exec chmod 0755 {} + \
+    && ln -s /opt/backup/restore.sh /usr/local/bin/restore \
+    && ln -s /opt/backup/restore_check.sh /usr/local/bin/restore-check \
     && mc --version >/dev/null \
     && pg_dump --version
 

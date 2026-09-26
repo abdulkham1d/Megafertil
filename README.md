@@ -153,6 +153,57 @@ Important:
 - The dumps and recordings hold personal data, unencrypted. Files are written owner-only (umask 077). On a Linux server, keep the directory at `chmod 700`, and never put it in a cloud-synced folder (CLAUDE.md rule 12).
 - A backup on the same disk is not disaster recovery. Where the off-machine copy lives (inside Uzbekistan) and encryption at rest are open owner decisions.
 
+### Restore
+
+The backup image has two more commands: `restore` and `restore-check`. Both read the files in `BACKUP_DIR` (mounted at `/backups`). By default they write only to a scratch database, `megafertil_restore_check`, and a scratch bucket, `restore-check`. Exit codes: 0 done, 1 failed, 2 refused or bad arguments (nothing was written).
+
+**Restore check.** Run it after every change to the backup setup, and once a month:
+
+```bash
+docker compose -f infra/docker-compose.yml run --rm backup restore-check              # prints RESTORE OK
+docker compose -f infra/docker-compose.yml run --rm backup restore-check --self-test  # must exit 1
+docker compose -f infra/docker-compose.yml run --rm --no-deps --entrypoint bash backup /opt/backup/tests/restore_test.sh   # prints RESTORE TEST OK
+```
+
+What the check does:
+
+1. It takes a fresh backup (`backup.sh once`).
+2. It restores that dump into `megafertil_restore_check`, which is dropped and recreated first.
+3. It compares every row count in the manifest with `SELECT count(*)` in the restored copy.
+4. It restores the newest mirrored recording into the bucket `restore-check` and compares its sha256 with the original.
+5. It drops the scratch database and bucket, also on failure, and prints `RESTORE OK`.
+
+It never takes a target, so it cannot write to the live database. `--skip-backup` checks the newest existing dump instead of taking a new one, and `--dump <stamp>` checks a given dump. `--self-test` raises one count in a temporary copy of the manifest, so the check must fail with exit 1. The restore test starts a private PostgreSQL inside the container and does not touch the stack.
+
+**Look at a backup without touching anything live:**
+
+```bash
+docker compose -f infra/docker-compose.yml run --rm backup restore latest          # or a stamp, e.g. 20260926T213000Z
+docker compose -f infra/docker-compose.yml exec db psql -U megafertil -d megafertil_restore_check
+docker compose -f infra/docker-compose.yml run --rm backup restore --drop-scratch  # drop the scratch database and bucket
+```
+
+**A real restore, step by step.** The order matters:
+
+1. Pick the dump: `ls backups/pg`. A dump from another copy goes into `backups/pg/` together with its `.json`, so its sha256 is checked. Prove it first: `docker compose -f infra/docker-compose.yml run --rm backup restore-check --dump <stamp>`.
+2. If the database is still readable, keep its current state as well: `docker compose -f infra/docker-compose.yml run --rm backup once`.
+3. Stop everything that writes to the database. The site stays up, but its forms fail until crm is back:
+   `docker compose -f infra/docker-compose.yml stop crm worker`
+4. Restore the database:
+   `docker compose -f infra/docker-compose.yml run --rm backup restore <stamp> --target megafertil --yes-i-know`
+   The dump is restored into `megafertil_restoring` first and swapped in only when that succeeded. The previous database is kept as `megafertil_pre_<UTC stamp>`. If any session is still open (crm, worker, a psql, a nightly backup that is running), the restore is refused and nothing changes.
+5. Restore the recordings and the site media, if they were lost:
+   `docker compose -f infra/docker-compose.yml run --rm backup restore --media recordings --target-bucket recordings --yes-i-know`
+   `docker compose -f infra/docker-compose.yml run --rm backup restore --media site-media --target-bucket site-media --yes-i-know`
+   This never uses `--overwrite` or `--remove`: objects already in the bucket stay as they are. `--object <key>` restores one object.
+6. Start the services again. crm applies migrations on start: `docker compose -f infra/docker-compose.yml start crm worker`
+7. Check the admin (leads, calls with audio, orders). Then drop the kept copy, which also holds personal data:
+   `docker compose -f infra/docker-compose.yml exec db psql -U megafertil -d postgres -c 'DROP DATABASE "megafertil_pre_<UTC stamp>";'`
+
+Without `--yes-i-know`, a restore over the live database or into a live bucket is refused. `postgres`, `template0` and `template1` are always refused.
+
+The scratch database and any `megafertil_pre_*` copy hold personal data like the dumps (see Important above); drop them when you are done.
+
 ## Phase 1: KB, retrieval and the text agent
 
 With the stack up (previous section):
