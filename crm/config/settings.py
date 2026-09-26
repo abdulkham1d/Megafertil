@@ -184,6 +184,9 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "crm@megafertil.local")
+# Payment adapter (website/payments): "manual" is the only provider until the owner
+# chooses one; the manager confirms each order and sets its status by hand.
+PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", "manual")
 
 # ---- KB retrieval (Phase 1) ------------------------------------------------------
 KB_EMBEDDING_MODEL = env("KB_EMBEDDING_MODEL", "intfloat/multilingual-e5-large")

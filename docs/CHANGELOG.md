@@ -3,6 +3,13 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Wave 1 of the finish plan (2026-09-26)
+
+Steps from `plans/megafertil-finish.md` wave 1 (no owner input needed), one commit each.
+
+Added
+- Payments (plan D4-1): a payment provider interface in `crm/website/payments/` with the manual provider as the only implementation, selected by `PAYMENT_PROVIDER` (default `manual`; an unknown name is a configuration error). No gateway, no credentials, no network call; placing an order is unchanged (the order stays `new` until the manager confirms it). The real provider (Payme / Click / Uzum) waits for the owner's choice.
+
 ## Fixes from the owner's phone check (2026-09-24)
 
 The owner checked the site, the CRM UI and the admin on his phone and reported four
