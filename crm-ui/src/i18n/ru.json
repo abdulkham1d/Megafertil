@@ -243,6 +243,74 @@
       "interrupted_after_ms": "прервана"
     }
   },
+  "intake": {
+    "labels": {
+      "planning": "Кто планирует",
+      "age_female": "Возраст женщины",
+      "age_male": "Возраст мужчины",
+      "months_trying": "Пытаются забеременеть",
+      "previous_pregnancies": "Прошлые беременности",
+      "diagnoses": "Диагнозы",
+      "diagnosis": "Диагноз",
+      "amh": "АМГ",
+      "sperm_quality": "Качество спермы",
+      "tests_done": "Сделанные анализы",
+      "tests": "Анализы",
+      "under_care": "Наблюдаются у врача",
+      "ivf_planned": "Планируют ЭКО / ИКСИ",
+      "acute_pain": "Острая боль",
+      "pregnant": "Беременна сейчас",
+      "serious_disease": "Серьёзное заболевание",
+      "hard_stop": "Стоп-условие",
+      "unanswered_question": "Вопрос без ответа"
+    },
+    "values": {
+      "planning": {
+        "female": "женщина",
+        "male": "мужчина",
+        "both": "оба"
+      },
+      "previous_pregnancies": {
+        "birth": "роды",
+        "miscarriage": "выкидыш",
+        "missed": "замершая беременность",
+        "abortion": "аборт"
+      },
+      "diagnoses": {
+        "azoospermia": "азооспермия",
+        "varicocele_grade_1": "варикоцеле 1 степени",
+        "varicocele_grade_2": "варикоцеле 2 степени",
+        "varicocele_grade_2_3": "варикоцеле 2–3 степени",
+        "tubal_blockage": "непроходимость труб",
+        "adhesions": "спайки",
+        "endometriosis_mild": "эндометриоз лёгкой степени",
+        "endometriosis_severe": "эндометриоз тяжёлой степени",
+        "low_amh": "низкий АМГ",
+        "pcos": "СПКЯ",
+        "other_female": "другой женский диагноз",
+        "other_male": "другой мужской диагноз"
+      },
+      "sperm_quality": {
+        "normal": "в норме",
+        "reduced": "снижено",
+        "azoospermia": "азооспермия"
+      },
+      "tests_done": {
+        "spermogram": "спермограмма",
+        "ultrasound": "УЗИ",
+        "hormones": "гормоны",
+        "genetics": "генетика"
+      }
+    },
+    "results": {
+      "normal": "в норме",
+      "done": "сделано",
+      "low_motility": "снижена подвижность"
+    },
+    "months": "{{n}} мес.",
+    "yes": "да",
+    "no": "нет"
+  },
   "enums": {
     "speaker": {
       "caller": "Абонент",

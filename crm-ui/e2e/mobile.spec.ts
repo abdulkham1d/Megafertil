@@ -6,7 +6,9 @@
 //   document.documentElement.scrollWidth <= window.innerWidth + 1
 // (and that the browser did not zoom out to make that true) on each, that the phone
 // markup (cards, stacked turns) is the one shown, that every control takes taps from at
-// least 40x40px and that no field placeholder is cut (review 2026-09-25).
+// least 40x40px and that no field placeholder is cut (review 2026-09-25). The desktop
+// keyboard hint of the KB entry stays hidden at 390px with and without touch emulation,
+// and the call's intake facts carry Russian labels (final phone QA 2026-09-25).
 // Environment:
 //   E2E_ADMIN_PASSWORD (infra/.env DEMO_ADMIN_PASSWORD), E2E_BASE_URL (default :8080)
 //   E2E_SHOTS_DIR  where the full-page screenshots go (default test-results/mobile)
@@ -149,6 +151,57 @@ async function expectCompactHeader(page: Page) {
   expect(new Set(links.map(Math.round)).size).toBe(1);
 }
 
+/** The intake facts the agent asks for (agent/rules/routing.yaml required_facts). */
+const INTAKE_KEYS = [
+  "planning",
+  "age_female",
+  "age_male",
+  "months_trying",
+  "previous_pregnancies",
+  "diagnoses",
+  "tests_done",
+  "under_care",
+  "ivf_planned",
+];
+
+/** Intake facts show Russian labels, not the schema keys (the key stays in data-key). */
+async function expectIntakeLabelled(page: Page) {
+  const labels = await page.locator('[data-testid="intake"] dt').allTextContents();
+  expect(labels.filter((label) => INTAKE_KEYS.includes(label.trim())), "intake shows schema keys").toEqual([]);
+  const planning = page.locator('[data-testid="intake"] [data-key="planning"] dt');
+  if ((await planning.count()) > 0) await expect(planning).toHaveText("Кто планирует");
+  const months = page.locator('[data-testid="intake"] [data-key="months_trying"] dd');
+  if ((await months.count()) > 0) await expect(months).toHaveText(/^\d+ мес\.$/);
+}
+
+/** Opens E2E_KB, or the first entry of the list. */
+async function openKbEntry(page: Page) {
+  if (KB) {
+    await page.goto(`/kb/${KB}`);
+  } else {
+    await page.goto("/kb");
+    await page.getByTestId("kb-cards").locator("li").first().getByRole("link").first().click();
+  }
+  await expect(page.getByTestId("entry-title")).toBeVisible();
+}
+
+// A narrow desktop window (or a capture tool) reports a mouse, not a touch screen: the
+// keyboard hint is hidden by width alone there, and still shown on a wide screen.
+test.describe("phone width without touch", () => {
+  test.use({ isMobile: false, hasTouch: false });
+
+  test("the KB entry hides the keyboard hint at 390px and shows it at 1280px", async ({ page }) => {
+    await apiLogin(page);
+    await openKbEntry(page);
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(false);
+    await expect(page.locator(".kbd-hint")).toBeHidden();
+    await expectNoSideScroll(page, "KB entry, no touch");
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.locator(".kbd-hint")).toBeVisible();
+  });
+});
+
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`phone, ${scheme} theme`, () => {
     test.use({ colorScheme: scheme });
@@ -179,6 +232,7 @@ for (const scheme of ["light", "dark"] as const) {
       else await kbCards.locator("li").first().getByRole("link").first().click();
       await expect(page.getByTestId("entry-title")).toBeVisible();
       await expect(page.getByTestId("question-ru")).not.toBeEmpty();
+      await expect(page.locator(".kbd-hint")).toBeHidden();
       await expectNoSideScroll(page, "KB entry");
       await expectTapTargets(page, "KB entry");
       await shot("03-kb-entry");
@@ -198,6 +252,7 @@ for (const scheme of ["light", "dark"] as const) {
       const transcript = page.getByTestId("transcript");
       await expect(transcript).toBeVisible();
       await expect(transcript).toHaveAttribute("data-layout", "cards");
+      await expectIntakeLabelled(page);
       await expectNoSideScroll(page, "call page");
       await expectTapTargets(page, "call page");
       await shot("05-call-page");

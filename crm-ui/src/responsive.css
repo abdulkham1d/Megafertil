@@ -344,8 +344,9 @@ a.chip-kb {
   }
 }
 
-/* keyboard shortcuts mean nothing on a touch screen */
-@media (pointer: coarse) {
+/* keyboard shortcuts mean nothing on a touch screen, and a phone-width window is
+   treated as one even when the browser reports a fine pointer (emulators, captures) */
+@media (pointer: coarse), (max-width: 767.98px) {
   .kbd-hint {
     display: none;
   }
@@ -401,7 +402,7 @@ a.chip-kb {
   .fact dd {
     overflow-wrap: anywhere;
   }
-  /* intake facts: equal halves, so snake_case keys stay on one line */
+  /* intake facts: equal halves, so the labels keep to one or two lines */
   .kv > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -4,13 +4,8 @@ import { useTranslation } from "react-i18next";
 import { fetchCall, recordingUrl } from "../../api/calls";
 import { Badge, ErrorLine, Loading } from "../../components/common";
 import { formatDateTime, formatDuration } from "../../lib/format";
+import { formatIntake } from "../../lib/intake";
 import { Transcript } from "./Transcript";
-
-function intakeValue(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
 
 export function CallPage() {
   const { t } = useTranslation();
@@ -25,7 +20,7 @@ export function CallPage() {
   if (call.isPending) return <Loading />;
   if (call.isError) return <ErrorLine error={call.error} onRetry={() => call.refetch()} />;
   const c = call.data;
-  const intake = Object.entries(c.intake_json);
+  const intake = formatIntake(c.intake_json, t);
   // `wide` facts take both columns of the phone grid (responsive.css)
   const facts: { label: string; value: string; wide?: boolean }[] = [
     { label: t("calls.header.started"), value: formatDateTime(c.started_at) },
@@ -86,10 +81,10 @@ export function CallPage() {
             <p className="muted">{t("calls.intakeEmpty")}</p>
           ) : (
             <dl className="kv" data-testid="intake">
-              {intake.map(([key, value]) => (
-                <div key={key}>
-                  <dt>{key}</dt>
-                  <dd>{intakeValue(value)}</dd>
+              {intake.map((row) => (
+                <div key={row.key} data-key={row.key}>
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
                 </div>
               ))}
             </dl>
