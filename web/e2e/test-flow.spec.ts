@@ -51,9 +51,15 @@ test.beforeEach(async ({ page }) => {
   await page.reload();
 });
 
+// CLAUDE.md rule 3: after a hard-stop the page (header and footer aside) links to neither
+// the product page nor the order form. The product path proves the selector finds both.
+const PRODUCT_LINKS = 'a[href$="/megafertil"], a[href*="/megafertil#"], a[href$="/order"]';
+
 test("product path: result with the no-guarantee line, Ha, contact", async ({ page }) => {
   const result = await answerAll(page, PRODUCT_PATH);
   await expect(result.getByTestId("cta-order")).toBeVisible();
+  await expect(result.getByTestId("cta-learn")).toBeVisible();
+  await expect(page.locator("main").locator(PRODUCT_LINKS)).toHaveCount(2);
   await expect(result).toContainText("гарант"); // Q9, the KB's own no-guarantee line
   await page.screenshot({ path: "e2e-shots/test-result-product.png", fullPage: true });
 
@@ -64,13 +70,17 @@ test("product path: result with the no-guarantee line, Ha, contact", async ({ pa
   await form.getByRole("checkbox").check();
   await form.getByRole("button", { name: "Отправить" }).click();
   await expect(page.getByTestId("test-thanks")).toBeVisible();
+  await expect(page.locator("main").locator(PRODUCT_LINKS)).toHaveCount(2);
   await page.screenshot({ path: "e2e-shots/test-thanks.png", fullPage: true });
 });
 
-test("hard-stop path: no order button, Yo'q is accepted", async ({ page }) => {
+test("hard-stop path: no product or order link, Yo'q is accepted", async ({ page }) => {
   const result = await answerAll(page, SPECIALIST_PATH);
+  const main = page.locator("main");
   await expect(result.getByTestId("cta-order")).toHaveCount(0);
+  await expect(main.locator(PRODUCT_LINKS)).toHaveCount(0);
   await result.getByTestId("contact-no").click();
   await expect(page.getByTestId("declined")).toBeVisible();
+  await expect(main.locator(PRODUCT_LINKS)).toHaveCount(0);
   await page.screenshot({ path: "e2e-shots/test-result-specialist.png", fullPage: true });
 });

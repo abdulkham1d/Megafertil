@@ -1,12 +1,20 @@
 // The result screen: the KB texts the routing engine named, the Q9 line for product
 // results, then the Ha / Yo'q question as the one primary action (on a phone it must be
-// reached before any link away), then the CTA that matches the verdict (never an order
-// button on specialist or hard-stop results — CLAUDE.md rules 3 and 8). After «Ha» the
+// reached before any link away), then the CTA that matches the verdict: an order only on
+// product results (rule 8), the product page on product and specialist results, and no
+// link to the product at all after a hard-stop (cta "consult", rule 3). After «Ha» the
 // contact form takes the question's place.
 import type { MutableRefObject, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "#src/components/Link";
 import type { TestResult } from "#src/lib/api";
+
+/** An order link: product results only (they carry the Q9 no-guarantee line, rule 8). */
+export const offersOrder = (cta: TestResult["cta"]) => cta === "product";
+
+/** A link to the product page: never on "consult" (a hard-stop or escalation, rule 3). Specialist
+ * verdicts are routing rows, not hard-stops; whether they keep it is open (owner decision D32). */
+export const offersProductPage = (cta: TestResult["cta"]) => cta === "product" || cta === "specialist";
 
 interface ResultViewProps {
   result: TestResult;
@@ -69,12 +77,14 @@ export function ResultView({ result, onWantsContact, decided = null, headingRef,
         contact
       )}
 
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row" data-testid="result-ctas">
-        {result.cta === "product" && (
-          <Link href="/order" className="btn-secondary" data-testid="cta-order">{t("cta.order")}</Link>
-        )}
-        <Link href="/megafertil" className="btn-ghost" data-testid="cta-learn">{t("cta.learnMore")}</Link>
-      </div>
+      {offersProductPage(result.cta) && (
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row" data-testid="result-ctas">
+          {offersOrder(result.cta) && (
+            <Link href="/order" className="btn-secondary" data-testid="cta-order">{t("cta.order")}</Link>
+          )}
+          <Link href="/megafertil" className="btn-ghost" data-testid="cta-learn">{t("cta.learnMore")}</Link>
+        </div>
+      )}
     </div>
   );
 }

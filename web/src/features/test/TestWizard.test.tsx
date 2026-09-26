@@ -145,6 +145,32 @@ describe("TestWizard", () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
   });
 
+  /** From the result screen: «Ha», a valid contact, send; resolves with the thank-you screen. */
+  async function leaveContact(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByTestId("contact-yes"));
+    await user.type(screen.getByLabelText("Ismingiz"), "Dilnoza");
+    await user.type(screen.getByLabelText("Telefon raqamingiz"), "901234567");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Yuborish" }));
+    return screen.findByTestId("test-thanks");
+  }
+
+  const hrefs = (root: HTMLElement) => Array.from(root.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+
+  // CLAUDE.md rule 3: after a hard-stop nothing points to the product, before or after the
+  // contact form. Specialist verdicts keep the product page (owner decision D32 pending).
+  it.each<[string, Partial<TestResult>, string[], string[]]>([
+    ["consult (hard-stop)", { result_key: "specialist", cta: "consult", no_guarantee: "", kb: [43] }, [], []],
+    ["specialist", { result_key: "reproductologist", cta: "specialist", no_guarantee: "", kb: [106] }, ["/megafertil"], ["/megafertil"]],
+    ["product", {}, ["/order", "/megafertil"], ["/megafertil", "/order"]],
+  ])("%s: the result and the thank-you screen link only where the verdict allows", async (_, patch, onResult, onThanks) => {
+    api.finishTestSession.mockResolvedValue({ ...result, ...patch });
+    const user = userEvent.setup();
+    await reachResult(user);
+    expect(hrefs(screen.getByTestId("test-result"))).toEqual(onResult);
+    expect(hrefs(await leaveContact(user))).toEqual(onThanks);
+  });
+
   it("a failed finish shows the error and keeps the answers", async () => {
     api.finishTestSession.mockRejectedValueOnce(new Error("boom"));
     const user = userEvent.setup();

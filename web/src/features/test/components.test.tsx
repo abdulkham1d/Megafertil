@@ -81,17 +81,38 @@ describe("ResultView", () => {
     expect(Boolean(slot.compareDocumentPosition(screen.getByTestId("cta-order")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 
-  it("never offers an order on specialist results and records a No", async () => {
+  // CLAUDE.md rule 3: a hard-stop (or a product result without the Q9 line, which the
+  // server turns into "consult") pitches nothing, not even a link to the product page
+  it("offers neither the order nor the product page on a hard-stop result, and records a No", async () => {
     const user = userEvent.setup();
     const onWantsContact = vi.fn();
-    const specialist: TestResult = { ...productResult, result_key: "specialist", cta: "consult", no_guarantee: "", kb: [78] };
-    const { rerender } = renderWithLocale(<ResultView result={specialist} onWantsContact={onWantsContact} />, "uz");
+    const hardStop: TestResult = { ...productResult, result_key: "specialist", cta: "consult", no_guarantee: "", kb: [43] };
+    const { rerender } = renderWithLocale(<ResultView result={hardStop} onWantsContact={onWantsContact} />, "uz");
     expect(screen.queryByTestId("cta-order")).toBeNull();
-    expect(screen.getByTestId("cta-learn")).toHaveAttribute("href", "/megafertil");
+    expect(screen.queryByTestId("cta-learn")).toBeNull();
+    expect(linkTargets()).toEqual([]);
     await user.click(screen.getByTestId("contact-no"));
     expect(onWantsContact).toHaveBeenCalledWith(false);
-    rerender(<ResultView result={specialist} onWantsContact={onWantsContact} decided="no" />);
+    rerender(<ResultView result={hardStop} onWantsContact={onWantsContact} decided="no" />);
     expect(screen.getByTestId("declined")).toBeInTheDocument();
     expect(screen.queryByTestId("contact-yes")).toBeNull();
+    expect(linkTargets()).toEqual([]);
+  });
+
+  it("keeps the product page but never offers an order on a specialist result", () => {
+    const specialist: TestResult = { ...productResult, result_key: "reproductologist", cta: "specialist", no_guarantee: "", kb: [106] };
+    renderWithLocale(<ResultView result={specialist} onWantsContact={vi.fn()} />, "uz");
+    expect(screen.queryByTestId("cta-order")).toBeNull();
+    expect(screen.getByTestId("cta-learn")).toHaveAttribute("href", "/megafertil");
+    expect(linkTargets()).toEqual(["/megafertil"]);
+  });
+
+  it("offers the order and the product page on a product result", () => {
+    renderWithLocale(<ResultView result={productResult} onWantsContact={vi.fn()} />, "uz");
+    expect(linkTargets()).toEqual(["/order", "/megafertil"]);
   });
 });
+
+function linkTargets(): (string | null)[] {
+  return screen.queryAllByRole("link").map((a) => a.getAttribute("href"));
+}

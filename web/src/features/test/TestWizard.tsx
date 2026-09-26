@@ -19,7 +19,7 @@ import type { Locale } from "#src/lib/locale";
 import { Link } from "#src/components/Link";
 import { RadioCards } from "#src/components/RadioCards";
 import { ContactForm, type ContactValues } from "./ContactForm";
-import { ResultView } from "./ResultView";
+import { ResultView, offersOrder, offersProductPage } from "./ResultView";
 import { CheckDraw } from "#src/motion/CheckDraw";
 import { EASE_OUT, spring } from "#src/motion/tokens";
 import {
@@ -226,10 +226,13 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
         <p className="mt-4 text-lg font-semibold" tabIndex={-1} ref={(el) => { headingRef.current = el; }}>
           {t("test.contact.thanks")}
         </p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <Link href="/megafertil" className="btn-secondary">{t("cta.learnMore")}</Link>
-          {result?.cta === "product" && <Link href="/order" className="btn-primary">{t("cta.order")}</Link>}
-        </div>
+        {/* the same rule as the result screen: nothing about the product after a hard-stop */}
+        {result && offersProductPage(result.cta) && (
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Link href="/megafertil" className="btn-secondary">{t("cta.learnMore")}</Link>
+            {offersOrder(result.cta) && <Link href="/order" className="btn-primary">{t("cta.order")}</Link>}
+          </div>
+        )}
       </div>
     );
   }

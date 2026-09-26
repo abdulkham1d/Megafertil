@@ -22,11 +22,14 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   // Before the effect the theme is unknown: a plain "switch the theme" label, which is
   // true either way and never announces the wrong state.
   const label = theme === null ? t("nav.theme.toggle") : t(`nav.theme.${theme === "dark" ? "toLight" : "toDark"}`);
+  // A 40px target: 10px around the 20px glyph. The 2px negative margin on each side takes
+  // those 4px out of the gaps beside it, so the glyph keeps its place and the phone header
+  // row is no wider (it ends exactly at the content edge at 360px).
   return (
     <button
       type="button"
       onClick={toggle}
-      className={"btn-ghost !min-h-11 !px-2 !py-2 text-ink-soft hover:text-ink " + className}
+      className={"btn-ghost !min-h-11 !min-w-10 !px-2.5 !py-2 -mx-0.5 text-ink-soft hover:text-ink " + className}
       aria-label={label}
       title={label}
       data-testid="theme-toggle"

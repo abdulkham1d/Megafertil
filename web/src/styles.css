@@ -267,9 +267,23 @@
   .btn-ghost {
     @apply text-accent hover:bg-accent-tint;
   }
-  /* inline text link with a real underline; used for the second action in a pair */
+  /* standalone text link with a real underline: the second action in a pair, "all
+     questions", the article breadcrumb. It reads as text but is a 40px phone tap target:
+     vertical padding makes the box 40px tall (half of 40px minus one line on each side) and
+     an equal negative margin hands the space back, so nothing around it moves. Links inside
+     running text are `.prose-site a` and keep their inline box. The fixed pair (a 24px
+     line) is the fallback for browsers without the `lh` unit; the `lh` pair lives in
+     @supports because, as a plain second declaration, the CSS minifier dropped the fallback. */
   .link {
-    @apply font-semibold text-accent underline decoration-accent/40 underline-offset-[0.2em] transition-colors duration-150 hover:text-accent-deep hover:decoration-accent-deep;
+    @apply inline-block font-semibold text-accent underline decoration-accent/40 underline-offset-[0.2em] transition-colors duration-150 hover:text-accent-deep hover:decoration-accent-deep;
+    padding-block: 8px;
+    margin-block: -8px;
+  }
+  @supports (height: 1lh) {
+    .link {
+      padding-block: max(0px, (40px - 1lh) / 2);
+      margin-block: min(0px, (1lh - 40px) / 2);
+    }
   }
 
   .field-label {

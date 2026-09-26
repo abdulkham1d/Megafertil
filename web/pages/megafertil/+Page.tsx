@@ -36,6 +36,25 @@ const CLIENT_PHOTOS: { name: ProductPhotoName; altKey: string }[] = [
   { name: "megafertil-45-lifestyle", altKey: "product.photos.lifestyle45" },
 ];
 
+/** The photo grid for `count` photos. Every photo, a client shot or a portrait upload,
+ * fills the same 4:3 box (object-cover), so rows line up. Three in a row from sm when the
+ * count divides by three, otherwise pairs; where it sits in pairs (a phone, always) an odd
+ * count gives the first photo the whole row, so no cell is left empty. */
+function galleryLayout(count: number) {
+  const threeUp = count % 3 === 0;
+  const leadSpans = count % 2 === 1;
+  const isLead = (i: number) => i === 0 && leadSpans;
+  return {
+    grid: "grid grid-cols-2 gap-3 md:gap-5" + (threeUp ? " sm:grid-cols-3" : ""),
+    cell: (i: number) => "photo aspect-[4/3] h-auto w-full" + (isLead(i) ? " col-span-2" + (threeUp ? " sm:col-span-1" : "") : ""),
+    sizes: (i: number) => {
+      const phone = isLead(i) ? "100vw" : "50vw";
+      if (threeUp) return `(min-width: 640px) 33vw, ${phone}`;
+      return isLead(i) ? "(min-width: 1200px) 1136px, 100vw" : "(min-width: 768px) 48vw, 50vw";
+    },
+  };
+}
+
 export default function Page() {
   const { t } = useTranslation();
   const { product, faq, reviews, settings } = useData<Data>();
@@ -58,6 +77,8 @@ export default function Page() {
   const images = mediaOf("image");
   const videos = mediaOf("video");
   const certificates = mediaOf("certificate");
+  const galleryPhotos = CLIENT_PHOTOS.filter((photo) => photo.name !== HERO_PHOTO);
+  const gallery = galleryLayout(galleryPhotos.length + images.length);
   const facts = [
     { label: t("product.facts.maker"), value: t("brand.maker") },
     ...(product.variants.length
@@ -172,21 +193,20 @@ export default function Page() {
         </Section>
       )}
 
-      {/* 8 — photos (the hero shot is not repeated) */}
+      {/* 8 — photos (the hero shot is not repeated): client shots and uploads in one even grid */}
       <Section id="photos" title={t("product.sections.photos")} space="tight">
-        <div className="grid grid-cols-2 gap-3 md:gap-5">
-          {CLIENT_PHOTOS.filter((photo) => photo.name !== HERO_PHOTO).map((photo, i) => (
+        <div className={gallery.grid} data-testid="photo-gallery">
+          {galleryPhotos.map((photo, i) => (
             <ProductPhoto
               key={photo.name}
               name={photo.name}
               alt={t(photo.altKey)}
-              sizes="(min-width: 768px) 48vw, 50vw"
-              className={"photo h-auto w-full " + (i === 0 ? "md:mt-10" : "")}
-              style={{ aspectRatio: "4 / 3" }}
+              sizes={gallery.sizes(i)}
+              className={gallery.cell(i)}
             />
           ))}
-          {images.map((m) => (
-            <img key={m.url} src={m.url} alt={m.title} loading="lazy" className="photo h-auto w-full" style={{ aspectRatio: "3 / 4" }} />
+          {images.map((m, i) => (
+            <img key={m.url} src={m.url} alt={m.title} loading="lazy" className={gallery.cell(galleryPhotos.length + i)} />
           ))}
         </div>
       </Section>
@@ -254,7 +274,7 @@ export default function Page() {
             <Link href="/consultation" className="btn-secondary">
               {t("cta.consult")}
             </Link>
-            <Link href="/order" className="link">
+            <Link href="/order" className="link whitespace-nowrap">
               {t("cta.order")}
             </Link>
           </div>

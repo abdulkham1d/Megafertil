@@ -44,7 +44,7 @@ export function Header() {
             <Link
               key={item.key}
               href={item.href}
-              className="rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-ink-soft transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:decoration-gold-soft aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+              className="rounded-[var(--radius-control)] px-2 py-2 text-sm xl:px-3 font-medium text-ink-soft transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:decoration-gold-soft aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
             >
               {t(`nav.${item.key}`)}
             </Link>

@@ -32,7 +32,9 @@ export function Section({ id, title, intro, index, children, tone = "plain", spa
           {index}
         </p>
       )}
-      <h2 className={"display-2 max-w-[20ch] " + (dark ? "text-on-band" : "")}>{title}</h2>
+      {/* between md and lg the split title column is only 208-290px wide: a long word at the
+          fluid display size ran out of it (/ru at 844x390), so it takes the 32px step there */}
+      <h2 className={"display-2 max-w-[20ch] " + (layout === "split" ? "md:max-lg:text-[2rem] " : "") + (dark ? "text-on-band" : "")}>{title}</h2>
       {intro && <p className={"mt-4 max-w-[52ch] text-base md:text-lg " + (dark ? "text-on-band-soft" : "text-ink-soft")}>{intro}</p>}
     </div>
   ) : null;
