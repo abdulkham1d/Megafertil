@@ -1,17 +1,30 @@
-// The motion layer's contracts: server markup is fully visible, the accordion is a real
-// disclosure, figures format without grouping, the page wrapper never hides the first render.
+// The motion layer's contracts: server markup is fully visible (the heroes included), the
+// accordion is a real disclosure, figures format without grouping, the page wrapper never
+// hides the first render.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { I18nextProvider } from "react-i18next";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Reveal, RevealItem } from "#src/components/Reveal";
 import { Faq } from "#src/components/content/Faq";
 import { NumbersBand } from "#src/components/content/NumbersBand";
+import { getI18n } from "#src/i18n";
 import type { FaqItem } from "#src/lib/api";
+import type { Locale } from "#src/lib/locale";
 import { Counter, formatFigure } from "#src/motion/Counter";
 import { MotionProvider } from "#src/motion/MotionProvider";
 import { PageEnter } from "#src/motion/PageEnter";
-import { renderWithLocale } from "#src/test/render";
+import { heroInitial } from "#src/motion/tokens";
+import { pageContextMock, renderWithLocale } from "#src/test/render";
+import type { Data } from "../../pages/index/+data";
+
+const pageData = vi.hoisted(() => ({ current: null as unknown as Data }));
+vi.mock("vike-react/useData", () => ({ useData: () => pageData.current }));
+vi.mock("#src/lib/attribution", () => ({ track: vi.fn() }));
+
+import HomePage from "../../pages/index/+Page";
+import ProductPage from "../../pages/megafertil/+Page";
 
 const ssr = (ui: React.ReactElement) => renderToString(<MotionProvider>{ui}</MotionProvider>);
 
@@ -102,5 +115,82 @@ describe("PageEnter", () => {
     );
     expect(html).toContain("page");
     expect(html).not.toMatch(/opacity:\s*0/);
+  });
+});
+
+// Plan step HERO-SSR: the hero lead, the CTA row and the product facts ship visible in the
+// server HTML (no JS, slow JS, crawlers); the stagger is kept for client-side navigation.
+describe("hero server HTML", () => {
+  const data: Data = {
+    product: {
+      name: "MegaFertil Premium",
+      sections: [],
+      blocks: [],
+      variants: [{ id: 1, sku: "MF-180", title: "180", capsules: 180, price: null, old_price: null }],
+      media: [],
+    },
+    faq: [],
+    reviews: [],
+    settings: { brand_name: "MegaFertil", phone: "", telegram: "", delivery_text: "", order_note: "", currency: "UZS" },
+  };
+  const LOCALES: Locale[] = ["uz", "ru"];
+  const HIDDEN = /opacity:\s*0(?![.\d])/;
+
+  afterEach(() => {
+    delete (pageContextMock as { isHydration?: boolean }).isHydration;
+  });
+
+  function serverHero(Page: () => React.ReactElement, locale: Locale, pathname: string) {
+    pageData.current = data;
+    pageContextMock.locale = locale;
+    pageContextMock.urlPathname = pathname;
+    const html = renderToString(
+      <I18nextProvider i18n={getI18n(locale)}>
+        <MotionProvider>
+          <Page />
+        </MotionProvider>
+      </I18nextProvider>,
+    );
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    const hero = box.querySelector("section");
+    if (!hero) throw new Error("no hero section in the server HTML");
+    const hidden = [hero, ...hero.querySelectorAll("*")].filter((el) => HIDDEN.test(el.getAttribute("style") ?? ""));
+    return { hero, hidden: hidden.map((el) => el.outerHTML.slice(0, 80)) };
+  }
+
+  it("only a client-side navigation starts the hero copy hidden", () => {
+    expect(heroInitial(undefined)).toBe(false); // server render
+    expect(heroInitial(true)).toBe(false); // hydration of the server HTML
+    expect(heroInitial(false)).toBe("hidden");
+  });
+
+  for (const locale of LOCALES) {
+    const t = getI18n(locale).t;
+    const prefix = locale === "ru" ? "/ru" : "";
+
+    it(`home (${locale}): lead, test CTA and fact line carry no opacity:0`, () => {
+      const { hero, hidden } = serverHero(HomePage, locale, `${prefix}/`);
+      expect(hero.querySelector(".lead")?.textContent).toBe(t("home.hero.sub"));
+      expect(hero.querySelector("a.btn-primary")).toHaveAttribute("href", `${prefix}/test`);
+      expect(hero.textContent).toContain(t("home.hero.facts", { packs: "180" }));
+      expect(hidden).toEqual([]);
+    });
+
+    it(`product (${locale}): tagline, order CTA and facts carry no opacity:0`, () => {
+      const { hero, hidden } = serverHero(ProductPage, locale, `${prefix}/megafertil`);
+      expect(hero.querySelector(".lead")?.textContent).toBe(t("brand.tagline"));
+      expect(hero.querySelector("a.btn-primary")).toHaveAttribute("href", `${prefix}/order`);
+      const facts = hero.querySelector("dl");
+      expect(facts?.textContent).toContain(t("brand.maker"));
+      expect(facts?.textContent).toContain("180");
+      expect(hidden).toEqual([]);
+    });
+  }
+
+  it("a client-side navigation still staggers the hero in", () => {
+    Object.assign(pageContextMock, { isHydration: false });
+    expect(serverHero(HomePage, "ru", "/ru").hidden).not.toEqual([]);
+    expect(serverHero(ProductPage, "ru", "/ru/megafertil").hidden).not.toEqual([]);
   });
 });

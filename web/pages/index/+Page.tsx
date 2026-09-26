@@ -6,6 +6,7 @@
 import { m } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { useData } from "vike-react/useData";
+import { usePageContext } from "vike-react/usePageContext";
 import { Link } from "#src/components/Link";
 import { Reveal } from "#src/components/Reveal";
 import { Section } from "#src/components/Section";
@@ -18,22 +19,24 @@ import { ProductPhoto } from "#src/components/content/ProductPhoto";
 import { HowItWorksStrip, byKind } from "#src/components/content/ProductStory";
 import { TrustBlock } from "#src/components/content/TrustBlock";
 import { HeroPhoto } from "#src/motion/HeroPhoto";
-import { heroItem, heroList } from "#src/motion/tokens";
+import { heroInitial, heroItem, heroList } from "#src/motion/tokens";
 import type { Data } from "./+data";
 
 export default function Page() {
   const { t } = useTranslation();
   const { product, faq, reviews, settings } = useData<Data>();
+  const { isHydration } = usePageContext();
   const mechanism = byKind(product.blocks, "mechanism");
 
   return (
     <>
-      {/* hero: the headline is static (LCP); lead, actions and the fact line follow it in a stagger */}
+      {/* hero: the headline is static (LCP); lead, actions and the fact line ship visible in the
+          server HTML and follow the headline in a stagger only after a client-side navigation */}
       <section className="overflow-x-clip pt-10 pb-8 md:pt-16 md:pb-0">
         <div className="container-page">
           <h1 className="display-1 max-w-[22ch]">{t("home.hero.headline")}</h1>
           <div className="mt-8 grid gap-8 md:mt-12 md:grid-cols-12 md:gap-10">
-            <m.div className="md:col-span-5 md:pb-12 lg:col-span-4" variants={heroList} initial="hidden" animate="shown">
+            <m.div className="md:col-span-5 md:pb-12 lg:col-span-4" variants={heroList} initial={heroInitial(isHydration)} animate="shown">
               <m.p className="lead max-w-[40ch]" variants={heroItem}>
                 {t("home.hero.sub")}
               </m.p>

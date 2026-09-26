@@ -33,7 +33,10 @@ export const item: Variants = {
   shown: { opacity: 1, y: 0, transition: enter },
 };
 
-/** Hero copy on first paint: the headline stays static (LCP), the rest follows it. */
+/**
+ * Hero copy (lead, CTA row, facts) after a client-side navigation: the headline stays
+ * static (LCP), the rest follows it. Never on the first paint: see `heroInitial`.
+ */
 export const heroList: Variants = {
   hidden: {},
   shown: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
@@ -43,3 +46,14 @@ export const heroItem: Variants = {
   hidden: { opacity: 0, y: 12 },
   shown: { opacity: 1, y: 0, transition: enter },
 };
+
+/**
+ * `initial` for the hero stagger, from Vike's `pageContext.isHydration` (undefined on
+ * the server, true for the hydrating render, false after a client-side navigation). The
+ * server HTML and its hydration carry the final state, so the lead and the CTAs are
+ * visible without JS or before the lazy motion chunk (plan step HERO-SSR); the stagger
+ * plays only when the page is entered from inside the site.
+ */
+export function heroInitial(isHydration: boolean | undefined): "hidden" | false {
+  return isHydration === false ? "hidden" : false;
+}

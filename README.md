@@ -506,6 +506,12 @@ cd web && LAYOUT_RUN_FIXME=1 npx playwright test --project=layout --grep "deskto
 
 `npm run e2e` runs both projects; `--project=e2e` runs only the flows. The preservation contract is `web/e2e/fixtures/frozen.json` (routes, nav, anchors, form field names, data-testids, funnel events, wordmark, legal copy), checked by `npm test`. Change it only together with an owner-approved `docs/DECISIONS.md` line. The performance baseline for later steps is `web/e2e-shots/baseline.json` (gitignored; Lighthouse from `node web/scripts/lighthouse.mjs q0-baseline`).
 
+Hero without JavaScript (plan HERO-SSR): the hero lead, the CTA row and the product facts are in the server HTML at full opacity; the stagger plays only after a client-side navigation (`heroInitial` in `web/src/motion/tokens.ts`). The read-only check, which sends no rows (the no-JS tests run no scripts; the navigation test answers non-GET API calls in the browser):
+
+```bash
+cd web && npx playwright test --project e2e -g hero
+```
+
 ## Run tests and lint (laptop, no Docker)
 
 Prerequisites: Python 3.11+, [uv](https://docs.astral.sh/uv/).

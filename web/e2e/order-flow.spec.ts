@@ -1,8 +1,21 @@
 // Order form on the compose stack (phone viewport): preselected pack from the URL,
 // quantity, contact, region, address → Order in the CRM → thank-you.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+import { openPage } from "./helpers/site";
 
 const PHONE = process.env.E2E_TEST_PHONE ?? "+998900000001";
+
+/** Opacity as painted: the element's own times every ancestor's (computed opacity is not inherited). */
+const paintedOpacity = (el: Element) => {
+  let opacity = 1;
+  for (let node: Element | null = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+  return opacity;
+};
+
+async function expectPainted(part: Locator, what: string) {
+  await expect(part, what).toBeVisible();
+  expect(await part.evaluate(paintedOpacity), `${what}: painted opacity`).toBe(1);
+}
 
 test("order: pack from URL → form → thank-you", async ({ page }) => {
   await page.goto("/ru/order?variant=2&utm_source=e2e&utm_campaign=order");
@@ -90,4 +103,54 @@ test("theme: follows the OS, the switch wins and is remembered", async ({ page }
   await page.getByTestId("theme-toggle").click();
   await page.reload();
   expect(await paper()).toBe(DARK);
+});
+
+// Plan step HERO-SSR: the server HTML alone carries the hero. With JavaScript off (or the
+// motion chunk still loading) the lead, the CTA row and the product facts are painted, and
+// the primary CTA is an ordinary link that works.
+test.describe("hero without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const [prefix, locale] of [["", "uz"], ["/ru", "ru"]] as const) {
+    for (const [path, name] of [["/", "home"], ["/megafertil", "product"]] as const) {
+      test(`${name} (${locale}): lead, both CTAs and facts are painted, the primary CTA opens its page`, async ({ page }) => {
+        await page.goto(path === "/" ? prefix || "/" : `${prefix}${path}`);
+        const hero = page.locator("main section").first();
+        await expectPainted(hero.locator(".lead"), "lead");
+        const primary = hero.locator("a.btn-primary");
+        const row = primary.locator("xpath=..");
+        const ctas = await row.locator("a").all();
+        expect(ctas.length, "CTA row links").toBeGreaterThanOrEqual(2);
+        for (const cta of ctas) await expectPainted(cta, `CTA ${await cta.getAttribute("href")}`);
+        if (name === "product") {
+          await expectPainted(hero.locator("dl"), "facts");
+          await expect(hero.locator("dl dd")).toHaveCount(3);
+        }
+        const target = await primary.getAttribute("href");
+        expect(target).toMatch(new RegExp(`^${prefix}/(test|order)$`));
+        await primary.click();
+        await expect(page).toHaveURL(new RegExp(`${target}$`));
+        await expect(page.locator("h1")).toBeVisible();
+      });
+    }
+  }
+});
+
+// The stagger is kept for a page entered from inside the site: after a client-side
+// navigation the product hero fades in and ends fully painted. Reads only: openPage
+// answers every non-GET public API call and silences sendBeacon, so no funnel rows land.
+test.describe("hero after a client-side navigation", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("home → product through the hero link: the product hero ends painted", async ({ page, baseURL }) => {
+    await openPage(page, baseURL, "/ru", "light");
+    await page.evaluate(() => Object.assign(window, { heroSsrMarker: true }));
+    await page.locator("main section").first().locator('a[href="/ru/megafertil"]').click();
+    await expect(page).toHaveURL(/\/ru\/megafertil$/);
+    expect(await page.evaluate(() => "heroSsrMarker" in window), "no full reload").toBe(true);
+    const hero = page.locator("main section").first();
+    for (const part of [hero.locator(".lead"), hero.locator("a.btn-primary"), hero.locator("dl")]) {
+      await expect.poll(() => part.evaluate(paintedOpacity)).toBe(1);
+    }
+  });
 });

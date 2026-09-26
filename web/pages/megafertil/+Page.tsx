@@ -20,7 +20,7 @@ import { ProductStory, byKind } from "#src/components/content/ProductStory";
 import type { ProductMedia, SectionKey } from "#src/lib/api";
 import { track } from "#src/lib/attribution";
 import { HeroPhoto } from "#src/motion/HeroPhoto";
-import { heroItem, heroList } from "#src/motion/tokens";
+import { heroInitial, heroItem, heroList } from "#src/motion/tokens";
 import type { Locale } from "#src/lib/locale";
 import type { Data } from "./+data";
 
@@ -58,7 +58,8 @@ function galleryLayout(count: number) {
 export default function Page() {
   const { t } = useTranslation();
   const { product, faq, reviews, settings } = useData<Data>();
-  const locale = usePageContext().locale as Locale;
+  const { locale: pageLocale, isHydration } = usePageContext();
+  const locale = pageLocale as Locale;
 
   useEffect(() => {
     track("viewed_product", locale, "/megafertil");
@@ -94,7 +95,8 @@ export default function Page() {
 
   return (
     <>
-      {/* 1 — name, positioning, photo: photo left bleeding to the edge, text right */}
+      {/* 1 — name, positioning, photo: photo left bleeding to the edge, text right; the
+          tagline, CTAs and facts ship visible and stagger in only after a client-side navigation */}
       <section className="overflow-x-clip pt-8 pb-6 md:pt-0 md:pb-4">
         <div className="container-page grid gap-8 md:grid-cols-12 md:items-center md:gap-12">
           <figure className="order-1 md:col-span-6 md:-ml-[max(2rem,calc((100vw-1200px)/2+2rem))]">
@@ -113,7 +115,7 @@ export default function Page() {
           <div className="order-2 md:col-span-6 md:py-16">
             <p className="text-sm font-semibold text-muted">{t("brand.maker")}</p>
             <h1 className="display-1 mt-3 max-w-[12ch]">{product.name}</h1>
-            <m.div variants={heroList} initial="hidden" animate="shown">
+            <m.div variants={heroList} initial={heroInitial(isHydration)} animate="shown">
               <m.p className="lead mt-6 max-w-[38ch]" variants={heroItem}>
                 {t("brand.tagline")}
               </m.p>
