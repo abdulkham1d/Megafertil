@@ -80,6 +80,12 @@ class FunnelEvent(models.Model):
         verbose_name = _("funnel event")
         verbose_name_plural = _("funnel events")
         ordering = ("-ts",)
+        # the funnel report (website/analytics.py): each visit's last page view, and the
+        # events of a period by name
+        indexes = [
+            models.Index(fields=["visit", "ts"], name="website_fe_visit_ts_idx"),
+            models.Index(fields=["event", "ts"], name="website_fe_event_ts_idx"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.event} {self.path}"

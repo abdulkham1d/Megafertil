@@ -1125,3 +1125,95 @@ msgstr "Назначено на себя"
 
 msgid "Escalation resolved"
 msgstr "Эскалация решена"
+
+# Funnel page metrics (plan B4-1, 2026-09-26)
+
+msgid "Average cheque"
+msgstr "Средний чек"
+
+msgid "Average cheque and repeat purchases"
+msgstr "Средний чек и повторные покупки"
+
+msgid "Buyers"
+msgstr "Покупатели"
+
+msgid "Cancelled orders are not counted; the average is over the orders that have an amount."
+msgstr "Отменённые заказы не учитываются; средний чек считается по заказам с указанной суммой."
+
+msgid "Contact left of tests finished"
+msgstr "Оставили контакт из завершивших тест"
+
+msgid "Conversion"
+msgstr "Конверсия"
+
+msgid "Count"
+msgstr "Количество"
+
+msgid "Date range"
+msgstr "Диапазон дат"
+
+msgid "Exit pages"
+msgstr "Страницы выхода"
+
+msgid "Exits"
+msgstr "Выходы"
+
+msgid "From"
+msgstr "С"
+
+msgid "Landing pages"
+msgstr "Страницы входа"
+
+msgid "No data for this period."
+msgstr "Нет данных за этот период."
+
+msgid "Orders of visits"
+msgstr "Заказы от визитов"
+
+msgid "Orders with a price"
+msgstr "Заказы с суммой"
+
+msgid "Out of"
+msgstr "Из"
+
+msgid "Repeat buyers"
+msgstr "Повторные покупатели"
+
+msgid "Repeat orders"
+msgstr "Повторные заказы"
+
+msgid "Share of exits"
+msgstr "Доля выходов"
+
+msgid "Show"
+msgstr "Показать"
+
+msgid "Step"
+msgstr "Шаг"
+
+msgid "Tests finished of started"
+msgstr "Завершили тест из начавших"
+
+msgid "The dates were not recognised: the report is shown for the highlighted period."
+msgstr "Даты не распознаны: отчёт показан за выделенный период."
+
+msgid "The last page viewed in visits that placed no order."
+msgstr "Последняя просмотренная страница в визитах без заказа."
+
+msgid "To"
+msgstr "По"
+
+msgid "Top pages"
+msgstr "Популярные страницы"
+
+msgid "Visits by the page they arrived on. A visit left a lead through a test contact, its session or an order."
+msgstr "Визиты по странице входа. Визит дал лид, если в тесте оставлен контакт, лид связан с его сессией или оформлен заказ."
+
+msgid "Visits with a lead"
+msgstr "Визиты с лидом"
+
+msgid "Visits with an order"
+msgstr "Визиты с заказом"
+
+msgid "Website leads of visits"
+msgstr "Лиды с сайта от визитов"

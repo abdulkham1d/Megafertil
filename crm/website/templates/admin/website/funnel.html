@@ -1,16 +1,20 @@
 {% extends "admin/change_list.html" %}
 {% load i18n %}
 
-{# The funnel report (TZ §13) for a period (?period=today|7d|30d|all, default 30 days,
-   Tashkent days; website/analytics.py). The raw event rows are not shown: the owner does
-   not work with them (2026-09-22) and there are thousands. They are still recorded — the
-   counters are computed from them — and remain reachable through the model's own URLs.
-   The two "recent" tables answer "who took the test / who came" and link to the records.
+{# The funnel report (TZ §13) for a period: ?period=today|7d|30d|all (default 30 days) or
+   ?from=&to= (whole days, both included; a date that cannot be read falls back to the
+   period and says so), in Tashkent days (website/analytics.py; the metric definitions are
+   in docs/DECISIONS.md, B4-1). The raw event rows are not shown: the owner does not work
+   with them (2026-09-22) and there are thousands. They are still recorded — the report
+   is computed from them — and remain reachable through the model's own URLs. The two
+   "recent" tables answer "who took the test / who came" and link to the records.
    Colours come from Bootstrap variables and classes so the page follows the admin's
-   light / dark mode. The period buttons are the admin's indigo (core/admin.css): the grey
-   outline buttons were 2.4:1. On a phone the side tables scroll sideways inside their own
-   box, and below 576px the two "recent" tables become one card per row (core/admin.js
-   labels the cells from the headers, core/admin.css lays them out). #}
+   light / dark mode; a metric that cannot be computed yet (no priced order, nothing to
+   divide by) shows "—". The period buttons are the admin's indigo (core/admin.css): the
+   grey outline buttons were 2.4:1. On a phone the side tables scroll sideways inside
+   their own box, and below 576px every table in a .funnel-recent card becomes one card
+   per row (core/admin.js labels the cells from the thead, core/admin-cards.css lays them
+   out), so each of those tables needs a thead. #}
 
 {% block content_title %}<h1>{% translate "Funnel" %}</h1>{% endblock %}
 
@@ -21,6 +25,16 @@
 <style>
   .funnel-periods { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
   .funnel-range { color: var(--bs-secondary-color); margin-left: 4px; }
+  .funnel-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; }
+  .funnel-dates span { display: inline-flex; align-items: center; gap: 6px; }
+  .funnel-dates label { margin: 0; font-weight: 400; }
+  .funnel-dates .form-control { width: auto; min-width: 9.5rem; }
+  .funnel-invalid { color: var(--bs-danger-text-emphasis); margin: 0 0 12px; }
+  .funnel-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 16px; }
+  .funnel-pair > * { min-width: 0; }
+  .funnel-recent .funnel { margin: 0; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .funnel-note { color: var(--bs-secondary-color); margin: 8px 0 0; font-size: 0.875rem; }
+  .card-footer.funnel-note { margin: 0; }
   .funnel { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 16px; }
   .funnel div { background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: 4px; padding: 8px 10px; color: var(--bs-body-color); }
   .funnel b { display: block; font-size: 20px; }
@@ -35,13 +49,23 @@
   .funnel-recent th, .funnel-recent td { white-space: nowrap; vertical-align: top; }
   .funnel-recent td.funnel-wrap { white-space: normal; min-width: 9rem; overflow-wrap: anywhere; }
   .funnel-muted { color: var(--bs-secondary-color); }
+  @media (max-width: 575.98px) {
+    .funnel-dates .form-control { min-height: 2.5rem; }
+  }
 </style>
 <div class="col-12 funnel-report">
 
 <nav class="funnel-periods" aria-label="{% translate 'Period' %}">
   {% for item in periods %}<a class="btn btn-sm {% if item.active %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?period={{ item.key }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
-  {% if period.first_day %}<span class="funnel-range">{{ period.first_day|date:"d.m.Y" }} – {{ period.last_day|date:"d.m.Y" }}</span>{% endif %}
+  {% if period.last_day %}<span class="funnel-range">{% if period.first_day %}{{ period.first_day|date:"d.m.Y" }}{% else %}…{% endif %} – {{ period.last_day|date:"d.m.Y" }}</span>{% endif %}
 </nav>
+
+<form class="funnel-dates" method="get" aria-label="{% translate 'Date range' %}">
+  <span><label for="funnel-from">{% translate "From" %}</label><input class="form-control form-control-sm" type="date" id="funnel-from" name="from" value="{{ period.first_day|date:'Y-m-d' }}"></span>
+  <span><label for="funnel-to">{% translate "To" %}</label><input class="form-control form-control-sm" type="date" id="funnel-to" name="to" value="{{ period.last_day|date:'Y-m-d' }}"></span>
+  <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "Show" %}</button>
+</form>
+{% if range_rejected %}<p class="funnel-invalid" id="funnel-range-invalid" role="alert">{% translate "The dates were not recognised: the report is shown for the highlighted period." %}</p>{% endif %}
 
 <div class="funnel">
   <div><b>{{ funnel.visits }}</b>{% translate "Visits" %}</div>
@@ -58,6 +82,65 @@
   <div><b>{{ funnel.callbacks }}</b>{% translate "Callback requests" %}</div>
 </div>
 
+<div class="funnel-pair">
+<section class="card funnel-recent" id="conversion">
+  <div class="card-header"><h2 class="card-title">{% translate "Conversion" %}</h2></div>
+  <div class="card-body p-0 table-responsive funnel-scroll">
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr>
+          <th>{% translate "Step" %}</th>
+          <th>{% translate "Count" %}</th>
+          <th>{% translate "Out of" %}</th>
+          <th>{% translate "Conversion" %}, %</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="funnel-wrap">{% translate "Tests finished of started" %}</td>
+          <td>{{ conversion.tests_finished }}</td>
+          <td>{{ conversion.tests_started }}</td>
+          <td>{% if conversion.test_completion is None %}<span class="funnel-muted">—</span>{% else %}{{ conversion.test_completion|floatformat:1 }}{% endif %}</td>
+        </tr>
+        <tr>
+          <td class="funnel-wrap">{% translate "Contact left of tests finished" %}</td>
+          <td>{{ conversion.tests_with_contact }}</td>
+          <td>{{ conversion.tests_finished }}</td>
+          <td>{% if conversion.contact_rate is None %}<span class="funnel-muted">—</span>{% else %}{{ conversion.contact_rate|floatformat:1 }}{% endif %}</td>
+        </tr>
+        <tr>
+          <td class="funnel-wrap">{% translate "Website leads of visits" %}</td>
+          <td>{{ conversion.leads }}</td>
+          <td>{{ conversion.visits }}</td>
+          <td>{% if conversion.lead_rate is None %}<span class="funnel-muted">—</span>{% else %}{{ conversion.lead_rate|floatformat:1 }}{% endif %}</td>
+        </tr>
+        <tr>
+          <td class="funnel-wrap">{% translate "Orders of visits" %}</td>
+          <td>{{ conversion.orders }}</td>
+          <td>{{ conversion.visits }}</td>
+          <td>{% if conversion.order_rate is None %}<span class="funnel-muted">—</span>{% else %}{{ conversion.order_rate|floatformat:1 }}{% endif %}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card funnel-recent" id="orders">
+  <div class="card-header"><h2 class="card-title">{% translate "Average cheque and repeat purchases" %}</h2></div>
+  <div class="card-body">
+    <div class="funnel">
+      <div><b id="avg-cheque">{% if cheque.avg is None %}—{% else %}{{ cheque.avg|floatformat:"0g" }}{% endif %}</b>{% translate "Average cheque" %}</div>
+      <div><b>{{ cheque.priced_orders }}</b>{% translate "Orders with a price" %}</div>
+      <div><b>{{ repeat.buyers }}</b>{% translate "Buyers" %}</div>
+      <div><b>{{ repeat.repeat_buyers }}</b>{% translate "Repeat buyers" %}</div>
+      <div><b>{{ repeat.repeat_orders }}</b>{% translate "Repeat orders" %}</div>
+      <div><b>{% if repeat.repeat_rate is None %}—{% else %}{{ repeat.repeat_rate|floatformat:1 }}{% endif %}</b>{% translate "Repeat buyers" %}, %</div>
+    </div>
+    <p class="funnel-note">{% translate "Cancelled orders are not counted; the average is over the orders that have an amount." %}</p>
+  </div>
+</section>
+</div>
+
 <div class="funnel-side">
   <div class="funnel-scroll">
     <table>
@@ -72,6 +155,94 @@
     </table>
   </div>
 </div>
+
+<div class="funnel-pair">
+<section class="card funnel-recent" id="top-pages">
+  <div class="card-header"><h2 class="card-title">{% translate "Top pages" %}</h2></div>
+  <div class="card-body p-0 table-responsive funnel-scroll">
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr>
+          <th>{{ _("path")|capfirst }}</th>
+          <th>{% translate "Page views" %}</th>
+          <th>{% translate "Visits" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in top_pages %}
+        <tr>
+          <td class="funnel-wrap">{{ row.path|default:"—" }}</td>
+          <td>{{ row.views }}</td>
+          <td>{{ row.visits }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="funnel-muted">{% translate "No data for this period." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card funnel-recent" id="exit-pages">
+  <div class="card-header"><h2 class="card-title">{% translate "Exit pages" %}</h2></div>
+  <div class="card-body p-0 table-responsive funnel-scroll">
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr>
+          <th>{{ _("path")|capfirst }}</th>
+          <th>{% translate "Exits" %}</th>
+          <th>{% translate "Share of exits" %}, %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in exits %}
+        <tr>
+          <td class="funnel-wrap">{{ row.path|default:"—" }}</td>
+          <td>{{ row.exits }}</td>
+          <td>{% if row.share is None %}<span class="funnel-muted">—</span>{% else %}{{ row.share|floatformat:1 }}{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="funnel-muted">{% translate "No data for this period." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer funnel-note">{% translate "The last page viewed in visits that placed no order." %}</div>
+</section>
+</div>
+
+<section class="card funnel-recent" id="landings">
+  <div class="card-header"><h2 class="card-title">{% translate "Landing pages" %}</h2></div>
+  <div class="card-body p-0 table-responsive funnel-scroll">
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr>
+          <th>{{ _("landing path")|capfirst }}</th>
+          <th>{% translate "Visits" %}</th>
+          <th>{% translate "Leads" %}</th>
+          <th>{% translate "Visits with a lead" %}, %</th>
+          <th>{% translate "Orders" %}</th>
+          <th>{% translate "Visits with an order" %}, %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in landings %}
+        <tr>
+          <td class="funnel-wrap">{{ row.landing_path|default:"—" }}</td>
+          <td>{{ row.visits }}</td>
+          <td>{{ row.leads }}</td>
+          <td>{% if row.lead_rate is None %}<span class="funnel-muted">—</span>{% else %}{{ row.lead_rate|floatformat:1 }}{% endif %}</td>
+          <td>{{ row.orders }}</td>
+          <td>{% if row.order_rate is None %}<span class="funnel-muted">—</span>{% else %}{{ row.order_rate|floatformat:1 }}{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="funnel-muted">{% translate "No data for this period." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer funnel-note">{% translate "Visits by the page they arrived on. A visit left a lead through a test contact, its session or an order." %}</div>
+</section>
 
 <section class="card funnel-recent" id="recent-tests">
   <div class="card-header"><h2 class="card-title">{% translate "Recent test sessions" %}</h2></div>

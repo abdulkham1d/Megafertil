@@ -89,7 +89,9 @@ def test_every_msgid_in_code_is_translated():
             ):
                 ids.add(node.args[0].value)
     for path in root.rglob("*.html"):
-        ids.update(re.findall(r'{%\s*translate\s+"([^"]+)"\s*%}', path.read_text(encoding="utf-8")))
+        text = path.read_text(encoding="utf-8")
+        ids.update(re.findall(r'{%\s*translate\s+"([^"]+)"\s*%}', text))
+        ids.update(re.findall(r"{%\s*translate\s+'([^']+)'\s*%}", text))
     po = settings.LOCALE_PATHS[0] / "ru" / "LC_MESSAGES" / "django.po"
     entries = parse_po(po.read_text(encoding="utf-8"))
     missing = sorted(i for i in ids if not entries.get(i))

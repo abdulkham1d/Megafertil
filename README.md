@@ -380,8 +380,7 @@ docker compose -f infra/docker-compose.yml exec crm python manage.py seed_demo_c
 docker compose -f infra/docker-compose.yml exec crm python manage.py seed_demo_content --remove
 ```
 
-The admin funnel page (`/admin/website/funnelevent/`, «Воронка») has period links (today,
-7 days, 30 days, all) and lists the recent test sessions and visits, each linked to its record.
+The admin funnel page (`/admin/website/funnelevent/`, «Воронка») reports on a period: the period links (today, 7 days, 30 days, all; default 30 days) or a date range (`?from=YYYY-MM-DD&to=YYYY-MM-DD`, whole Tashkent days, both included; a date it cannot read falls back to the period and the page says so). It shows the counters, conversion by step, the average cheque and repeat purchases, top pages, landing pages and exit pages. It also lists the recent test sessions and visits, each linked to its record. The metric definitions are in `docs/DECISIONS.md` (B4-1).
 
 Development server (hot reload, `/api` proxied to the CRM on `CRM_PROXY_TARGET`,
 default `http://localhost:8010`):

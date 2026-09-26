@@ -118,7 +118,9 @@ def test_funnel_page_shows_the_counters_and_not_the_raw_events(admin_client, db)
     body = r.content.decode()
     assert "Воронка" in body and "Визиты" in body and "Лиды по статусам" in body
     assert "instagram" in body  # counted by source
-    assert "/only-in-a-row" not in body  # but not listed row by row
+    top_pages = body[body.index('id="top-pages"') :]
+    assert "/only-in-a-row" in top_pages[: top_pages.index("</section>")]  # and by path
+    assert 'id="result_list"' not in body  # but not listed row by row
 
 
 @pytest.mark.django_db
@@ -171,7 +173,8 @@ def test_funnel_page_lists_the_latest_tests_and_visits_with_links(admin_client):
     assert reverse("admin:website_testsubmission_change", args=[old.pk]) not in tests
     assert reverse("admin:website_visit_change", args=[visit.pk]) in visits
     assert f'href="{lead_url}"' in visits
-    assert "/raw-event-path" not in body  # raw event rows stay hidden
+    assert "/raw-event-path" not in tests + visits  # raw event rows stay hidden;
+    assert 'id="result_list"' not in body  # the path is only counted (top / exit pages)
 
     everything = admin_client.get(url, {"period": "all"}).content.decode()
     assert reverse("admin:website_testsubmission_change", args=[old.pk]) in everything

@@ -1,6 +1,7 @@
 """Django admin for the website (TZ §20): the client edits prices, product texts,
 FAQ, articles and reviews here; consultants work orders; the funnel view shows the
-TZ §13 counters for a period and the latest test sessions and visits."""
+TZ §13 report for a period: counters, conversion, average cheque, repeat purchases,
+top, landing and exit pages, and the latest test sessions and visits."""
 
 from django.contrib import admin
 from django.utils import timezone
@@ -13,7 +14,7 @@ from leads.models import LeadStatus
 from website import analytics
 
 # re-exported: `website.admin.funnel_counts` predates the analytics module
-from website.analytics import funnel_counts
+from website.analytics import funnel_counts as funnel_counts
 from website.models import (
     FAQ,
     Article,
@@ -32,8 +33,9 @@ from website.models import (
     Visit,
 )
 
-# the funnel page's ?period= links, in the order they are shown
+# the funnel page's ?period= links, in the order they are shown, and its ?from=&to= range
 PERIOD_PARAM = "period"
+RANGE_PARAMS = ("from", "to")
 PERIOD_LABELS = {
     "today": _("Today"),
     "7d": _("7 days"),
@@ -356,9 +358,11 @@ class VisitAdmin(admin.ModelAdmin):
 
 @admin.register(FunnelEvent)
 class FunnelEventAdmin(admin.ModelAdmin):
-    """The funnel report (TZ §13): counters for a period, the latest test sessions and
-    visits. The raw rows are hidden in the template and the model is off the sidebar
-    (owner, 2026-09-22); events are still recorded and the counters come from them."""
+    """The funnel report (TZ §13) for a period (?period= or ?from=&to=): counters,
+    conversion, average cheque, repeat purchases, top / landing / exit pages and the
+    latest test sessions and visits. The raw rows are hidden in the template and the
+    model is off the sidebar (owner, 2026-09-22); events are still recorded and the
+    report comes from them."""
 
     change_list_template = "admin/website/funnel.html"
     list_display = ("ts", "event", "path", "lang", "visit", "lead")
@@ -371,22 +375,25 @@ class FunnelEventAdmin(admin.ModelAdmin):
         return False
 
     def changelist_view(self, request, extra_context=None):
-        period = analytics.parse_period(request.GET.get(PERIOD_PARAM))
-        if PERIOD_PARAM in request.GET:
-            # not a model field: the change list would reject it as a lookup (?e=1)
-            query = request.GET.copy()
-            del query[PERIOD_PARAM]
+        params = request.GET
+        period, rejected = analytics.choose_period(
+            params.get(PERIOD_PARAM), *(params.get(key) for key in RANGE_PARAMS)
+        )
+        own = [key for key in (PERIOD_PARAM, *RANGE_PARAMS) if key in params]
+        if own:
+            # not model fields: the change list would reject them as lookups (?e=1)
+            query = params.copy()
+            for key in own:
+                del query[key]
             request.GET = query
-        span = (period.date_from, period.date_to)
         extra = {
             **(extra_context or {}),
             "period": period,
+            "range_rejected": rejected,
             "periods": [
                 {"key": key, "label": PERIOD_LABELS[key], "active": key == period.key}
                 for key in analytics.PERIODS
             ],
-            "funnel": funnel_counts(*span),
-            "recent_tests": analytics.recent_tests(*span, lang=get_language()),
-            "recent_visits": analytics.recent_visits(*span),
+            **analytics.report(period.date_from, period.date_to, lang=get_language()),
         }
         return super().changelist_view(request, extra_context=extra)

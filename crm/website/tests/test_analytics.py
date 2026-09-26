@@ -1,16 +1,19 @@
 """Funnel analytics for the admin report: period parsing in Tashkent days, exact counts
-inside a period, the recent test sessions and visits, and a bounded number of queries."""
+inside a period, the recent test sessions and visits, the TZ §13 metrics (conversion,
+average cheque, repeat purchases, top pages, landing pages, exit pages) on one fixed set
+of rows, and a bounded number of queries."""
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from leads.models import Lead, LeadStatus
+from leads.models import Lead, LeadSource, LeadStatus
 from website import analytics
 from website.analytics import (
     CONTACT_DECLINED,
@@ -20,10 +23,17 @@ from website.analytics import (
     TEST_FINISHED,
     TEST_NONE,
     TEST_STARTED,
+    avg_cheque,
+    conversion,
+    exit_pages,
     funnel_counts,
+    landing_effectiveness,
     parse_period,
     recent_tests,
     recent_visits,
+    repeat_purchases,
+    report,
+    top_pages,
 )
 from website.models import (
     EventName,
@@ -55,7 +65,7 @@ def _visit(session: str, when: datetime, **fields) -> Visit:
 
 
 def _lead(phone: str, when: datetime, **fields) -> Lead:
-    lead = Lead.objects.create(phone=phone, source="landing", language="uz", **fields)
+    lead = Lead.objects.create(phone=phone, **{"source": "landing", "language": "uz", **fields})
     Lead.objects.filter(pk=lead.pk).update(created_at=when)
     return lead
 
@@ -68,8 +78,8 @@ def _test(when: datetime, *, finished: bool = True, lang: str = "uz", **fields) 
     return submission
 
 
-def _event(visit: Visit, event: str, when: datetime) -> None:
-    FunnelEvent.objects.create(visit=visit, event=event, path="/", ts=when)
+def _event(visit: Visit, event: str, when: datetime, path: str = "/") -> None:
+    FunnelEvent.objects.create(visit=visit, event=event, path=path, ts=when)
 
 
 @pytest.fixture
@@ -79,7 +89,14 @@ def variant(db) -> ProductVariant:
     )
 
 
-def _order(lead: Lead, variant: ProductVariant, when: datetime, status=OrderStatus.NEW, visit=None):
+def _order(
+    lead: Lead,
+    variant: ProductVariant,
+    when: datetime,
+    status=OrderStatus.NEW,
+    visit=None,
+    amount: int | None = None,
+):
     order = Order.objects.create(
         lead=lead,
         visit=visit,
@@ -90,6 +107,7 @@ def _order(lead: Lead, variant: ProductVariant, when: datetime, status=OrderStat
         delivery_method="post",
         lang="uz",
         status=status,
+        amount=amount,
     )
     Order.objects.filter(pk=order.pk).update(created_at=when)
     return order
@@ -319,7 +337,249 @@ def test_a_visit_prefers_its_tested_lead_over_the_session_lead(db):
     assert recent_visits()[0]["lead"]["id"] == tested.pk == lead_for_visit(visit).pk
 
 
+# --- TZ §13 metrics on one fixed week -------------------------------------------------
+
+MINUTE = timedelta(minutes=1)
+WEEK = parse_period("7d", now=NOW)
+SPAN = (WEEK.date_from, WEEK.date_to)
+
+
+@pytest.fixture
+def metric_rows(db, variant):
+    """Six visits this week and two 40 days old. Page views are written out of time order
+    where the exit page depends on it; a later non-page event must not become the exit."""
+    t = INSIDE
+    v1 = _visit("s-a", t, landing_path="/")
+    v2 = _visit("s-b", t, landing_path="/")
+    v3 = _visit("s-c", t, landing_path="/ru/megafertil")
+    v4 = _visit("s-d", t, landing_path="/ru/megafertil")
+    _visit("s-e", t)  # no landing path, no page view
+    v6 = _visit("s-f", t, landing_path="/")
+    old = _visit("s-old", OUTSIDE, landing_path="/")
+    old_gone = _visit("s-old-gone", OUTSIDE, landing_path="/")
+    view = EventName.PAGE_VIEW
+    for k, path in enumerate(("/", "/megafertil", "/order")):
+        _event(v1, view, t + k * MINUTE, path)
+    _event(v2, view, t, "/")
+    _event(v2, view, t + timedelta(seconds=30), "/")
+    _event(v2, view, t + MINUTE, "/test")
+    _event(v2, EventName.CHECKOUT_STARTED, t + 10 * MINUTE, "/order")
+    _event(v3, view, t + 5 * MINUTE, "/ru/faq")
+    _event(v3, view, t, "/ru/megafertil")
+    _event(v4, view, t, "/ru/megafertil")
+    _event(v6, view, t + MINUTE, "/test")
+    _event(v6, view, t, "/")
+    _event(old, view, OUTSIDE, "/old-page")
+    _event(old_gone, view, OUTSIDE, "/old-exit")
+
+    buyer = _lead("+998901000001", t)
+    tested = _lead("+998901000002", t)
+    cancelled_first = _lead("+998901000003", t)
+    _lead("+998901000004", t, source=LeadSource.INBOUND)  # a caller, not a website lead
+    _lead("+998901000005", t, session_id="s-f")
+    returning = _lead("+998901000006", OUTSIDE)
+
+    _test(t, visit=v2, lead=tested)
+    _test(t, visit=v3, finished=False)
+    _test(t, visit=v3)  # finished, no phone
+    _test(OUTSIDE, visit=old, lead=returning)
+
+    _order(buyer, variant, t, visit=v1, amount=300_000)
+    _order(buyer, variant, t + 10 * MINUTE, OrderStatus.PAID, amount=500_000)
+    _order(cancelled_first, variant, t, OrderStatus.CANCELLED, visit=v4, amount=900_000)
+    _order(cancelled_first, variant, t + 20 * MINUTE)  # no price; the cancelled one is not earlier
+    _order(tested, variant, t, OrderStatus.CONFIRMED)  # no price
+    _order(returning, variant, OUTSIDE, OrderStatus.DELIVERED, visit=old, amount=1_000_000)
+    _order(returning, variant, t, amount=200_000)
+
+
+def test_conversion_is_exact_for_the_week(metric_rows):
+    assert conversion(*SPAN) == {
+        "visits": 6,
+        "tests_started": 3,
+        "tests_finished": 2,
+        "tests_with_contact": 1,
+        "leads": 4,  # website leads only: the inbound caller is not counted
+        "orders": 5,  # the cancelled order is not counted
+        "test_completion": 66.7,
+        "contact_rate": 50.0,
+        "lead_rate": 66.7,
+        "order_rate": 83.3,
+    }
+
+
+def test_conversion_without_visits_or_tests_has_no_rates(db):
+    rates = conversion(*SPAN)
+    assert rates["visits"] == rates["tests_started"] == 0
+    assert rates["test_completion"] is rates["contact_rate"] is None
+    assert rates["lead_rate"] is rates["order_rate"] is None
+
+
+def test_avg_cheque_counts_priced_orders_that_are_not_cancelled(metric_rows):
+    # 300 000 + 500 000 + 200 000 over three priced orders; the cancelled 900 000, the
+    # two unpriced orders and the order 40 days old are left out
+    assert avg_cheque(*SPAN) == Decimal("333333")
+    assert analytics.cheque(*SPAN) == {"avg": Decimal("333333"), "priced_orders": 3}
+    assert avg_cheque() == Decimal("500000")  # all time adds the 1 000 000 order
+
+
+def test_avg_cheque_is_none_without_a_priced_order(db, variant):
+    assert avg_cheque() is None
+    lead = _lead("+998901000009", INSIDE)
+    _order(lead, variant, INSIDE)
+    _order(lead, variant, INSIDE, OrderStatus.CANCELLED, amount=400_000)
+    assert avg_cheque(*SPAN) is None
+    assert analytics.cheque(*SPAN) == {"avg": None, "priced_orders": 0}
+
+
+def test_repeat_purchases_count_orders_after_the_first_one_ever(metric_rows):
+    # buyers this week: buyer, tested, cancelled_first, returning. Repeats: buyer's second
+    # order, and returning's order this week (the first was 40 days ago). A cancelled
+    # order is never the earlier one.
+    assert repeat_purchases(*SPAN) == {
+        "buyers": 4,
+        "repeat_buyers": 2,
+        "repeat_orders": 2,
+        "repeat_rate": 50.0,
+    }
+    assert repeat_purchases() == {
+        "buyers": 4,
+        "repeat_buyers": 2,
+        "repeat_orders": 2,
+        "repeat_rate": 50.0,
+    }
+
+
+def test_repeat_purchases_without_buyers_and_with_orders_at_the_same_moment(db, variant):
+    assert repeat_purchases() == {
+        "buyers": 0,
+        "repeat_buyers": 0,
+        "repeat_orders": 0,
+        "repeat_rate": None,
+    }
+    lead = _lead("+998901000010", INSIDE)
+    _order(lead, variant, INSIDE)
+    _order(lead, variant, INSIDE)  # same created_at: the row id decides which came first
+    assert repeat_purchases(*SPAN)["repeat_orders"] == 1
+    # an order the day before is now the lead's first: a buyer that day, not a repeat,
+    # and both orders of the week become repeats
+    before = parse_period("today", now=NOW - timedelta(days=1))
+    _order(lead, variant, before.date_from + MINUTE)
+    first_day = repeat_purchases(before.date_from, before.date_to)
+    assert (first_day["buyers"], first_day["repeat_buyers"]) == (1, 0)
+    assert repeat_purchases(*SPAN)["repeat_orders"] == 2
+
+
+def test_top_pages_count_page_views_by_path(metric_rows):
+    assert top_pages(*SPAN) == [
+        {"path": "/", "views": 4, "visits": 3},
+        {"path": "/ru/megafertil", "views": 2, "visits": 2},
+        {"path": "/test", "views": 2, "visits": 2},
+        {"path": "/megafertil", "views": 1, "visits": 1},
+        {"path": "/order", "views": 1, "visits": 1},  # the checkout event is not a view
+        {"path": "/ru/faq", "views": 1, "visits": 1},
+    ]
+    assert [row["path"] for row in top_pages(*SPAN, limit=2)] == ["/", "/ru/megafertil"]
+    assert {"path": "/old-page", "views": 1, "visits": 1} in top_pages()
+
+
+def test_top_lists_stop_at_fifteen(db):
+    for i in range(17):
+        path = f"/p{i:02d}"
+        _event(_visit(f"s-many-{i}", INSIDE, landing_path=path), EventName.PAGE_VIEW, INSIDE, path)
+    assert len(top_pages()) == len(exit_pages()) == len(landing_effectiveness()) == 15
+
+
+def test_landing_effectiveness_by_first_page(metric_rows):
+    # "/": s-a (order), s-b (test lead), s-f (lead by session id); one order.
+    # "/ru/megafertil": s-d left a lead through its cancelled order, which is not an order.
+    assert landing_effectiveness(*SPAN) == [
+        {
+            "landing_path": "/",
+            "visits": 3,
+            "leads": 3,
+            "orders": 1,
+            "ordered": 1,
+            "lead_rate": 100.0,
+            "order_rate": 33.3,
+        },
+        {
+            "landing_path": "/ru/megafertil",
+            "visits": 2,
+            "leads": 1,
+            "orders": 0,
+            "ordered": 0,
+            "lead_rate": 50.0,
+            "order_rate": 0.0,
+        },
+        {
+            "landing_path": "",
+            "visits": 1,
+            "leads": 0,
+            "orders": 0,
+            "ordered": 0,
+            "lead_rate": 0.0,
+            "order_rate": 0.0,
+        },
+    ]
+    home = landing_effectiveness()[0]
+    assert (home["landing_path"], home["visits"], home["leads"], home["orders"]) == ("/", 5, 4, 2)
+    assert (home["lead_rate"], home["order_rate"]) == (80.0, 40.0)
+
+
+def test_the_landing_order_rate_is_over_visits_so_it_never_passes_100(db, variant):
+    visit = _visit("s-twice", INSIDE, landing_path="/megafertil")
+    lead = _lead("+998901000011", INSIDE)
+    _order(lead, variant, INSIDE, visit=visit, amount=100_000)
+    _order(lead, variant, INSIDE + MINUTE, visit=visit)
+    row = landing_effectiveness(*SPAN)[0]
+    assert (row["visits"], row["orders"], row["ordered"]) == (1, 2, 1)
+    assert (row["lead_rate"], row["order_rate"]) == (100.0, 100.0)
+
+
+def test_exit_pages_are_the_last_page_view_of_visits_without_an_order(metric_rows):
+    # s-a ordered and s-d ordered (then cancelled): not exits. s-e has no page view.
+    assert exit_pages(*SPAN) == [
+        {"path": "/test", "exits": 2, "share": 66.7},
+        {"path": "/ru/faq", "exits": 1, "share": 33.3},
+    ]
+    assert exit_pages() == [
+        {"path": "/test", "exits": 2, "share": 50.0},
+        {"path": "/old-exit", "exits": 1, "share": 25.0},
+        {"path": "/ru/faq", "exits": 1, "share": 25.0},
+    ]
+
+
+def test_report_bundles_every_section(metric_rows):
+    data = report(*SPAN)
+    assert set(data) == {
+        "funnel",
+        "conversion",
+        "cheque",
+        "repeat",
+        "top_pages",
+        "landings",
+        "exits",
+        "recent_tests",
+        "recent_visits",
+    }
+    assert data["funnel"] == funnel_counts(*SPAN)
+    assert data["conversion"] == conversion(*SPAN)
+    assert data["cheque"] == {"avg": Decimal("333333"), "priced_orders": 3}
+    assert data["repeat"] == repeat_purchases(*SPAN)
+    assert data["top_pages"] == top_pages(*SPAN)
+    assert data["landings"] == landing_effectiveness(*SPAN)
+    assert data["exits"] == exit_pages(*SPAN)
+    assert len(data["recent_visits"]) == 6
+
+
 # --- no query per row -----------------------------------------------------------------
+
+
+def test_funnel_events_are_indexed_for_the_per_visit_and_per_event_reads():
+    # exit_pages reads the last page view of each visit; the counters group events by name
+    fields = {tuple(index.fields) for index in FunnelEvent._meta.indexes}
+    assert {("visit", "ts"), ("event", "ts")} <= fields
 
 
 def _queries(fn) -> int:
@@ -338,11 +598,12 @@ def _add_traffic(n: int, variant: ProductVariant, offset: int) -> None:
 
 
 def test_the_report_runs_a_fixed_number_of_queries(db, variant):
+    parts = (recent_tests, recent_visits, funnel_counts, report)
     _add_traffic(2, variant, 0)
-    few = [_queries(recent_tests), _queries(recent_visits), _queries(funnel_counts)]
+    few = [_queries(fn) for fn in parts]
     _add_traffic(12, variant, 2)
-    many = [_queries(recent_tests), _queries(recent_visits), _queries(funnel_counts)]
+    many = [_queries(fn) for fn in parts]
     assert few == many
-    tests_q, visits_q, counts_q = many
-    assert tests_q <= 2 and visits_q <= 2 and counts_q <= 6
+    tests_q, visits_q, counts_q, report_q = many
+    assert tests_q <= 2 and visits_q <= 2 and counts_q <= 6 and report_q <= 20
     assert len(recent_tests()) == len(recent_visits()) == 14
