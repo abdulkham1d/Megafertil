@@ -2,7 +2,8 @@
    under the file-size limit and imported in cascade order:
    admin-base.css   colour lock (indigo accent, light and dark), call transcript shading,
                     tablet and phone layout down to 576px
-   admin-cards.css  phones below 576px (tables as cards, 40px targets), the call transcript
+   admin-cards.css  phones below 576px (tables as cards, 40px targets), 40px tap areas for
+                    the index, navbar, card links and transcript KB links, the call transcript
                     as cards, the top bar on phones, and print */
 @import url("admin-base.css");
 @import url("admin-cards.css");

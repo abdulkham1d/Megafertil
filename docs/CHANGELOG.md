@@ -38,6 +38,14 @@ Fixed
   and `copy.test.ts` guards long display words. Anchored sections clear the sticky header. The
   language and footer links, the CRM UI controls and the admin controls are 40 px tap targets on
   phones. CRM UI counts use Russian plural forms.
+- Final phone QA round (2026-09-25/26): a hard-stop result (e.g. a caller under 18) no longer
+  links to the product page (rule 3); the theme toggle and standalone text links are 40 px
+  targets; the product gallery is even; split-section titles no longer overflow at 844 px; the
+  Russian header fits at 1024-1056 px. Admin on phones: select2 boxes, inputs, icons, breadcrumbs
+  and card links are 40 px, long filter values wrap, and the user page no longer shows a false
+  «Please select an item in the list.» under the two-pane pickers. «9 минут назад» instead of
+  «ago». CRM UI: the call's questionnaire shows Russian labels and values instead of schema keys,
+  and the keyboard hint is hidden on phones.
 
 Added
 - Admin funnel page (`crm/website/analytics.py`): period links (today / 7 / 30 days / all,
