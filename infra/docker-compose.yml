@@ -129,6 +129,44 @@ services:
     depends_on:
       - crm
 
+  # ---- Backups (B3): nightly pg_dump + row-count manifest, MinIO mirror, retention ---
+  #   docker compose -f infra/docker-compose.yml run --rm backup once    # one backup now
+  # Files go to BACKUP_DIR (default ../backups, gitignored) on this machine only.
+  backup:
+    build:
+      context: ..
+      dockerfile: infra/backup.Dockerfile
+    image: megafertil-backup:dev
+    command: ["loop"]
+    # Only what the job needs from infra/.env (no env_file: the Django secret and the
+    # bot token have no business in this container).
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-megafertil}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      PGDATABASE: ${POSTGRES_DB:-megafertil}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_SECURE: "0"
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-minio}
+      RECORDINGS_BUCKET: ${RECORDINGS_BUCKET:-recordings}
+      MEDIA_BUCKET: ${MEDIA_BUCKET:-site-media}
+      BACKUP_AT: "${BACKUP_AT:-02:30}"
+      BACKUP_TZ: Asia/Tashkent
+      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-14}
+      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-8}
+    volumes:
+      - ${BACKUP_DIR:-../backups}:/backups
+    # The pgvector base image declares a data VOLUME; this container never runs a
+    # server, and a tmpfs there keeps each run from leaving an anonymous volume behind.
+    tmpfs:
+      - /var/lib/postgresql/data
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
   # ---- Local LLM for the text agent (Phase 1) — opt-in profile ---------------------
   #   docker compose -f infra/docker-compose.yml --profile llm up -d ollama
   #   docker compose -f infra/docker-compose.yml exec ollama ollama pull qwen3.5:0.8b

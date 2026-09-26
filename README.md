@@ -124,6 +124,35 @@ ports, to `DJANGO_CSRF_TRUSTED_ORIGINS` in `infra/.env`, then
 router restarts.
 
 
+## Backups
+
+A `backup` service backs up the database and the MinIO buckets to a directory on this machine. `docker compose ... up` starts it with the rest of the stack. It sleeps until `BACKUP_AT` (default `02:30`, Asia/Tashkent) and runs one backup every night.
+
+Run one backup now (it exits 0 or prints a `FAILED` line and exits non-zero):
+
+```bash
+docker compose -f infra/docker-compose.yml run --rm backup once
+docker compose -f infra/docker-compose.yml logs backup      # the nightly runs
+```
+
+Where the files go: `BACKUP_DIR` in `infra/.env`. The default is `../backups`, relative to `infra/`, which is `backups/` in the repo root and is gitignored.
+
+- `pg/<UTC stamp>.dump`: `pg_dump -Fc` of the database, checked with `pg_restore --list` before it is kept.
+- `pg/<UTC stamp>.json`: the manifest. It records the dump size and sha256, the server version, and the row counts of the key tables (leads, calls, turns, escalations, KB entries, orders, test submissions, visits, users, admin log), taken in the same snapshot as the dump.
+- `minio/recordings/` and `minio/site-media/`: an `mc mirror --overwrite` of the two buckets. Objects are never removed from the mirror, even when they are deleted in MinIO.
+
+Retention (`BACKUP_KEEP_DAILY=14`, `BACKUP_KEEP_WEEKLY=8`): the newest dump of each of the last 14 days is kept, plus the newest dump of each of the last 8 weeks, which is normally the Sunday night dump. Days and weeks are counted in Tashkent time. Older dumps and their manifests are deleted after each successful backup. The bucket mirrors are not rotated.
+
+Rotation test (no database needed):
+
+```bash
+docker compose -f infra/docker-compose.yml run --rm --entrypoint bash backup /opt/backup/tests/rotation_test.sh   # prints ROTATION OK
+```
+
+Important:
+- The dumps and recordings hold personal data, unencrypted. Files are written owner-only (umask 077). On a Linux server, keep the directory at `chmod 700`, and never put it in a cloud-synced folder (CLAUDE.md rule 12).
+- A backup on the same disk is not disaster recovery. Where the off-machine copy lives (inside Uzbekistan) and encryption at rest are open owner decisions.
+
 ## Phase 1: KB, retrieval and the text agent
 
 With the stack up (previous section):
