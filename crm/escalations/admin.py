@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
+from core.audit import log_action
 from core.filters import DefaultBooleanFilter
 from escalations.models import Escalation
 
@@ -49,7 +50,10 @@ class EscalationAdmin(admin.ModelAdmin):
 
     @admin.action(description=_("Assign selected escalations to me"), permissions=["change"])
     def assign_to_me(self, request, queryset):
+        escalations = list(queryset)
         updated = queryset.update(assigned_to=request.user)
+        for escalation in escalations:
+            log_action(request.user, escalation, "assign_to_me")
         self.message_user(
             request, _("%(count)d escalation(s) assigned to you.") % {"count": updated}
         )
@@ -59,5 +63,6 @@ class EscalationAdmin(admin.ModelAdmin):
         count = 0
         for escalation in queryset.filter(resolved=False):
             escalation.resolve(request.user)
+            log_action(request.user, escalation, "mark_resolved")
             count += 1
         self.message_user(request, _("%(count)d escalation(s) resolved.") % {"count": count})

@@ -4,6 +4,7 @@ from django.utils.html import format_html
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 
+from core.audit import log_action
 from leads.models import Lead
 
 # The admin loads after every app is ready, so the website models import cleanly here.
@@ -98,5 +99,8 @@ class LeadAdmin(admin.ModelAdmin):
 
     @admin.action(description=_("Assign selected leads to me"), permissions=["change"])
     def assign_to_me(self, request, queryset):
+        leads = list(queryset)
         updated = queryset.update(assigned_to=request.user)
+        for lead in leads:
+            log_action(request.user, lead, "assign_to_me")
         self.message_user(request, _("%(count)d lead(s) assigned to you.") % {"count": updated})

@@ -9,6 +9,8 @@ Steps from `plans/megafertil-finish.md` wave 1 (no owner input needed), one comm
 
 Added
 - Payments (plan D4-1): a payment provider interface in `crm/website/payments/` with the manual provider as the only implementation, selected by `PAYMENT_PROVIDER` (default `manual`; an unknown name is a configuration error). No gateway, no credentials, no network call; placing an order is unchanged (the order stays `new` until the manager confirms it). The real provider (Payme / Click / Uzum) waits for the owner's choice.
+- B7-1: administrator action log (TZ §21). The admin now shows Django's LogEntry read-only to the admin role only. Every custom admin action (KB, escalations, reviews, product sections and blocks, the test definition, orders), every CRM UI KB review action and every login or logout (admin and CRM UI) writes a log row with the acting user. Phone numbers are masked; no password or IP is logged.
+- Admin: the dashboard's Recent actions panel leaves out logins and logouts.
 
 ## Fixes from the owner's phone check (2026-09-24)
 

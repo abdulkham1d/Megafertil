@@ -1,6 +1,8 @@
 """`/api/ui/kb/*` — the KB review screen: filtered list, prev/next numbers, the entry
 page and the four review actions. Session auth (core.ui_auth); every action checks
-its Django permission and records a `KBReviewEvent` through the model methods."""
+its Django permission, records a `KBReviewEvent` through the model methods (the
+entry's own trail, shown in the UI) and a LogEntry (the administrator action log,
+TZ §21, core.audit) with the same action code."""
 
 from __future__ import annotations
 
@@ -15,9 +17,10 @@ from ninja import Query, Router, Schema
 from ninja.errors import HttpError
 from pydantic import Field
 
+from core.audit import log_action
 from core.pagination import PageParams, paginate
 from core.ui_auth import require_perm
-from kb.models import KBEntry, RiskTier, UzStatus
+from kb.models import KBEntry, ReviewAction, RiskTier, UzStatus
 
 router = Router(tags=["ui-kb"])
 
@@ -259,6 +262,7 @@ def api_save_uz_draft(request: HttpRequest, number: int, payload: UzDraftIn):
     require_perm(request, PERM_DRAFT_UZ)
     entry = _entry(number)
     entry.save_uz_draft(request.user, payload.question_uz, payload.answer_uz)
+    log_action(request.user, entry, ReviewAction.SAVE_UZ_DRAFT.value)
     return entry_detail(request, entry)
 
 
@@ -268,6 +272,7 @@ def api_approve_uz(request: HttpRequest, number: int):
     entry = _entry(number)
     if not entry.approve_uz(request.user):
         raise HttpError(409, "the entry has no Uzbek text to approve")
+    log_action(request.user, entry, ReviewAction.APPROVE_UZ.value)
     return entry_detail(request, entry)
 
 
@@ -276,6 +281,7 @@ def api_approve(request: HttpRequest, number: int):
     require_perm(request, PERM_APPROVE)
     entry = _entry(number)
     entry.approve(request.user)
+    log_action(request.user, entry, ReviewAction.APPROVE_RU.value)
     return entry_detail(request, entry)
 
 
@@ -288,4 +294,5 @@ def api_clear_review(request: HttpRequest, number: int):
     if not entry.needs_review:
         raise HttpError(409, "the entry is not flagged for review")
     entry.clear_needs_review(request.user)
+    log_action(request.user, entry, ReviewAction.CLEAR_NEEDS_REVIEW.value)
     return entry_detail(request, entry)

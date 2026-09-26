@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
+from core.audit import log_action
 from core.filters import DefaultBooleanFilter
 from leads.models import LeadStatus
 from website import analytics
@@ -110,6 +111,7 @@ class ProductSectionAdmin(admin.ModelAdmin):
         count = 0
         for section in queryset.filter(approved=False):
             section.approve(request.user)
+            log_action(request.user, section, "approve")
             count += 1
         self.message_user(request, _("%(count)d section(s) approved.") % {"count": count})
 
@@ -159,6 +161,7 @@ class ProductBlockAdmin(admin.ModelAdmin):
         count = 0
         for block in queryset.filter(approved=False):
             block.approve(request.user)
+            log_action(request.user, block, "approve")
             count += 1
         self.message_user(request, _("%(count)d block(s) approved.") % {"count": count})
 
@@ -212,6 +215,7 @@ class ReviewAdmin(admin.ModelAdmin):
         count = 0
         for review in queryset.filter(verified=False):
             review.verify(request.user)
+            log_action(request.user, review, "verify")
             count += 1
         self.message_user(request, _("%(count)d review(s) verified.") % {"count": count})
 
@@ -230,6 +234,7 @@ class TestDefinitionAdmin(admin.ModelAdmin):
     def approve(self, request, queryset):
         for definition in queryset:
             definition.approve(request.user)
+            log_action(request.user, definition, "approve")
         self.message_user(request, _("Test definition approved."))
 
 
@@ -294,7 +299,7 @@ class OrderAdmin(admin.ModelAdmin):
     actions = ("mark_confirmed", "mark_paid", "mark_delivered")
     date_hierarchy = "created_at"
 
-    def _move(self, request, queryset, status, stamp, lead_status):
+    def _move(self, request, queryset, status, stamp, lead_status, message):
         now = timezone.now()
         count = 0
         for order in queryset.exclude(status=OrderStatus.CANCELLED):
@@ -302,22 +307,35 @@ class OrderAdmin(admin.ModelAdmin):
             setattr(order, stamp, now)
             order.save(update_fields=["status", stamp, "updated_at"])
             order.lead.advance_status(lead_status)
+            log_action(request.user, order, message)
             count += 1
         self.message_user(request, _("%(count)d order(s) updated.") % {"count": count})
 
     @admin.action(description=_("Mark as confirmed"), permissions=["change"])
     def mark_confirmed(self, request, queryset):
         self._move(
-            request, queryset, OrderStatus.CONFIRMED, "confirmed_at", LeadStatus.MANAGER_CONTACTED
+            request,
+            queryset,
+            OrderStatus.CONFIRMED,
+            "confirmed_at",
+            LeadStatus.MANAGER_CONTACTED,
+            "mark_confirmed",
         )
 
     @admin.action(description=_("Mark as paid"), permissions=["change"])
     def mark_paid(self, request, queryset):
-        self._move(request, queryset, OrderStatus.PAID, "paid_at", LeadStatus.PAID)
+        self._move(request, queryset, OrderStatus.PAID, "paid_at", LeadStatus.PAID, "mark_paid")
 
     @admin.action(description=_("Mark as delivered"), permissions=["change"])
     def mark_delivered(self, request, queryset):
-        self._move(request, queryset, OrderStatus.DELIVERED, "delivered_at", LeadStatus.DELIVERED)
+        self._move(
+            request,
+            queryset,
+            OrderStatus.DELIVERED,
+            "delivered_at",
+            LeadStatus.DELIVERED,
+            "mark_delivered",
+        )
 
 
 @admin.register(Visit)

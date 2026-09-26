@@ -1,8 +1,9 @@
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
+from core.audit import log_action
 from core.filters import DefaultBooleanFilter
-from kb.models import KBEntry, KBReviewEvent, UzStatus
+from kb.models import KBEntry, KBReviewEvent, ReviewAction, UzStatus
 
 
 class NeedsReviewFilter(DefaultBooleanFilter):
@@ -95,6 +96,7 @@ class KBEntryAdmin(admin.ModelAdmin):
         count = 0
         for entry in queryset.filter(needs_review=True):
             entry.approve(request.user)
+            log_action(request.user, entry, ReviewAction.APPROVE_RU.value)
             count += 1
         self.message_user(request, _("%(count)d entry(ies) approved.") % {"count": count})
 
@@ -108,6 +110,7 @@ class KBEntryAdmin(admin.ModelAdmin):
         approved = skipped = 0
         for entry in queryset.exclude(uz_status="approved"):
             if entry.approve_uz(request.user):
+                log_action(request.user, entry, ReviewAction.APPROVE_UZ.value)
                 approved += 1
             else:
                 skipped += 1

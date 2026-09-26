@@ -1096,3 +1096,32 @@ msgstr "Имя"
 
 msgid "%(timesince)s ago"
 msgstr "%(timesince)s назад"
+
+# Administrator action log (plan B7-1, 2026-09-26)
+
+msgid "Logged in"
+msgstr "Вход в систему"
+
+msgid "Logged out"
+msgstr "Выход из системы"
+
+msgid "Approved"
+msgstr "Утверждено"
+
+msgid "Review verified"
+msgstr "Отзыв подтверждён"
+
+msgid "Order confirmed"
+msgstr "Заказ подтверждён"
+
+msgid "Order paid"
+msgstr "Заказ оплачен"
+
+msgid "Order delivered"
+msgstr "Заказ доставлен"
+
+msgid "Assigned to themselves"
+msgstr "Назначено на себя"
+
+msgid "Escalation resolved"
+msgstr "Эскалация решена"

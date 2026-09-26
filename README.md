@@ -101,6 +101,8 @@ icons — no behaviour). The laptop's Wi-Fi address must be in `DJANGO_ALLOWED_H
   available to `admin` only — `consultant` does not see it.
 - **Лиды** → filter by status in the right sidebar.
 
+Administrator action log (TZ §21): admin -> "Администрирование" -> log entries (/admin/admin/logentry/). Admin role only (superuser or the admin group), read-only. Filter by action type, content type and user; search by object, message or username. It lists the admin forms' add / change / delete, the custom admin actions, the CRM UI KB review actions, and logins and logouts. Phone numbers are masked.
+
 ### Troubleshooting Docker Desktop on Windows
 
 If Docker Desktop shows *"An unexpected error occurred … remove …\dockerInference:
