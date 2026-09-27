@@ -520,6 +520,37 @@ Hero without JavaScript (plan HERO-SSR): the hero lead, the CTA row and the prod
 cd web && npx playwright test --project e2e -g hero
 ```
 
+Performance guard (plan SEO-1, built on the Q0 baseline). `node web/scripts/baseline.mjs` runs `web/scripts/lighthouse.mjs` (label `compare`) against `E2E_BASE_URL` (default http://127.0.0.1:8081). It also measures critical JS the way Q0 did: every `<script src>` and `<link rel=modulepreload>` .js in the server HTML, gzip level 9. It compares both with `web/e2e-shots/baseline.json`.
+
+Exit codes:
+- 1: a Lighthouse category score of home or megafertil is below its baseline score, or the gzip critical JS of `/`, `/ru`, `/megafertil` or `/ru/megafertil` grew more than 5 %.
+- 1 also when a measured page is not a 200 HTML page with scripts, a script does not load, a report is for another URL, or the critical JS halved (a broken page must not read as a smaller bundle).
+- 2: a usage error, or there is no baseline file.
+
+`web/e2e-shots/baseline.json` is tracked in git (an exception in `web/.gitignore`); the rest of `web/e2e-shots/` is not.
+
+Options:
+- `--run <label>` compares an existing run in `web/e2e-shots/lighthouse/<label>/` instead of starting Lighthouse.
+- `--record` rewrites the baseline. That is a deliberate re-baseline and needs a `docs/DECISIONS.md` line.
+
+The measured pages send their page_view beacons to whatever CRM the site proxies to, so when no rows may land, measure your own production build (`cd web && npx vike build && PORT=5182 node dist/server/index.mjs`) with its CRM calls going through a read-only proxy rather than the live stack.
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:5182 node web/scripts/baseline.mjs   # Lighthouse + compare
+node web/scripts/baseline.mjs --run q0-baseline                      # compare an existing run
+```
+
+Icons (plan SEO-1): `node web/scripts/icons.mjs` renders `web/public/favicon.svg` with Playwright's Chromium into three files. Re-run it after changing the mark:
+- `favicon.ico`: 16/32/48 px.
+- `apple-touch-icon.png`: 180 px, full bleed.
+- `logo-512.png`: the Organization logo in the JSON-LD.
+
+The SEO asset checks are GET-only, so they are safe against any server:
+
+```bash
+cd web && npx playwright test --project=e2e --grep "GET only"
+```
+
 ## Run tests and lint (laptop, no Docker)
 
 Prerequisites: Python 3.11+, [uv](https://docs.astral.sh/uv/).

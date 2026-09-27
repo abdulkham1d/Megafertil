@@ -1,0 +1,55 @@
+{
+  "_comment": "Plan step Q0 baseline (binding review fix of R7/R9/R10/C4), recorded 2026-09-26 on the compose stack at 1a29b08. Lighthouse 12.8 mobile via web/scripts/lighthouse.mjs (label q0-baseline, ru pages). Critical JS: every <script src> and <link rel=modulepreload> .js in the server HTML, summed, gzip level 9.",
+  "recordedAt": "2026-09-26",
+  "commit": "1a29b08",
+  "lighthouse": {
+    "home": {
+      "url": "/ru",
+      "lighthouseVersion": "12.8.2",
+      "scores": {
+        "performance": 90,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "lcpMs": 3168,
+      "cls": 0,
+      "tbtMs": 18
+    },
+    "megafertil": {
+      "url": "/ru/megafertil",
+      "lighthouseVersion": "12.8.2",
+      "scores": {
+        "performance": 91,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "lcpMs": 3014,
+      "cls": 0,
+      "tbtMs": 26
+    }
+  },
+  "criticalJs": {
+    "/": {
+      "files": 11,
+      "rawBytes": 499619,
+      "gzBytes": 161283
+    },
+    "/ru": {
+      "files": 11,
+      "rawBytes": 499619,
+      "gzBytes": 161283
+    },
+    "/megafertil": {
+      "files": 11,
+      "rawBytes": 499489,
+      "gzBytes": 161098
+    },
+    "/ru/megafertil": {
+      "files": 11,
+      "rawBytes": 499489,
+      "gzBytes": 161098
+    }
+  }
+}

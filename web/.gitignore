@@ -3,4 +3,6 @@ dist/
 test-results/
 playwright-report/
 .vite/
-e2e-shots/
+e2e-shots/*
+# the performance baseline web/scripts/baseline.mjs compares against is tracked
+!e2e-shots/baseline.json

@@ -79,6 +79,42 @@ test("content centre and SEO surface: articles list, sitemap, robots, JSON-LD", 
   await expect(page.locator('link[rel="alternate"][hreflang="uz"]')).toHaveCount(1);
 });
 
+// Plan step SEO-1: requests only (no page is opened, so nothing reaches the funnel), so
+// `--grep "GET only"` is safe against any server.
+test.describe("SEO assets (GET only)", () => {
+  test("sitemap: every URL carries xhtml:link alternates, uz and ru for the static pages", async ({ request }) => {
+    const res = await request.get("/sitemap.xml");
+    expect(res.ok()).toBe(true);
+    const xml = await res.text();
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+    const blocks = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]!);
+    expect(blocks.length).toBeGreaterThanOrEqual(12);
+    for (const block of blocks) expect(block, block).toMatch(/<xhtml:link rel="alternate" hreflang="(uz|ru)" href="https?:\/\/[^"]+"\/>/);
+    const pathOf = (url: string | undefined) => (url ? new URL(url).pathname : undefined);
+    const byPath = new Map(blocks.map((b) => [pathOf(b.match(/<loc>([^<]+)<\/loc>/)?.[1]), b]));
+    const alternate = (block: string, lang: string) => pathOf(block.match(new RegExp(`hreflang="${lang}" href="([^"]+)"`))?.[1]);
+    for (const [uz, ru] of [["/", "/ru"], ["/megafertil", "/ru/megafertil"], ["/test", "/ru/test"]]) {
+      for (const own of [uz, ru]) {
+        const block = byPath.get(own) ?? "";
+        expect(block, `${own} is listed`).not.toBe("");
+        expect([alternate(block, "uz"), alternate(block, "ru"), alternate(block, "x-default")], own).toEqual([uz, ru, uz]);
+      }
+    }
+  });
+
+  for (const [path, type] of [
+    ["/favicon.ico", /^image\/(x-icon|vnd\.microsoft\.icon)/],
+    ["/apple-touch-icon.png", /^image\/png/],
+    ["/logo-512.png", /^image\/png/],
+  ] as const) {
+    test(`${path} is served`, async ({ request }) => {
+      const res = await request.get(path);
+      expect(res.status()).toBe(200);
+      expect(res.headers()["content-type"]).toMatch(type);
+    });
+  }
+});
+
 // Light / dark: the OS preference applies without a cookie, the toggle overrides it, and
 // the choice survives a reload because the server renders it (no flash, no inline script).
 test("theme: follows the OS, the switch wins and is remembered", async ({ page }) => {

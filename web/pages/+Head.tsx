@@ -9,7 +9,7 @@ import stylesCss from "#src/styles.css?url";
 import { JsonLd } from "#src/components/JsonLd";
 import { getI18n } from "#src/i18n";
 import { LOCALES, localizedPath, type Locale } from "#src/lib/locale";
-import { SITE_URL, organizationLd } from "#src/lib/seo";
+import { SITE_URL, ogLocales, organizationLd } from "#src/lib/seo";
 import { THEME_COLORS } from "#src/lib/theme";
 
 // Per-page <head>: canonical + hreflang pairs for every page, brand OG defaults.
@@ -24,6 +24,7 @@ export default function Head() {
   const article = (pageContext.data as { article?: { cover?: string } } | undefined)?.article;
   const ogType = article ? "article" : path === "/megafertil" ? "product" : "website";
   const ogImage = article?.cover ? `${SITE_URL}${article.cover}` : `${SITE_URL}/img/og.jpg`;
+  const og = ogLocales(locale);
   return (
     <>
       <link rel="stylesheet" href={fontsCss} />
@@ -36,7 +37,10 @@ export default function Head() {
       <meta property="og:type" content={ogType} />
       <meta property="og:site_name" content="MegaFertil" />
       <meta property="og:url" content={canonical} />
-      <meta property="og:locale" content={locale === "ru" ? "ru_RU" : "uz_UZ"} />
+      <meta property="og:locale" content={og.locale} />
+      {og.alternates.map((code) => (
+        <meta key={code} property="og:locale:alternate" content={code} />
+      ))}
       <meta property="og:image" content={ogImage} />
       {!article?.cover && <meta property="og:image:width" content="1200" />}
       {!article?.cover && <meta property="og:image:height" content="630" />}
@@ -51,7 +55,10 @@ export default function Head() {
           <meta name="theme-color" media="(prefers-color-scheme: dark)" content={THEME_COLORS.dark} />
         </>
       )}
+      {/* the .ico (16/32/48) for browsers without SVG icons; sizes keeps Chrome on the SVG */}
+      <link rel="icon" href="/favicon.ico" sizes="32x32" />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     </>
   );
 }

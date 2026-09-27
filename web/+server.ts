@@ -1,10 +1,12 @@
 // Production and dev server for the website: Hono + Vike. Serves the pre-rendered and
 // SSR pages, proxies ONLY the public API to the CRM (the token API and the session UI
-// API are never reachable through the public origin), and renders sitemap.xml.
+// API are never reachable through the public origin), and renders sitemap.xml (with
+// hreflang alternates per URL, built by sitemapXml in src/lib/seo.ts).
 import { Hono } from "hono";
 import { proxy } from "hono/proxy";
 import vike from "@vikejs/hono";
-import { LOCALES, localizedPath } from "#src/lib/locale";
+import { LOCALES } from "#src/lib/locale";
+import { sitemapXml, type SitemapEntry } from "#src/lib/seo";
 
 const CRM_INTERNAL_URL = (process.env.CRM_INTERNAL_URL ?? "http://localhost:8010").replace(/\/$/, "");
 const SITE_URL = (process.env.PUBLIC_SITE_URL ?? "https://megafertil.uz").replace(/\/$/, "");
@@ -58,30 +60,22 @@ app.get("/robots.txt", (c) => {
 });
 
 app.get("/sitemap.xml", async (c) => {
-  const urls: { loc: string; lastmod?: string }[] = [];
+  const entries: SitemapEntry[] = [];
   for (const path of STATIC_PATHS) {
-    for (const locale of LOCALES) urls.push({ loc: `${SITE_URL}${localizedPath(path, locale)}` });
+    for (const locale of LOCALES) entries.push({ path, locale });
   }
   try {
     for (const locale of LOCALES) {
       const res = await fetch(`${CRM_INTERNAL_URL}/api/public/content/articles?lang=${locale}&page_size=200`);
       if (res.ok) {
         const page = (await res.json()) as { items: { slug: string; published_at: string }[] };
-        for (const a of page.items) {
-          urls.push({ loc: `${SITE_URL}${localizedPath(`/articles/${a.slug}`, locale)}`, lastmod: a.published_at });
-        }
+        for (const a of page.items) entries.push({ path: `/articles/${a.slug}`, locale, lastmod: a.published_at });
       }
     }
   } catch {
     // the static part of the sitemap is still valid without the CRM
   }
-  const body =
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    urls
-      .map((u) => `  <url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod.slice(0, 10)}</lastmod>` : ""}</url>`)
-      .join("\n") +
-    `\n</urlset>\n`;
-  return c.body(body, 200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
+  return c.body(sitemapXml(SITE_URL, entries), 200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
 });
 
 vike(app);
