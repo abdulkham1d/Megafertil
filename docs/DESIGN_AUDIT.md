@@ -69,8 +69,8 @@ Q226, Q3, Q451, Q616, Q169, Q14, Q122, Q128) and is not on the site.
 | Generic 4-icon "how it works" | home | numbered vertical steps on desktop with the photo, or a two-column composition (lever 5) |
 | Identical hero on home and product | `/megafertil` | product hero becomes the "explain" hero: photo + the 3-capsule statement (Q72) as subtext |
 | Eyebrows | 3 total (header badge, article category ×2) across ~14 sections | within the cap (≤ ceil(14/3) = 5); keep |
-| Em dashes | 14 in `ru.json`, 13 in `uz.json`, 0 in code strings | exempt: Russian/Uzbek typography; skill §9.G applies to new English/code strings only |
-| Duplicate CTA intent | "Заказать" ×8, "Пройти бесплатный тест" ×7 on the site, one label per intent | passes: one label per intent everywhere |
+| Em dashes | 14 in `ru.json`, 13 in `uz.json`, 0 in code strings | exempt: Russian/Uzbek typography; skill §9.G applies to new English/code strings only (superseded 2026-09-26 by 13.2 row 10, see 13.8) |
+| Duplicate CTA intent | "Заказать" ×8, "Пройти бесплатный тест" ×7 on the site, one label per intent | passes: one label per intent everywhere (superseded 2026-09-26 by 13.2 row 9, see 13.8) |
 | Div-based fake UI, gradients, glows, scroll cues, version labels, locale strips, decorative dots | none found | — |
 | Photo section repeats the hero photo | product "Фото" | keep the three client photos, drop the duplicate of the hero shot from the grid |
 
@@ -119,7 +119,7 @@ motion stays CSS transitions/reveals under `prefers-reduced-motion`; density unc
 
 Deviations from the skill, recorded in DECISIONS: light theme only (TZ §19, no dark
 mode), em dashes allowed in Russian/Uzbek copy, no animation library, Higgsfield only
-for decorative textures.
+for decorative textures. (Superseded 2026-09-26: themes and Motion exist, dashes are 13.2 row 10; see 13.8.)
 
 ## 10. Audit 2 — "it still reads as generated" (2026-09-21, owner request)
 
@@ -226,15 +226,16 @@ Three passes changed tokens, faces, palette and motion (levers 1-4). They left t
 
 ### 13.1 The three ugliest screens
 
-1. **Product page, desktop** (`product-ru-desktop.png`, the same structure on the phone). 9,768 px tall,
+1. **Product page, desktop** (`web/e2e-shots/redesign-before/product-ru-desktop.png`, the same structure on the phone in
+   `product-ru-phone.png`; `web/pages/megafertil/+Page.tsx:151-176`). 9,768 px tall,
    15 blocks, six of them the same "display title left, prose right" split. There are nine consecutive
    text-only sections (about 6,000 px) between the hero photo and the pack cards. "Q72" chips are shown
    to shoppers, and some paragraphs appear twice. It reads as a document, not a product page.
-2. **Home, phone, Uzbek** (`home-uz-fold.png`, the default language on the main device). The serif
+2. **Home, phone, Uzbek** (`web/e2e-shots/redesign-before/home-uz-fold.png`, the default language on the main device). The serif
    h1 runs 4 lines and "rejalashtirayotganlar" is cut at the right edge. A 29-word subtext, the CTA and
    a fact strip fill the fold, so the product photo starts at y=778 of 844 (a 66 px sliver). The
    first screen has no visual.
-3. **Home, desktop, Russian** (`home-ru-desktop.png`). The nav wraps onto two lines, the sections
+3. **Home, desktop, Russian** (`web/e2e-shots/redesign-before/home-ru-desktop.png`). The nav wraps onto two lines, the sections
    carry running numbers 01-05, and a 4-column stat strip is followed by three sections in the same
    split layout. The price-less pack cards read as wireframes, the trust strip says almost nothing,
    and the footer contacts are empty.
@@ -243,25 +244,28 @@ Three passes changed tokens, faces, palette and motion (levers 1-4). They left t
 
 | # | Finding | Rule | Where |
 |---|---|---|---|
-| 1 | uz home h1 clipped at 390 px (437 px word in a 358 px box, hidden by overflow-x-clip); h1 is 4 lines on phones | 4.7, 3.E | `web/src/styles.css` .display-1, `pages/index/+Page.tsx` |
-| 2 | Hero subtext 24-29 words, 6 lines (cap 20 words, 4 lines) | 4.7 | `i18n/*.json` home.hero.sub |
-| 3 | Fact line with two middle dots under the home CTAs; a 5-element hero stack on the product page | 4.7, 9.F | `pages/index/+Page.tsx:48-50`, `pages/megafertil/+Page.tsx:93-114` |
-| 4 | Section running numbers "01".."05" (5 on home, cap 3) | 9.F, 4.7 | `components/Section.tsx` index prop |
-| 5 | Split header with text only in the right column, used 6x on product and 3x on home | 4.7 | `Section.tsx` layout="split" |
-| 6 | Layout-family repetition: 7 of 15 product sections look the same | 4.7 | `pages/megafertil/+Page.tsx` |
-| 7 | Desktop nav wraps to two lines (ru at 1280, uz at 1024) | 4.7 | `components/Header.tsx` |
-| 8 | `window.addEventListener("scroll")` + scrollY in state | 5.D | `components/StickyCta.tsx:14-18` |
-| 9 | Duplicate CTA intent (nav/sticky "Бесплатный тест" vs "Пройти бесплатный тест"; three callback labels) | 4.5 | `StickyCta.tsx`, `i18n` cta.* |
-| 10 | Em/en dashes in our own copy: 29 in each locale file (24 em, 5 en), plus client KB text and the test option labels | 9.G | `web/src/i18n/*.json` |
-| 11 | **The headline states a daily dose the KB contradicts** ("three capsules a day"; Q72 is about absorption, Q511 implies six a day, Q515 says one or two) | 4.9, **CLAUDE.md rule 7** | `i18n` home.hero.headline, home.numbers |
+| 1 | uz home h1 clipped at 390 px (437 px word in a 358 px box, hidden by overflow-x-clip); h1 is 4 lines on phones. The clipping was fixed 2026-09-25 (`c50079e`, soft hyphen at `web/src/i18n/uz.json:37`); the line count stands | 4.7, 3.E | `web/src/styles.css:203-207` (.display-1), `web/pages/index/+Page.tsx:35-37`; `home-uz-fold.png` |
+| 2 | Hero subtext 24-29 words, 6 lines (cap 20 words, 4 lines) | 4.7 | `web/src/i18n/uz.json:38`, `ru.json:38` (home.hero.sub); `home-uz-fold.png` |
+| 3 | Fact line with two middle dots under the home CTAs; a 5-element hero stack on the product page | 4.7, 9.F | `web/pages/index/+Page.tsx:51-53` (48-50 when audited), `web/pages/megafertil/+Page.tsx:116-137`; `home-ru-desktop.png`, `product-ru-desktop.png` |
+| 4 | Section running numbers "01".."05" (5 on home, cap 3) | 9.F, 4.7 | `web/src/components/Section.tsx:30-34`, set at `web/pages/index/+Page.tsx:73, 78, 90, 103, 117`; `home-ru-desktop.png` |
+| 5 | Split header with text only in the right column, used 6x on product and 3x on home | 4.7 | `web/src/components/Section.tsx:29, 44-46`; used at `web/pages/megafertil/+Page.tsx:151, 165, 186` and `web/pages/index/+Page.tsx:78, 90, 117`; `product-ru-desktop.png` |
+| 6 | Layout-family repetition: 7 of 15 product sections look the same | 4.7 | `web/pages/megafertil/+Page.tsx:151-176`; `product-ru-desktop.png` |
+| 7 | Desktop nav wraps to two lines (ru at 1280, uz at 1024) | 4.7 | `web/src/components/Header.tsx:11-20, 42-51`; `home-ru-desktop.png`, `home-uz-desktop.png` |
+| 8 | `window.addEventListener("scroll")` + scrollY in state | 5.D | `web/src/components/StickyCta.tsx:14-20` (14-18 when audited) |
+| 9 | Duplicate CTA intent (nav/sticky "Бесплатный тест" vs "Пройти бесплатный тест"; three callback labels) | 4.5 | `web/src/components/StickyCta.tsx:37`, `web/src/components/Header.tsx:15-19`, `web/src/i18n/ru.json:11, 27-31, 292`, `uz.json:11, 27-31, 291` |
+| 10 | Em/en dashes in our own copy: 29 in each locale file (24 em, 5 en), plus client KB text and the test option labels | 9.G | `web/src/i18n/uz.json`, `ru.json` (for example line 38, home.hero.sub: two em dashes and one en dash each) |
+| 11 | **The headline states a daily dose the KB contradicts** ("three capsules a day"; Q72 is about absorption, Q511 implies six a day, Q515 says one or two) | 4.9, **CLAUDE.md rule 7** | `web/src/i18n/ru.json:37` (home.hero.headline), `ru.json:42-48` (home.numbers, first figure), uz.json same lines, `web/src/components/content/NumbersBand.tsx:17`; `home-ru-fold.png` |
 
 Two more findings are not visual but come first:
 - **The hero lead and CTAs ship `opacity:0` in the server HTML** (`initial="hidden"` on the hero
   stagger). They appear only after the lazy motion chunk loads, so with JS slow or off the hero has
   no button. This corrects section 11 ("all server-visible"): that held for `Reveal`, not for the
-  hero.
+  hero. Source when audited: the hero stagger in `web/pages/index/+Page.tsx` and
+  `web/pages/megafertil/+Page.tsx`. Fixed 2026-09-26 by HERO-SSR (`b400beb`): `heroInitial(isHydration)`
+  at `web/pages/index/+Page.tsx:39` and `web/pages/megafertil/+Page.tsx:118` ships the hero visible.
 - **Uzbek pages show Russian KB text under Uzbek headings** (48 lines of Russian on `/megafertil`
-  in Uzbek, product blocks and FAQ). CLAUDE.md
+  in Uzbek, product blocks and FAQ; `product-uz-desktop.png`, `product-uz-phone.png`). The product
+  sections fall back to Russian at `crm/website/public_content.py:247`. CLAUDE.md
   section 9 says only approved Uzbek text is shown. This needs one content-state rule (13.6).
 
 ### 13.3 Patterns to preserve
@@ -287,9 +291,18 @@ each other (rows 109 and 135) and pass 3 never updated the dial. The target is s
 Routes, titles, H1s, canonical and hreflang pairs, JSON-LD types and sitemap entries are listed per
 locale in the inventory notes of `DESIGN_AUDIT_13_FINDINGS.md`; section 7 still holds. Gaps found:
 no `og:locale:alternate`; og:image and the Organization logo are the same lifestyle photo (no logo
-asset); no `favicon.ico` or `apple-touch-icon`; the sitemap has no `xhtml:link` hreflang alternates;
-Uzbek pages with mostly Russian bodies under `hreflang=uz`. Core Web Vitals: LCP on /megafertil
+asset); no `favicon.ico` or `apple-touch-icon`; the sitemap has no `xhtml:link` hreflang alternates
+(these four closed by SEO-1, `86472b9`, 2026-09-27, with the section 7 baseline unchanged); still
+open: Uzbek pages with mostly Russian bodies under `hreflang=uz`. Core Web Vitals: LCP on /megafertil
 was 3.0 s (target 2.5 s), and it has not been re-measured since the dark theme.
+
+Layout guard (Q0, `web/e2e/layout.spec.ts`), run 2026-09-26 on `b400beb` against the compose stack
+with `cd web && npx playwright test --project=layout`: 112 passed, 30 known failures (test.fixme).
+Each known failure is listed under the plan step that removes it:
+- B1: `hero-ctas home uz/ru` and `hero-stack home uz/ru` (4).
+- R5: `desktop-nav home ru 1280/1440` (2), `eyebrow home uz/ru` (2), and `micro-labels
+  test/order/consultation/faq/articles uz/ru` (10).
+- R6: `dash home/megafertil/test/order uz/ru` (8) and `q-number home/megafertil uz/ru` (4).
 
 ### 13.6 Conflicts that need an owner decision (Step 2)
 
@@ -319,10 +332,114 @@ in prose only. This is the biggest non-generative lever.
 
 ### 13.8 Superseded statements
 
-Section 9 ("light theme only", "no animation library", "em dashes allowed") is outdated since
-design passes 3 and the themes. Section 11's "all server-visible" is corrected above. The DECISIONS
+Section 9 ("light theme only", "no animation library", "em dashes allowed";
+`docs/DESIGN_AUDIT.md:120-121`) is outdated since design passes 3 and the themes. Section 5's rows
+"Em dashes: exempt" and "Duplicate CTA intent: passes" (`docs/DESIGN_AUDIT.md:72-73`) are superseded
+by 13.2 rows 10 and 9. Section 11's "all server-visible" is corrected above. The DECISIONS
 precedence rows 109 (ui-ux-pro-max above the taste skill) and 135 (taste skill only) contradict each
 other; Step 2 records one.
 
+### 13.9 Type and palette specimens (for the R2 decisions 9 and 10, 2026-09-26)
+
+Pictures for the display-face and palette questions, rendered from the site's own copy and fonts:
+
+```bash
+npm install --prefix <scratch>/fonts @fontsource/geologica @fontsource/wix-madefor-display
+node web/scripts/specimen.mjs <scratch>/fonts        # the stack must serve :8081 (E2E_BASE_URL)
+```
+
+The candidates are @fontsource/geologica 5.3.0 and @fontsource/wix-madefor-display 5.3.0, both
+OFL-1.1. They are installed into a scratch folder: `web/package.json` is unchanged, and no CDN is used
+(rule 12). Piazzolla and Onest are the site's own files in `web/src/fonts/`, cut to the site's
+unicode ranges from `web/src/fonts.css`. All copy is the site's:
+- the hero headline and lead, `home.how` title and intro, `home.faqTeaser` and `cta.test` /
+  `cta.order` from `web/src/i18n/uz.json` and `ru.json`;
+- the /megafertil block `coq10` (KB 124), as the product API serves it.
+
+The headline is today's dose sentence (13.2 row 11) and changes with DOSE. On the phone the text box
+is 358 px, as on the site.
+
+Output in `web/e2e-shots/redesign-proposal/` (gitignored; the HTML pages embed their fonts and open
+offline):
+
+| Page | What it shows | PNGs (light and dark) |
+|---|---|---|
+| `piazzolla.html` | today's display face, the reference | `piazzolla-390-light.png`, `piazzolla-390-dark.png`, `piazzolla-1280-light.png`, `piazzolla-1280-dark.png` |
+| `geologica.html` | candidate 1 | `geologica-390-light.png`, `geologica-390-dark.png`, `geologica-1280-light.png`, `geologica-1280-dark.png` |
+| `wix-madefor-display.html` | candidate 2 | `wix-madefor-display-390-light.png`, `wix-madefor-display-390-dark.png`, `wix-madefor-display-1280-light.png`, `wix-madefor-display-1280-dark.png` |
+| `compare.html` | the three faces on the proposed palette, the wordmark at 400-800 | `compare-390-light.png`, `compare-390-dark.png`, `compare-1280-light.png`, `compare-1280-dark.png` |
+
+Each face page puts today's palette (read from `web/src/styles.css`) beside the proposal. Each
+column shows:
+- the wordmark with its PREMIUM suffix;
+- the uz and ru hero with the primary and secondary buttons;
+- the uz and ru section header;
+- the KB card and the band;
+- the swatches and a contrast table.
+
+Sans headlines are set at 600 and the wordmark at 700. These weights are for the specimen only; the
+compare ladder shows the other weights. `specimen-check.md` holds the two checks below.
+
+**Glyphs (rule 11).** Each page checks in the browser which display characters the face lacks: the
+fallback changes their width. The result was cross-checked with fontTools on every file of both
+packages and of their `@fontsource-variable` builds.
+- Piazzolla 500 has every character of the uz and ru display strings.
+- **Geologica has no U+02BB** (ʻ, the letter in oʻ and gʻ) in any file. U+02BC (ʼ) is there.
+- **Wix Madefor Display has neither U+02BB nor U+02BC.**
+
+So every oʻ and gʻ in an Uzbek sans heading would be drawn by the fallback face. The specimen
+falls back to Onest, which has both at the same weights. See "Testdan keyin nima boʻladi" and "Eng
+koʻp beriladigan savollar" in `compare-1280-light.png`. Changing the copy is not an option: U+02BB
+is the correct Uzbek letter, and approved text stays verbatim. For decision 9 the owner can:
+1. accept Onest's apostrophe inside sans headings, or
+2. name another OFL sans that has both code points (one more `FACES` row in the script, one more
+   run), or
+3. keep Piazzolla.
+
+**Palette (decision 10).** The neutrals below are a proposal; R4 fixes the final values with its
+contrast test. The changes:
+- cool neutrals replace the warm paper;
+- the band is a deep navy-indigo instead of ink;
+- gold stays only in the PREMIUM suffix (`gold-soft` hairlines move to `line`);
+- the dark accent pair #6553d6 / #b9acf1 is kept.
+
+Hover, press, tint, ok and danger tokens are left to R4.
+
+| Token | Light | Dark |
+|---|---|---|
+| paper | #f4f5f7 | #111216 |
+| surface | #ffffff | #1a1b21 |
+| ink | #15161b | #eef0f4 |
+| ink-soft | #43444d | #c5c8d1 |
+| muted | #5f606b | #9a9daa |
+| line | #e2e3e8 | #2a2c34 |
+| line-strong | #83858f | #6c6f7c |
+| accent (text, links) | #3f2f9f | #b9acf1 |
+| accent-solid / on-accent | #3f2f9f / #ffffff | #6553d6 / #ffffff |
+| band / on-band | #211a57 / #f4f5f7 | #1d1942 / #eef0f4 |
+| on-band-soft / on-band-accent | #bfbcdb / #b9acf1 | #bdbad6 / #c3b7f5 |
+| gold (PREMIUM only; packaging colour to confirm) | #8a5a0b | #c79a3f |
+
+WCAG contrast, computed by the script (text needs 4.5:1, UI boundaries 3:1). Every pair passes in
+both palettes:
+
+| Text on background | Use | Min | Today light | Proposal light | Today dark | Proposal dark |
+|---|---|---|---|---|---|---|
+| ink on paper | body text | 4.5 | 15.72:1 | 16.56:1 | 16.14:1 | 16.41:1 |
+| ink on surface | text on cards | 4.5 | 17.15:1 | 18.06:1 | 14.93:1 | 15.05:1 |
+| ink-soft on paper | lead, secondary text | 4.5 | 8.81:1 | 8.86:1 | 11.00:1 | 11.19:1 |
+| muted on paper | captions | 4.5 | 5.27:1 | 5.71:1 | 6.48:1 | 6.93:1 |
+| muted on surface | captions on cards | 4.5 | 5.75:1 | 6.23:1 | 5.99:1 | 6.36:1 |
+| accent on paper | links | 4.5 | 8.94:1 | 9.09:1 | 9.03:1 | 9.12:1 |
+| accent on surface | links on cards | 4.5 | 9.76:1 | 9.91:1 | 8.35:1 | 8.37:1 |
+| on-accent on accent-solid | primary button label | 4.5 | 9.76:1 | 9.91:1 | 5.49:1 | 5.58:1 |
+| accent-solid on paper | primary button edge (1.4.11) | 3 | 8.94:1 | 9.09:1 | 3.32:1 | 3.35:1 |
+| line-strong on surface | input border (1.4.11) | 3 | 3.39:1 | 3.67:1 | 3.83:1 | 3.44:1 |
+| on-band on band | text on the band | 4.5 | 15.72:1 | 14.26:1 | 14.10:1 | 14.49:1 |
+| on-band-soft on band | secondary text on the band | 4.5 | 8.10:1 | 8.47:1 | 8.18:1 | 8.79:1 |
+| on-band-accent on band | links on the band | 4.5 | 8.49:1 | 7.58:1 | 8.64:1 | 8.99:1 |
+| gold on paper | PREMIUM suffix | 4.5 | 5.34:1 | 5.43:1 | 7.17:1 | 7.24:1 |
+
 **Step 1 stops here.** Step 2 (mode, Design Read, dials, levers in order) waits for the owner's
-answers to 13.6. The implementation plan is `plans/megafertil-finish.md` (workstream R).
+answers to 13.6 and uses the specimens in 13.9. The implementation plan is
+`plans/megafertil-finish.md` (workstream R).

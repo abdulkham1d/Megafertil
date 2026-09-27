@@ -496,6 +496,8 @@ with `npx lighthouse http://localhost:8081/ --form-factor=mobile` (on this lapto
 `chrome-launcher` cannot spawn Chrome — point Lighthouse at a Chromium started with
 `--remote-debugging-port=9222` and pass `--port=9222`).
 
+Type and palette specimens for the redesign decisions (plan R1, `docs/DESIGN_AUDIT.md` 13.9). Install the candidate faces into a scratch folder, never into `web/`: `npm install --prefix <scratch>/fonts @fontsource/geologica @fontsource/wix-madefor-display`. Then, with the stack up, run `node web/scripts/specimen.mjs <scratch>/fonts`. The stack is needed because the script reads one KB paragraph from `E2E_BASE_URL` (default http://127.0.0.1:8081). It writes these files to `web/e2e-shots/redesign-proposal/`: one HTML page per display face and a comparison page, their PNGs at 390 and 1280 wide in light and dark, and `specimen-check.md` with the glyph check and the WCAG contrast table.
+
 After changing `web/` rebuild the container: `docker compose -f
 infra/docker-compose.yml up -d --build web`. Product photo variants and the Open Graph
 image are regenerated with `uv run python web/scripts/images.py`.
