@@ -58,6 +58,17 @@ describe("ResultView", () => {
     expect(onWantsContact).toHaveBeenCalledWith(true);
   });
 
+  // The title, the KB paragraphs and the Q9 line come verbatim from the API; the page's
+  // own lines around them (the kicker, the disclaimer, the question) are not exempt.
+  it("marks the API's result title, KB paragraphs and Q9 line data-verbatim, and only those", () => {
+    renderWithLocale(<ResultView result={productResult} onWantsContact={vi.fn()} />, "ru");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute("data-verbatim");
+    expect(screen.getByText("При прегравидарной подготовке…")).toHaveAttribute("data-verbatim");
+    expect(screen.getByText(productResult.no_guarantee)).toHaveAttribute("data-verbatim");
+    const verbatim = Array.from(document.querySelectorAll("[data-verbatim]")).map((el) => el.textContent);
+    expect(verbatim).toEqual([productResult.title, ...productResult.paragraphs, productResult.no_guarantee]);
+  });
+
   it("asks Ha / Yo'q straight after the result text, before the order and learn-more links", () => {
     renderWithLocale(<ResultView result={productResult} onWantsContact={vi.fn()} />, "ru");
     const card = screen.getByTestId("contact-question");

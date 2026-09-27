@@ -75,6 +75,10 @@ class QuestionOut(Schema):
     text: str
     help: str
     options: list[dict]
+    # [{question, in[]}]: asked only when every condition holds (testing.visible_questions)
+    show_if: list[dict]
+    # planning option key -> the question worded for that audience; absent key = `text`
+    text_by_planning: dict[str, str]
 
 
 class DefinitionOut(Schema):
@@ -179,7 +183,8 @@ def api_save_answers(request: HttpRequest, session_id: uuid.UUID, payload: Answe
     submission = get_object_or_404(TestSubmission, pk=session_id)
     if submission.finished:
         raise HttpError(409, "the test is already finished")
-    definition = testing.current_definition().definition
+    # answers to questions hidden by show_if are accepted and kept; finish ignores them
+    definition = testing.started_definition(submission.definition_checksum).definition
     cleaned: dict[str, str] = {}
     for key, value in payload.answers.items():
         question = definition.question(key)
@@ -195,7 +200,7 @@ def api_save_answers(request: HttpRequest, session_id: uuid.UUID, payload: Answe
 def api_finish_session(request: HttpRequest, session_id: uuid.UUID, payload: FinishIn):
     enforce_rate_limit(request)
     submission = get_object_or_404(TestSubmission, pk=session_id)
-    definition = testing.current_definition().definition
+    definition = testing.started_definition(submission.definition_checksum).definition
     if not submission.finished:
         outcome = testing.evaluate(definition, submission.answers)
         submission.facts = outcome.facts

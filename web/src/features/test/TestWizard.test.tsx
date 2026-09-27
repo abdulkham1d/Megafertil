@@ -20,8 +20,8 @@ const definition: TestDefinition = {
   available: true,
   name: "Test",
   questions: [
-    { key: "planning", text: "Kim rejalashtiryapti?", help: "", options: [{ key: "both", label: "Ikkalamiz" }, { key: "female", label: "Ayol" }] },
-    { key: "pregnant", text: "Homiladormisiz?", help: "", options: [{ key: "no", label: "Yo'q" }, { key: "yes", label: "Ha" }] },
+    { key: "planning", text: "Kim rejalashtiryapti?", help: "", options: [{ key: "both", label: "Ikkalamiz" }, { key: "female", label: "Ayol" }], show_if: [], text_by_planning: {} },
+    { key: "pregnant", text: "Homiladormisiz?", help: "", options: [{ key: "no", label: "Yo'q" }, { key: "yes", label: "Ha" }], show_if: [], text_by_planning: {} },
   ],
 };
 
@@ -98,6 +98,27 @@ describe("TestWizard", () => {
     await user.click(screen.getByRole("button", { name: "Yuborish" }));
     await screen.findByTestId("test-thanks");
     expect(api.sendTestContact).toHaveBeenCalledWith("sess-1", { name: "Dilnoza", phone: "+998901234567", website: "", wants_contact: true });
+  });
+
+  // The question, its help line and the option labels are the client-approved definition
+  // from the API: marked data-verbatim, and nothing of the wizard's own copy is.
+  it("marks the API's question text, help and option labels data-verbatim", async () => {
+    const user = userEvent.setup();
+    const withHelp: TestDefinition = {
+      ...definition,
+      questions: definition.questions.map((q, i) => (i === 0 ? { ...q, help: "Bitta javob" } : q)),
+    };
+    renderWithLocale(<TestWizard definition={withHelp} locale="uz" />, "uz");
+    await user.click(screen.getByTestId("test-start"));
+    const heading = await screen.findByRole("heading", { level: 2 });
+    expect(heading).toHaveTextContent("Kim rejalashtiryapti?");
+    expect(heading).toHaveAttribute("data-verbatim");
+    expect(screen.getByText("Bitta javob")).toHaveAttribute("data-verbatim");
+    for (const label of ["Ikkalamiz", "Ayol"]) {
+      expect(screen.getByText(label).closest("[data-verbatim]")).not.toBeNull();
+    }
+    expect(screen.getByTestId("test-next").closest("[data-verbatim]")).toBeNull();
+    expect(screen.getByText("1 / 2", { exact: false }).closest("[data-verbatim]")).toBeNull();
   });
 
   it("resumes a stored session at the first unanswered question without a new session", async () => {

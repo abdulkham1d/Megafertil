@@ -162,11 +162,24 @@ export interface TestOption {
   label: string;
 }
 
+/** A `show_if` entry: holds when the earlier question `question` is asked and was answered
+ * with one of the option keys in `in`. */
+export interface TestCondition {
+  question: string;
+  in: string[];
+}
+
 export interface TestQuestion {
   key: string;
   text: string;
   help: string;
   options: TestOption[];
+  /** Asked only when every condition holds; empty = always asked. The server decides the
+   * result from the visible answers only (docs/API.md, "The free test"). */
+  show_if: TestCondition[];
+  /** The question worded for the audience, by the `planning` answer; a missing key means
+   * `text`. Empty until the client approves the wording (definition v2 has none). */
+  text_by_planning: Record<string, string>;
 }
 
 export interface TestDefinition {

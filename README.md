@@ -420,6 +420,14 @@ the client must state the regimen). The free test is served unapproved only whil
 docker compose -f infra/docker-compose.yml exec crm python manage.py seed_website_demo --approve
 ```
 
+A new version of the free test (`crm/website/test_definition.yaml` with a higher `version:`) reaches the database as an unapproved draft. The public site keeps serving the newest approved version until the client approves the new one in admin (Сайт → Определения теста). `WEBSITE_TEST_PREVIEW=1` shows the draft before that. The command is idempotent: it does nothing when a row already holds this exact text, and it refuses a changed file whose version is not above every stored one:
+
+```bash
+docker compose -f infra/docker-compose.yml exec crm python manage.py load_test_definition
+```
+
+Audience branching (`show_if`) is filled in only from the client-signed table in `docs/TEST_BRANCHING_TABLE.md`.
+
 To check that the admin content sections reach the site, add one labelled example each
 («Namuna» / «Пример»: an article, a review that says it is a sample, a FAQ entry and a
 product photo). The command prints where each one shows up in uz and ru, and which KB

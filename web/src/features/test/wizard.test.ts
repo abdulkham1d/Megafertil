@@ -3,9 +3,9 @@ import type { TestQuestion } from "#src/lib/api";
 import { allAnswered, clearStored, firstUnanswered, initialState, isAnswered, loadStored, reduce, saveStored } from "./wizard";
 
 const questions: TestQuestion[] = [
-  { key: "planning", text: "Who", help: "", options: [{ key: "both", label: "Both" }, { key: "female", label: "F" }] },
-  { key: "age_female", text: "Age", help: "", options: [{ key: "a30_34", label: "30-34" }, { key: "na", label: "n/a" }] },
-  { key: "stress", text: "Stress", help: "", options: [{ key: "low", label: "low" }, { key: "high", label: "high" }] },
+  { key: "planning", text: "Who", help: "", options: [{ key: "both", label: "Both" }, { key: "female", label: "F" }], show_if: [], text_by_planning: {} },
+  { key: "age_female", text: "Age", help: "", options: [{ key: "a30_34", label: "30-34" }, { key: "na", label: "n/a" }], show_if: [], text_by_planning: {} },
+  { key: "stress", text: "Stress", help: "", options: [{ key: "low", label: "low" }, { key: "high", label: "high" }], show_if: [], text_by_planning: {} },
 ];
 
 describe("wizard reducer", () => {

@@ -394,18 +394,37 @@ never overwrite them (first touch). Leads created from the site copy them.
 
 ## The free test
 
-The definition is a `TestDefinition` row the client approves in admin. Until then
-`available` is `false` and the site shows the callback form (the dev stack sets
-`WEBSITE_TEST_PREVIEW=1` for the owner's acceptance). The verdict is computed by
-`agent/rules` — the voice agent's routing table — from the intake facts the answers map
-to; lifestyle answers are stored, never scored.
+The definition is a `TestDefinition` row the client approves in admin. The site serves
+the newest **approved** row, so a new draft (`manage.py load_test_definition`) never
+replaces the approved test; `WEBSITE_TEST_PREVIEW=1` serves the newest row of any state
+(the dev stack sets it for the owner's acceptance). With no approved row and no preview
+`available` is `false` and the site shows the callback form. A session keeps the
+definition it started on (`definition_checksum`) for autosave and finish while that row
+still exists. The verdict is computed by `agent/rules` — the voice agent's routing table —
+from the intake facts the answers map to; lifestyle answers are stored, never scored.
+
+**Branching (`show_if`, definition v2).** Each question carries `show_if`, a list of
+`{question, in[]}`: the question is asked only when every condition holds, and a
+condition holds when the earlier question it names is itself asked and was answered with
+one of the option keys in `in`. An empty list means always asked. The server is the
+authority: answers to questions that are hidden at finish (the visitor went back and
+changed an earlier answer) are accepted by autosave and stored, but never reach the
+intake facts. Definition v2 ships every `show_if` empty, so it asks and scores exactly
+what v1 does; the audience table the client signs is `docs/TEST_BRANCHING_TABLE.md`.
+
+**Audience wording (`text_by_planning`).** Each question also carries `text_by_planning`,
+a map from a `planning` option key to the question text worded for that audience, in the
+requested language; a key that is absent means `text`. The keys must be options of the
+earlier `planning` question and every variant needs uz and ru text. Wording never changes
+what is asked or scored. Definition v2 ships every map empty: the client has not approved
+any audience wording yet (rule 11).
 
 | Endpoint | Notes |
 |---|---|
-| `GET /test/definition?lang=` | `{available, draft, name, version, questions[{key,text,help,options[{key,label}]}]}` |
+| `GET /test/definition?lang=` | `{available, draft, name, version, questions[{key,text,help,options[{key,label}],show_if[{question,in[]}],text_by_planning{planning_key: text}}]}` |
 | `POST /test/sessions` `{lang, …attribution}` | `201 {id (UUID), finished, answered[], result_key}`; `409` when not available |
-| `PUT /test/sessions/{id}/answers` `{answers: {key: option}}` | autosave, merges; `422` unknown question/option; `409` after finish |
-| `POST /test/sessions/{id}/finish` `{lang}` | `{result_key, cta (product|specialist|consult), title, paragraphs[], no_guarantee, kb[]}` — idempotent; `paragraphs` are the KB entries the rules name (verbatim), `no_guarantee` is Q9 for product results |
+| `PUT /test/sessions/{id}/answers` `{answers: {key: option}}` | autosave, merges; validated against the session's definition; answers to hidden questions are accepted; `422` unknown question/option; `409` after finish |
+| `POST /test/sessions/{id}/finish` `{lang}` | `{result_key, cta (product|specialist|consult), title, paragraphs[], no_guarantee, kb[]}` — idempotent; only answers to visible questions are scored; `paragraphs` are the KB entries the rules name (verbatim), `no_guarantee` is Q9 for product results |
 | `POST /test/sessions/{id}/contact` `{wants_contact, name, phone, website}` | `Ha` → one Lead per person (session, then phone, then new) with status `test_done`, manager notified; `Yo'q` → recorded; `409` before finish |
 
 Stored answers are never returned by any endpoint.

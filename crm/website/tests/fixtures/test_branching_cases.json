@@ -1,0 +1,105 @@
+{
+  "about": "Visibility cases for the free test's show_if (B2-1). Backend-owned: crm/website/tests/test_branching.py asserts every case; the site's wizard tests may read the same file. Each definition is crm/website/test_definition.yaml with the show_if lists below put on its questions (questions not listed keep an empty show_if). 'live' is what the YAML ships. 'proposal' is the UNSIGNED audience table of docs/TEST_BRANCHING_TABLE.md: it exists only in tests and is never live until the client signs the table and a follow-up commit quotes it. 'chain' pins the semantics on nested and combined conditions.",
+  "semantics": "A question is visible when every condition in its show_if holds (AND). A condition holds when the question it names is visible and was answered with one of the option keys in `in` (OR). A condition may name only an EARLIER question, so one pass in definition order decides everything. An empty show_if is always visible. Answers to hidden questions are kept but never reach the intake facts.",
+  "definitions": {
+    "live": {
+      "show_if": {}
+    },
+    "proposal": {
+      "show_if": {
+        "age_female": [{ "question": "planning", "in": ["female", "both"] }],
+        "age_male": [{ "question": "planning", "in": ["male", "both"] }],
+        "previous_pregnancies": [{ "question": "planning", "in": ["female", "both"] }],
+        "pregnant": [{ "question": "planning", "in": ["female", "both"] }],
+        "sperm_quality": [{ "question": "tests_done", "in": ["spermogram", "sperm_us", "all"] }],
+        "amh": [{ "question": "planning", "in": ["female", "both"] }]
+      },
+      "neutral": {
+        "age_female": "na",
+        "age_male": "na",
+        "previous_pregnancies": "na",
+        "pregnant": "na",
+        "sperm_quality": "unknown",
+        "amh": "na"
+      }
+    },
+    "chain": {
+      "show_if": {
+        "age_female": [{ "question": "planning", "in": ["female"] }],
+        "previous_pregnancies": [{ "question": "age_female", "in": ["a25_29", "a30_34"] }],
+        "pregnant": [
+          { "question": "planning", "in": ["female", "both"] },
+          { "question": "months_trying", "in": ["lt6", "m6_12"] }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "live: nothing answered, all fifteen questions",
+      "definition": "live",
+      "answers": {},
+      "visible": ["planning", "age_female", "age_male", "months_trying", "previous_pregnancies", "diagnoses", "serious_disease", "pregnant", "tests_done", "sperm_quality", "amh", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "live: a man planning still sees all fifteen (v2 behaves like v1)",
+      "definition": "live",
+      "answers": { "planning": "male", "tests_done": "none" },
+      "visible": ["planning", "age_female", "age_male", "months_trying", "previous_pregnancies", "diagnoses", "serious_disease", "pregnant", "tests_done", "sperm_quality", "amh", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "proposal: nothing answered, conditional questions wait for their answer",
+      "definition": "proposal",
+      "answers": {},
+      "visible": ["planning", "months_trying", "diagnoses", "serious_disease", "tests_done", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "proposal: a woman without tests",
+      "definition": "proposal",
+      "answers": { "planning": "female", "tests_done": "none" },
+      "visible": ["planning", "age_female", "months_trying", "previous_pregnancies", "diagnoses", "serious_disease", "pregnant", "tests_done", "amh", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "proposal: a man with a spermogram",
+      "definition": "proposal",
+      "answers": { "planning": "male", "tests_done": "spermogram" },
+      "visible": ["planning", "age_male", "months_trying", "diagnoses", "serious_disease", "tests_done", "sperm_quality", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "proposal: a couple with every test, all fifteen",
+      "definition": "proposal",
+      "answers": { "planning": "both", "tests_done": "all" },
+      "visible": ["planning", "age_female", "age_male", "months_trying", "previous_pregnancies", "diagnoses", "serious_disease", "pregnant", "tests_done", "sperm_quality", "amh", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "proposal: switched from couple to man, stale answers stay hidden",
+      "definition": "proposal",
+      "answers": { "planning": "male", "age_female": "a30_34", "amh": "very_low", "tests_done": "ultrasound", "sperm_quality": "reduced" },
+      "visible": ["planning", "age_male", "months_trying", "diagnoses", "serious_disease", "tests_done", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "chain: shown through a shown question",
+      "definition": "chain",
+      "answers": { "planning": "female", "age_female": "a25_29", "months_trying": "lt6" },
+      "visible": ["planning", "age_female", "age_male", "months_trying", "previous_pregnancies", "diagnoses", "serious_disease", "pregnant", "tests_done", "sperm_quality", "amh", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "chain: a condition on a hidden question never holds, even with a stale answer",
+      "definition": "chain",
+      "answers": { "planning": "male", "age_female": "a25_29", "months_trying": "lt6" },
+      "visible": ["planning", "age_male", "months_trying", "diagnoses", "serious_disease", "tests_done", "sperm_quality", "amh", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "chain: every condition must hold",
+      "definition": "chain",
+      "answers": { "planning": "both", "months_trying": "gt24" },
+      "visible": ["planning", "age_male", "months_trying", "diagnoses", "serious_disease", "tests_done", "sperm_quality", "amh", "under_care", "ivf_planned", "stress", "sleep"]
+    },
+    {
+      "name": "chain: an unanswered question hides what depends on it",
+      "definition": "chain",
+      "answers": {},
+      "visible": ["planning", "age_male", "months_trying", "diagnoses", "serious_disease", "tests_done", "sperm_quality", "amh", "under_care", "ivf_planned", "stress", "sleep"]
+    }
+  ]
+}

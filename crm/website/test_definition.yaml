@@ -11,12 +11,19 @@
 #   the KB entries the rules name, verbatim; `uz` lines are drafts used only until the
 #   Uzbek KB text is approved.
 # - Age bands map to a representative age so the rules' thresholds (18, 35) apply.
-version: 1
+# - `show_if` (version 2, B2-1): a question is asked only when every condition holds;
+#   a condition names an EARLIER question and the option keys that show this one, e.g.
+#   `show_if: [{question: planning, in: [female, both]}]`. Answers to hidden questions
+#   are never scored. Every list is empty until the client signs the audience table in
+#   docs/TEST_BRANCHING_TABLE.md; a follow-up commit fills it from that table only, so
+#   version 2 asks and scores exactly what version 1 does.
+version: 2
 name:
   uz: "Farzand koʻrish ehtimoli testi"
   ru: "Тест на вероятность зачатия"
 questions:
   - key: planning
+    show_if: []
     text:
       uz: "Kim farzand rejalashtiryapti?"
       ru: "Кто планирует ребёнка?"
@@ -32,6 +39,7 @@ questions:
         facts: { planning: both }
 
   - key: age_female
+    show_if: []
     text:
       uz: "Ayolning yoshi"
       ru: "Возраст женщины"
@@ -45,6 +53,7 @@ questions:
       - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: {} }
 
   - key: age_male
+    show_if: []
     text:
       uz: "Erkakning yoshi"
       ru: "Возраст мужчины"
@@ -57,6 +66,7 @@ questions:
       - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: {} }
 
   - key: months_trying
+    show_if: []
     text:
       uz: "Himoyasiz jinsiy hayot bilan qancha vaqtdan beri farzand koʻrishga harakat qilyapsiz?"
       ru: "Как давно вы пытаетесь зачать без контрацепции?"
@@ -68,6 +78,7 @@ questions:
       - { key: gt24, label: { uz: "2 yildan koʻp", ru: "Больше 2 лет" }, facts: { months_trying: 30 } }
 
   - key: previous_pregnancies
+    show_if: []
     text:
       uz: "Avval homiladorlik boʻlganmi va qanday yakunlangan?"
       ru: "Были ли раньше беременности и чем они закончились?"
@@ -80,6 +91,7 @@ questions:
       - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: { previous_pregnancies: [] } }
 
   - key: diagnoses
+    show_if: []
     text:
       uz: "Shifokor sizga yoki turmush oʻrtogʻingizga tashxis qoʻyganmi?"
       ru: "Ставил ли врач диагноз вам или партнёру?"
@@ -97,6 +109,7 @@ questions:
       - { key: other_male, label: { uz: "Boshqa erkak tashxisi", ru: "Другой мужской диагноз" }, facts: { diagnoses: [other_male] } }
 
   - key: serious_disease
+    show_if: []
     text:
       uz: "Sizda yoki turmush oʻrtogʻingizda jiddiy surunkali kasallik tashxisi bormi?"
       ru: "Есть ли у вас или партнёра диагностированное серьёзное хроническое заболевание?"
@@ -105,6 +118,7 @@ questions:
       - { key: "yes", label: { uz: "Ha", ru: "Да" }, facts: { serious_disease: true } }
 
   - key: pregnant
+    show_if: []
     text:
       uz: "Hozir homiladormisiz?"
       ru: "Вы сейчас беременны?"
@@ -114,6 +128,7 @@ questions:
       - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: { pregnant: false } }
 
   - key: tests_done
+    show_if: []
     text:
       uz: "Qanday tekshiruvlardan oʻtgansiz?"
       ru: "Какие обследования уже сделаны?"
@@ -126,6 +141,7 @@ questions:
       - { key: all, label: { uz: "Barchasi", ru: "Всё перечисленное" }, facts: { tests_done: [spermogram, ultrasound, hormones] } }
 
   - key: sperm_quality
+    show_if: []
     text:
       uz: "Spermogramma natijasi qanday?"
       ru: "Каков результат спермограммы?"
@@ -136,6 +152,7 @@ questions:
       - { key: unknown, label: { uz: "Topshirilmagan / bilmayman", ru: "Не сдавали / не знаю" }, facts: {} }
 
   - key: amh
+    show_if: []
     text:
       uz: "AMG (anti-Myuller gormoni) koʻrsatkichi"
       ru: "Показатель АМГ (антимюллеров гормон)"
@@ -147,6 +164,7 @@ questions:
       - { key: na, label: { uz: "Tegishli emas", ru: "Не относится" }, facts: {} }
 
   - key: under_care
+    show_if: []
     text:
       uz: "Hozir shifokor kuzatuvidasizmi yoki biror narsa qabul qilyapsizmi?"
       ru: "Наблюдаетесь ли вы сейчас у врача или принимаете что-нибудь?"
@@ -155,6 +173,7 @@ questions:
       - { key: "yes", label: { uz: "Ha", ru: "Да" }, facts: { under_care: true } }
 
   - key: ivf_planned
+    show_if: []
     text:
       uz: "EKO / IKSI rejalashtiryapsizmi?"
       ru: "Планируете ли ЭКО / ИКСИ?"
@@ -163,6 +182,7 @@ questions:
       - { key: "yes", label: { uz: "Ha", ru: "Да" }, facts: { ivf_planned: true } }
 
   - key: stress
+    show_if: []
     lifestyle: true
     text:
       uz: "Kundalik stress darajangiz qanday?"
@@ -173,6 +193,7 @@ questions:
       - { key: high, label: { uz: "Yuqori", ru: "Высокий" } }
 
   - key: sleep
+    show_if: []
     lifestyle: true
     text:
       uz: "Kuniga oʻrtacha qancha uxlaysiz?"

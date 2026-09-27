@@ -2,6 +2,8 @@
 // Answers are autosaved after every screen; the session id lives in localStorage so
 // an interrupted test resumes. The verdict is computed by the CRM (routing engine).
 // After «Ha» the contact form replaces the question and receives focus.
+// Question texts, help lines and option labels are the client-approved definition from the
+// API, shown as they are: they carry data-verbatim (the own-copy guards skip them).
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { m } from "motion/react";
@@ -255,6 +257,7 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
           <h2
             id="test-question-heading"
             className="display-3 outline-none"
+            data-verbatim=""
             tabIndex={-1}
             ref={(el) => {
               headingRef.current = el;
@@ -263,13 +266,13 @@ export function TestWizard({ definition, locale }: TestWizardProps) {
             {question.text}
           </h2>
           {question.help && (
-            <p id="test-question-help" className="mt-1 text-sm text-muted">
+            <p id="test-question-help" className="mt-1 text-sm text-muted" data-verbatim="">
               {question.help}
             </p>
           )}
           <div className="mt-4">
             <RadioCards
-              options={question.options.map((o) => ({ key: o.key, label: o.label }))}
+              options={question.options.map((o) => ({ key: o.key, label: <span data-verbatim="">{o.label}</span> }))}
               value={selected ?? null}
               onChange={answer}
               labelledBy="test-question-heading"

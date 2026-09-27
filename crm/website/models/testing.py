@@ -58,8 +58,14 @@ class TestDefinition(models.Model):
         super().save(update_fields=["approved", "approved_by", "approved_at", "updated_at"])
 
     @classmethod
-    def current(cls) -> "TestDefinition | None":
-        return cls.objects.order_by("-version").first()
+    def current(cls, *, approved_only: bool = False) -> "TestDefinition | None":
+        """The newest row of any state; with `approved_only` the newest APPROVED row, which
+        is what the public site serves unless WEBSITE_TEST_PREVIEW is on
+        (`website.testing.current_definition`), so a new draft never replaces it."""
+        rows = cls.objects.order_by("-version", "-pk")
+        if approved_only:
+            rows = rows.filter(approved=True)
+        return rows.first()
 
 
 class TestSubmission(models.Model):

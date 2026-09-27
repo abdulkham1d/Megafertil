@@ -3,7 +3,8 @@
 // reached before any link away), then the CTA that matches the verdict: an order only on
 // product results (rule 8), the product page on product and specialist results, and no
 // link to the product at all after a hard-stop (cta "consult", rule 3). After «Ha» the
-// contact form takes the question's place.
+// contact form takes the question's place. The title, the KB paragraphs and the Q9 line are
+// the API's approved text, shown verbatim: they carry data-verbatim.
 import type { MutableRefObject, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "#src/components/Link";
@@ -34,6 +35,7 @@ export function ResultView({ result, onWantsContact, decided = null, headingRef,
       <p className="text-sm font-semibold text-muted">{t("test.result.title")}</p>
       <h1
         className="display-2 mt-2 outline-none"
+        data-verbatim=""
         tabIndex={-1}
         ref={(el) => {
           if (headingRef) headingRef.current = el;
@@ -43,9 +45,9 @@ export function ResultView({ result, onWantsContact, decided = null, headingRef,
       </h1>
       <div className="prose-site mt-4 text-lg">
         {result.paragraphs.map((p, i) => (
-          <p key={i}>{p}</p>
+          <p key={i} data-verbatim="">{p}</p>
         ))}
-        {result.no_guarantee && <p className="mt-4 font-medium text-ink">{result.no_guarantee}</p>}
+        {result.no_guarantee && <p className="mt-4 font-medium text-ink" data-verbatim="">{result.no_guarantee}</p>}
       </div>
       <p className="mt-4 text-sm text-muted">{t("test.result.disclaimer")}</p>
 
