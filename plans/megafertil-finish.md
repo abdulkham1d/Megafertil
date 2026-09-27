@@ -30,6 +30,12 @@ the machine.
 1. HERO-SSR || B6 || Q0 || B7-1 || B3-1 || D4-1 || B2-1 || PUBLIC-CLAIMS || SEO-1
 1. B3-2 || B4-1 || R1 (specimens only; the audit is done)
 
+**Status (2026-09-27):** wave 1 done, one commit per step: B6 `c50079e`, D4-1 `1a29b08`, B7-1 `83a5018`,
+B3-1 `eb759f7`, Q0 `bf88a8d`, B4-1 `d31bb76`, PUBLIC-CLAIMS `f515a04`, B3-2 `4e52175`, HERO-SSR `b400beb`,
+B2-1 `a4923f2` (mechanism only: every `show_if` and `text_by_planning` empty until the client signs
+`docs/TEST_BRANCHING_TABLE.md`; `load_test_definition` not run on the live database), SEO-1 `86472b9`,
+R1 `a11d5bc`. Wave 2 waits for the owner's answers (see 'Decisions').
+
 **Wave 2: needs owner decisions batch A (see 'Decisions')**
 
 1. DOSE || CONTENT-POLICY
