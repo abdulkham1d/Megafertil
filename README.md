@@ -123,6 +123,13 @@ ports, to `DJANGO_CSRF_TRUSTED_ORIGINS` in `infra/.env`, then
 `docker compose -f infra/docker-compose.yml up -d crm worker`. The address can change when the
 router restarts.
 
+If the CRM UI shows a login error while the admin works, and `docker compose ... logs crm-ui`
+says *connect() failed (111: Connection refused)*, the crm-ui image predates 2026-09-28: its
+nginx kept the CRM container's old address after crm was recreated. Rebuild it
+(`docker compose -f infra/docker-compose.yml up -d --build crm-ui`); since then nginx asks
+Docker's DNS again every 10 s. `docker compose -f infra/docker-compose.yml restart crm-ui` also
+clears it.
+
 
 ## Backups
 

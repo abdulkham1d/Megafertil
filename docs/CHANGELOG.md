@@ -3,6 +3,14 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## CRM UI proxy fix (2026-09-28)
+
+- CRM UI: after the crm container was recreated (a restart with changed settings, or a rebuild), every
+  `/api` call from the CRM UI failed with 502, so nobody could log in there, while the admin kept working.
+  nginx had resolved `crm` once at start and kept the old address. `infra/crm-ui.nginx.conf` now asks
+  Docker's DNS again every 10 s. Checked by recreating crm (its address moved from 172.18.0.3 to
+  172.18.0.10): the CRM UI API kept answering without a crm-ui restart.
+
 ## Wave 1 of the finish plan (2026-09-26)
 
 Steps from `plans/megafertil-finish.md` wave 1 (no owner input needed), one commit each.
