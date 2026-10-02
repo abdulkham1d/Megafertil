@@ -102,7 +102,7 @@ describe("Counter and NumbersBand", () => {
     expect(within(band).getAllByRole("listitem")).toHaveLength(4);
     expect(band).toHaveTextContent("3–6");
     expect(band).toHaveTextContent("400 мкг");
-    expect(screen.getByText(/Q72/)).toBeInTheDocument();
+    expect(band.parentElement).not.toHaveTextContent(/Q\d/); // no KB numbers on the site
   });
 });
 

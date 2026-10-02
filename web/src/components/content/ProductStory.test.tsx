@@ -35,8 +35,9 @@ describe("ProductStory", () => {
       "Курс и безопасность",
     ]);
     const capsules = screen.getByTestId("block-capsules");
-    expect(within(capsules).getByTestId("kb-chips")).toHaveTextContent("Q72Q213");
-    expect(within(capsules).getAllByRole("paragraph")).toHaveLength(3); // 2 text + chips row
+    expect(within(capsules).queryByTestId("kb-chips")).toBeNull(); // no Q-numbers on the site
+    expect(capsules).not.toHaveTextContent(/Q\d/);
+    expect(within(capsules).getAllByRole("paragraph")).toHaveLength(2);
   });
 
   it("features the first four components and folds the rest behind a disclosure", () => {

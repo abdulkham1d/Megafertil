@@ -50,7 +50,6 @@ const KNOWN: Record<Step, readonly RegExp[]> = {
     // own copy and unmarked KB text; on /test the intro's own line only: the guard never opens
     // a question, so the option labels of the approved test YAML ("18–24") are not read here
     /^dash (home|megafertil|test|order) (uz|ru)$/,
-    /^q-number (home|megafertil) (uz|ru)$/, // the KB chips and the numbers source line
   ],
 };
 
@@ -198,7 +197,9 @@ test.describe("390 page rules", () => {
       test(`anchors ${name} ${locale}: the frozen anchor ids exist`, async ({ page, baseURL }) => {
         await open(page, baseURL, path, locale);
         const ids = new Set(await page.evaluate(probeIds));
-        const anchors = frozen.anchors[path as keyof typeof frozen.anchors];
+        const pending: string[] =
+          locale === "uz" ? (frozen.uzPendingAnchors as Record<string, string[]>)[path] ?? [] : [];
+        const anchors = frozen.anchors[path as keyof typeof frozen.anchors].filter((id) => !pending.includes(id));
         expect(anchors.filter((id) => !ids.has(id))).toEqual([]);
       });
     }

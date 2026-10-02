@@ -61,7 +61,7 @@
           "label": "savol bepul testda, uch daqiqa atrofida"
         }
       ],
-      "source": "Raqamlar — Perfect Pharma bilimlar bazasidan (Q72, tarkib, kurs) va saytdagi testdan."
+      "source": "Raqamlar — Perfect Pharma bilimlar bazasidan (tarkib, kurs) va saytdagi testdan."
     },
     "audience": {
       "title": "Kimga mos keladi",
@@ -161,8 +161,7 @@
       "fewerComponents": "Yigʻish",
       "comparison": "Foliy kislotasi yoki Quatrefolic®",
       "audience": "Erkak nima oladi, ayol nima oladi",
-      "course": "Kurs va xavfsizlik",
-      "source": "Bilimlar bazasidagi manba"
+      "course": "Kurs va xavfsizlik"
     }
   },
   "test": {

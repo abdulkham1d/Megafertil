@@ -3,6 +3,18 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Uzbek pages without Russian text, no KB numbers on the site (2026-10-02)
+
+- Owner request: the Uzbek pages showed Russian text (product blocks and sections whose Uzbek
+  text is not approved yet fell back to Russian) and KB numbers ("Q72"). Now the public API serves
+  each language's own text only: a block, section, settings text, pack or photo title without an
+  approved Uzbek text is left out of the Uzbek page, never shown in Russian. The Q-number chips
+  under the product blocks and "Q72" in the figure-strip note are gone; the KB sources stay in the
+  admin. A scan of the live uz pages finds no Cyrillic line and no KB number ("koenzim Q10" is
+  the ingredient). Until the owner approves the Uzbek text of the 41 source KB entries, the
+  Uzbek product page shows no story blocks or sections; `seed_website_demo --approve` then fills
+  them in Uzbek. Layout guard: 116 passed, 26 known fixmes (the four Q-number fixmes now pass).
+
 ## CRM UI proxy fix (2026-09-28)
 
 - CRM UI: after the crm container was recreated (a restart with changed settings, or a rebuild), every

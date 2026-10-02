@@ -42,6 +42,10 @@
   "contentAnchors": {
     "/megafertil": ["usage", "video", "certificates", "reviews"]
   },
+  "_uzPendingAnchors": "Owner decision 2026-10-02: Uzbek pages never show Russian text. These sections are built from KB text, so on uz they render only once their Uzbek text is approved; asserted on ru only, never renamed.",
+  "uzPendingAnchors": {
+    "/megafertil": ["what", "who", "goal", "mechanism", "components", "comparison", "audience", "course", "composition"]
+  },
   "formFields": {
     "order": ["quantity", "name", "phone", "delivery", "region", "district", "address", "comment", "website"],
     "contact": ["name", "phone", "website"],
@@ -65,7 +69,6 @@
     "faq",
     "faq-item",
     "how-it-works-strip",
-    "kb-chips",
     "numbers",
     "order-form",
     "order-submit",

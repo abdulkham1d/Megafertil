@@ -223,17 +223,23 @@ class ArticleFilters(Schema):
     category: str | None = Field(default=None, max_length=20)
 
 
+def own(obj: object, field: str, lang: str) -> str:
+    """The text in the requested language only: an Uzbek page never falls back to the
+    Russian text (owner decision 2026-10-02, plan decision D2 (a)); the row is left out."""
+    return getattr(obj, f"{field}_{lang}", "") or ""
+
+
 @router.get("/settings", response=SettingsOut, summary="Contacts, delivery terms, currency")
 def api_settings(request: HttpRequest, params: Query[LangQuery]):
     s = SiteSettings.load()
     lang = params.lang
     guard = ClaimGuard.load()
     return {
-        "brand_name": guard.clean(s.text("brand_name", lang)),
+        "brand_name": guard.clean(own(s, "brand_name", lang)),
         "phone": s.phone,
         "telegram": s.telegram,
-        "delivery_text": guard.clean(s.text("delivery_text", lang)),
-        "order_note": guard.clean(s.text("order_note", lang)),
+        "delivery_text": guard.clean(own(s, "delivery_text", lang)),
+        "order_note": guard.clean(own(s, "order_note", lang)),
         "currency": s.currency,
     }
 
@@ -243,9 +249,7 @@ def api_product(request: HttpRequest, params: Query[LangQuery]):
     lang = params.lang
     product = Product.main()
     guard = ClaimGuard.load()
-    shown_sections = (
-        (s, getattr(s, f"text_{lang}") or s.text_ru) for s in product.sections.filter(approved=True)
-    )
+    shown_sections = ((s, own(s, "text", lang)) for s in product.sections.filter(approved=True))
     sections = [
         {"key": s.key, "text": text}
         for s, text in shown_sections
@@ -255,7 +259,7 @@ def api_product(request: HttpRequest, params: Query[LangQuery]):
         {
             "id": v.pk,
             "sku": v.sku,
-            "title": v.title(lang),
+            "title": own(v, "title", lang),
             "capsules": v.capsules,
             "price": int(v.price) if v.price is not None else None,
             "old_price": int(v.old_price) if v.old_price is not None else None,
@@ -263,7 +267,7 @@ def api_product(request: HttpRequest, params: Query[LangQuery]):
         for v in product.variants.filter(active=True)
     ]
     media = [
-        {"kind": m.kind, "url": m.file.url, "title": guard.clean(m.title(lang))}
+        {"kind": m.kind, "url": m.file.url, "title": guard.clean(own(m, "title", lang))}
         for m in product.media.filter(published=True)
         if m.file
     ]
@@ -271,14 +275,18 @@ def api_product(request: HttpRequest, params: Query[LangQuery]):
         {
             "kind": b.kind,
             "slug": b.slug,
-            "title": b.title(lang),
-            "text": b.text(lang),
+            "title": own(b, "title", lang),
+            "text": own(b, "text", lang),
             "source_kb": [n for n in b.source_kb if isinstance(n, int)],
         }
         for b in product.blocks.approved()
-        if b.text(lang)
+        if own(b, "title", lang)
+        and own(b, "text", lang)
         and guard.allows(
-            b.source_kb, b.title(lang), b.text(lang), signed=b.approved_by_id is not None
+            b.source_kb,
+            own(b, "title", lang),
+            own(b, "text", lang),
+            signed=b.approved_by_id is not None,
         )
     ]
     return {

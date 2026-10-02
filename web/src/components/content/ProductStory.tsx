@@ -1,6 +1,7 @@
 // The product story (design iteration 2026-09-20): how it works, what each component
 // does, folic acid vs Quatrefolic, men / women / couples, the course, safety. Every
-// block is verbatim KB text approved in the admin; the Q-chips show the sources.
+// block is verbatim KB text approved in the admin (its KB sources are kept in the
+// admin, not shown on the site: owner decision 2026-10-02).
 // Nothing here invents a claim: the copy is the data, the component only lays it out.
 import { useTranslation } from "react-i18next";
 import { Reveal, RevealItem } from "#src/components/Reveal";
@@ -18,27 +19,12 @@ export function byKind(blocks: ProductBlock[], kind: BlockKind): ProductBlock[] 
   return blocks.filter((b) => b.kind === kind);
 }
 
-export function SourceChips({ numbers, onInk = false }: { numbers: number[]; onInk?: boolean }) {
-  const { t } = useTranslation();
-  if (numbers.length === 0) return null;
-  return (
-    <p className="mt-3 flex flex-wrap gap-1.5" aria-label={t("product.story.source")} data-testid="kb-chips">
-      {numbers.map((n) => (
-        <span key={n} className={"chip " + (onInk ? "border-on-band-soft/40 text-on-band-soft" : "")}>
-          Q{n}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 function BlockCard({ block, compact = false, hideTitle = false, onInk = false }: { block: ProductBlock; compact?: boolean; hideTitle?: boolean; onInk?: boolean }) {
   const title = compact ? "text-base font-semibold" : "text-xl font-semibold";
   return (
     <article className={compact ? "rule pt-4" : ""} data-testid={`block-${block.slug}`}>
       {!hideTitle && <h3 className={title + (onInk ? " text-on-band" : "")}>{block.title}</h3>}
       <SectionText text={block.text} className={(compact ? "mt-1 text-base" : hideTitle ? "text-lg" : "mt-2 text-lg") + (onInk ? " !text-on-band-soft" : "")} />
-      <SourceChips numbers={block.source_kb} onInk={onInk} />
     </article>
   );
 }
@@ -143,7 +129,6 @@ export function HowItWorksStrip({ blocks }: ProductStoryProps) {
         <div key={block.slug}>
           <h3 className="text-xl font-semibold text-on-band">{block.title}</h3>
           <p className="mt-2 max-w-[44ch] text-lg text-on-band-soft">{firstParagraph(block.text)}</p>
-          <SourceChips numbers={block.source_kb} onInk />
         </div>
       ))}
     </div>

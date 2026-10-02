@@ -132,7 +132,7 @@ def test_public_product_returns_only_approved_active_blocks(admin_user):
         title_ru="Цинк",
         title_uz="Rux",
         text_ru="Роль цинка.",
-        text_uz="",
+        text_uz="Ruxning roli.",
         source_kb=[151],
         order=2,
     )
@@ -154,15 +154,20 @@ def test_public_product_returns_only_approved_active_blocks(admin_user):
         product=product, kind=BlockKind.SAFETY, slug="old", title_ru="x", text_ru="x", active=False
     )
     inactive.approve(admin_user)
-    body = Client().get(f"{BASE}/content/product?lang=uz").json()
+    body = Client().get(f"{BASE}/content/product?lang=ru").json()
     assert [b["slug"] for b in body["blocks"]] == ["capsules", "zinc"]
-    assert body["blocks"][1] == {
-        "kind": "component",
-        "slug": "zinc",
-        "title": "Rux",
-        "text": "Роль цинка.",  # Russian fallback for the text
-        "source_kb": [151],
-    }
+    # Uzbek pages never fall back to Russian (owner, 2026-10-02): "capsules" has no Uzbek
+    # text, so it is left out of the Uzbek page instead of being shown in Russian.
+    body = Client().get(f"{BASE}/content/product?lang=uz").json()
+    assert body["blocks"] == [
+        {
+            "kind": "component",
+            "slug": "zinc",
+            "title": "Rux",
+            "text": "Ruxning roli.",
+            "source_kb": [151],
+        }
+    ]
 
 
 # ---- admin --------------------------------------------------------------------------------
