@@ -112,7 +112,9 @@ def test_creates_one_labelled_example_per_section(existing_content):
 
     faq = rows["faq"][0]
     assert faq.question_uz.startswith("Namuna:") and faq.question_ru.startswith("Пример:")
-    assert "Вопросы и ответы" in faq.answer_ru and "Вопросы и ответы" in faq.answer_uz
+    assert "Вопросы и ответы" in faq.answer_ru and "savol-javoblar" in faq.answer_uz
+    # the Uzbek samples carry no Russian words (owner, 2026-10-02)
+    assert not re.search("[А-Яа-яЁё]", faq.answer_uz + article.body_uz)
     assert faq.published_uz and faq.published_ru and faq.source_kb is None
     assert faq.order > existing_content["faq"].order  # listed last
 

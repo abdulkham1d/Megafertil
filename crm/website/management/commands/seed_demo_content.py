@@ -64,7 +64,7 @@ ARTICLE_FIELDS = {
         "выглядит на сайте."
     ),
     "body_uz": (
-        "<p>Maqolalar admin panelda yoziladi: Админпанель → Статьи. Har bir maqola oʻzbek va "
+        "<p>Maqolalar admin panelning maqolalar boʻlimida yoziladi. Har bir maqola oʻzbek va "
         "rus tillarida alohida eʼlon qilinadi.</p>"
         "<p>Bu namuna mahsulot haqida hech qanday maʼlumot bermaydi. Tekshiruvdan keyin uni "
         "oʻchiring yoki oʻz maqolangiz bilan almashtiring.</p>"
@@ -100,8 +100,8 @@ REVIEW_FIELDS = {
 FAQ_FIELDS = {
     "question_uz": "Namuna: saytdagi savollar qayerdan olinadi?",
     "answer_uz": (
-        "Saytdagi savol va javoblar admin panelda tahrirlanadi: Админпанель → Вопросы и "
-        "ответы. Bu namuna tekshiruv uchun qoʻshilgan."
+        "Saytdagi savol va javoblar admin panelning savol-javoblar boʻlimida tahrirlanadi. "
+        "Bu namuna tekshiruv uchun qoʻshilgan."
     ),
     "question_ru": "Пример: откуда берутся вопросы на сайте?",
     "answer_ru": (
