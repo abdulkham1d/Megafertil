@@ -5,6 +5,12 @@ newest first.
 
 ## Uzbek pages without Russian text, no KB numbers on the site (2026-10-02)
 
+- Follow-up after a full scan with every disclosure opened (2026-10-03): the Uzbek «components» section
+  started each paragraph with a Russian ingredient name ("Коэнзим Q10:", "Цинк:"), because the seed
+  used one label list for both languages. It now uses the Uzbek names the product blocks already show
+  (`COMPONENT_LABELS_UZ`). Scan of 7 pages in uz and ru: no KB numbers; on uz pages the only Russian
+  word left is «Русский», the language switch's own name.
+
 - Owner request: the Uzbek pages showed Russian text (product blocks and sections whose Uzbek
   text is not approved yet fell back to Russian) and KB numbers ("Q72"). Now the public API serves
   each language's own text only: a block, section, settings text, pack or photo title without an

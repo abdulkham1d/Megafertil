@@ -53,6 +53,17 @@ COMPONENT_LABELS: dict[int, str] = {
     168: "Витамин C",
     175: "Витамины B6 и B12",
 }
+# The same names on the Uzbek page (the product block titles): an Uzbek paragraph never
+# starts with a Russian label (owner, 2026-10-02).
+COMPONENT_LABELS_UZ: dict[int, str] = {
+    125: "Quatrefolic®",
+    124: "Koenzim Q10",
+    129: "L-karnitin",
+    130: "Glutation",
+    151: "Rux",
+    168: "C vitamini",
+    175: "B6 va B12 vitaminlari",
+}
 
 # Answers that read as fragments on their own get their KB question as the lead-in
 # (question and answer are both verbatim KB text).
@@ -296,7 +307,9 @@ class Command(BaseCommand):
     def _seed_sections(self, product: Product, entries: dict[int, KBEntry], approve: bool) -> None:
         for key, numbers in SECTION_SOURCES.items():
             ru_parts = [self._paragraph(entries[n], "ru", COMPONENT_LABELS.get(n)) for n in numbers]
-            uz_parts = [self._paragraph(entries[n], "uz", COMPONENT_LABELS.get(n)) for n in numbers]
+            uz_parts = [
+                self._paragraph(entries[n], "uz", COMPONENT_LABELS_UZ.get(n)) for n in numbers
+            ]
             text_ru = "\n\n".join(p for p in ru_parts if p)
             # Uzbek only when every paragraph has an approved Uzbek answer (no mixing).
             text_uz = "\n\n".join(uz_parts) if all(uz_parts) else ""

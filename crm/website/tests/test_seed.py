@@ -89,3 +89,17 @@ def test_missing_kb_entries_abort():
     out = run("--approve")
     assert "missing" in out and "223" in out
     assert not ProductSection.objects.exists()
+
+
+def test_uzbek_component_labels_are_uzbek(kb_entries):
+    """An Uzbek paragraph never starts with a Russian ingredient name (owner, 2026-10-02:
+    "Коэнзим Q10:" and "Цинк:" were shown on the Uzbek product page)."""
+    for n in SECTION_SOURCES[SectionKey.COMPONENTS]:
+        e = kb_entries[n]
+        e.question_uz, e.answer_uz, e.uz_status = f"Savol {n}?", f"Javob {n}.", UzStatus.APPROVED
+        e.save()
+    run("--approve")
+    components = ProductSection.objects.get(key=SectionKey.COMPONENTS)
+    assert "Koenzim Q10: Javob 124." in components.text_uz
+    assert "Rux: Javob 151." in components.text_uz
+    assert not any("Ѐ" <= ch <= "ӿ" for ch in components.text_uz)
