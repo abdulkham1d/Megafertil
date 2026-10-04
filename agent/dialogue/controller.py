@@ -217,8 +217,13 @@ class DialogueController:
         return ""
 
     # ------------------------------------------------------------------ public API
-    def start(self) -> TurnRecord:
-        turn = self._say(self.phrases.get("greeting"))
+    def start(self, phrases=None, lang: str | None = None) -> TurnRecord:
+        """The opening line (AI disclosure, rule 6). A call in another language than this
+        controller's (an Uzbek call while only the Russian pack exists) greets with that
+        language's phrases and records the call under that language."""
+        if lang:
+            self.session.lang = lang
+        turn = self._say((phrases or self.phrases).get("greeting"))
         self.session.state = "LISTEN"
         return turn
 

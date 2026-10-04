@@ -62,6 +62,10 @@ def build_session(args: argparse.Namespace) -> VoiceSession:
 
         voice = replace(voice, stt=replace(voice.stt, model=args.stt_model))
     agent_config = AgentConfig(lang="ru")
+    if args.caller_number:
+        from dataclasses import replace
+
+        agent_config = replace(agent_config, caller_number=args.caller_number)
     llm = get_backend(args.backend)
 
     sink: TurnSink
@@ -75,6 +79,18 @@ def build_session(args: argparse.Namespace) -> VoiceSession:
 
         sink = MemorySink()
         kb = InMemoryKB.from_json()
+
+    # the call language is set once, before the first word (owner decision 2026-10-04)
+    if args.lang == "auto":
+        from agent.crm_client import DEFAULT_CALL_LANGUAGE, call_language
+
+        call_lang = (
+            call_language(agent_config, agent_config.caller_number)
+            if args.crm
+            else DEFAULT_CALL_LANGUAGE
+        )
+    else:
+        call_lang = args.lang
 
     if args.transport == "wav":
         script = CallerScript.load(Path(args.script)) if args.script else None
@@ -102,6 +118,7 @@ def build_session(args: argparse.Namespace) -> VoiceSession:
         agent_config=agent_config,
         record=not args.no_recording,
         on_event=print_event,
+        call_lang=call_lang,
     )
 
 
@@ -120,6 +137,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stt-model", default=None, help="faster-whisper size (default small)")
     parser.add_argument("--no-crm", dest="crm", action="store_false", help="keep the session local")
     parser.add_argument("--no-recording", action="store_true")
+    parser.add_argument(
+        "--lang",
+        default="auto",
+        choices=("auto", "uz", "ru"),
+        help="call language; auto = the caller's lead in the CRM, Uzbek for an unknown number",
+    )
+    parser.add_argument("--caller-number", default=None, help="the caller's number (+998...)")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 

@@ -174,6 +174,8 @@ PUBLIC_RATE_LIMITS = {  # (hits, seconds) per client address
 }
 # Owner preview of an unapproved test definition on the dev stack.
 WEBSITE_TEST_PREVIEW = env_bool("WEBSITE_TEST_PREVIEW", False)
+# The call language for a number with no lead (owner decision 2026-10-04: Uzbek).
+AGENT_DEFAULT_LANGUAGE = env("AGENT_DEFAULT_LANGUAGE", "uz")
 # Where the admin lives, for links in manager notifications.
 PUBLIC_CRM_URL = env("PUBLIC_CRM_URL", "http://localhost:8010")
 # Manager notifications: email only when both are set (else a log line).

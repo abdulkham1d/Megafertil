@@ -60,6 +60,7 @@ def run_wav_session(
     llm=None,
     tts: ToneTTS | None = None,
     out_wav: bool = False,
+    call_lang: str | None = None,
 ) -> tuple[SessionResult, VoiceSession]:
     script = CallerScript(tuple(lines), tail_s=tail_s)
     transport = wav_transport(
@@ -81,6 +82,7 @@ def run_wav_session(
         config=config,
         record=record,
         recording_stem="test",
+        call_lang=call_lang,
     )
     result = asyncio.run(session.run())
     return result, session

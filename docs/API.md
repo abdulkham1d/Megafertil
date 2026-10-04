@@ -140,6 +140,17 @@ row with `status = new`; duplicates by phone are merged by hand in admin. The pu
 landing form must not hold a service token in the browser: Phase 3b puts a small
 backend (rate limit + anti-bot) in front of this endpoint.
 
+### GET /leads/call-language?phone= — `200`
+
+```json
+{"language": "ru", "source": "lead", "lead_id": 16}
+```
+
+The language the agent uses for a call with this number, asked once before its first word
+(owner decision 2026-10-04). The newest lead with the number gives its `language` (the
+site language the person used when leaving it); an unknown or unreadable number gets
+`{"language": "uz", "source": "default", "lead_id": null}` (`AGENT_DEFAULT_LANGUAGE`).
+
 ## Recordings
 
 `recording_url` in responses is an internal locator (`s3://recordings/calls/2026/09/18/17.wav`).

@@ -71,15 +71,20 @@ EventHandler = Callable[[str, dict], None]
 @dataclass
 class LanguagePolicy:
     """Sticky per session: the first utterance sets the language; a later utterance
-    switches it only when the STT is confident (`switch_threshold`)."""
+    switches it only when the STT is confident (`switch_threshold`). A `locked` policy
+    never switches: the call language came from the CRM before the first word (owner
+    decision 2026-10-04) and the detected language is only logged."""
 
     current: str = "ru"
     supported: tuple[str, ...] = ("ru", "uz")
     switch_threshold: float = 0.7
+    locked: bool = False
     history: list[tuple[str, float]] = field(default_factory=list)
 
     def observe(self, lang: str | None, probability: float) -> str:
         self.history.append((lang or "?", probability))
+        if self.locked:
+            return self.current
         if lang in self.supported and lang != self.current and probability >= self.switch_threshold:
             logger.info(f"language switch {self.current} -> {lang} ({probability:.2f})")
             self.current = lang
@@ -347,6 +352,10 @@ class DialogueProcessor(FrameProcessor):
             await self._speak_turns(turns)
 
     def _greet(self) -> list[TurnRecord]:
+        if self.policy.current != self.controller.lang and self.uz_phrases is not None:
+            # an Uzbek call: the disclosure in Uzbek; the caller's first words then get
+            # the fixed "not yet available" line and a callback (see _handle)
+            return [self.controller.start(self.uz_phrases, lang=self.policy.current)]
         return [self.controller.start()]
 
     def _handle(self, text: str, lang: str, prob: float) -> list[TurnRecord]:

@@ -309,11 +309,11 @@ Talk to the agent through the microphone and speakers (the CRM mirrors the sessi
 call with the two-channel recording, the transcript, kb ids and per-stage latencies):
 
 ```bash
-CRM_URL=http://localhost:8010 CRM_TOKEN=<token> uv run python -m agent.voice --backend ollama --transport local
+CRM_URL=http://localhost:8010 CRM_TOKEN=<token> uv run python -m agent.voice --backend ollama --transport local --lang ru
 ```
 
 ```bash
-uv run python -m agent.voice --backend fake --transport local --no-crm
+uv run python -m agent.voice --backend fake --transport local --no-crm --lang ru
 ```
 
 Say something like «Мы с мужем планируем ребёнка восемь месяцев», answer the intake
@@ -325,8 +325,14 @@ The same loop, driven by the fake LLM with Piper-synthesised caller audio throug
 WAV transport (`agent/voice/fixtures/` — plumbing fixtures, never a benchmark):
 
 ```bash
-uv run python -m agent.voice --backend fake --transport wav --script agent/voice/fixtures/session_ru.yaml --no-crm --out /tmp/agent.wav
+uv run python -m agent.voice --backend fake --transport wav --script agent/voice/fixtures/session_ru.yaml --no-crm --lang ru --out /tmp/agent.wav
 ```
+
+The call language is set once, before the agent's first word, and stays fixed (owner decision
+2026-10-04). `--lang auto` (the default) asks the CRM for the caller's lead (`--caller-number
++998...`): the site language they used, Uzbek for an unknown number. `--lang ru` / `--lang uz`
+forces it. Until the Uzbek language pack and models exist, an Uzbek call greets in Uzbek, says
+the fixed "not yet available" line and takes a callback number.
 
 `python -m agent.voice segment file.wav` prints the VAD segments of a file. Environment
 knobs: `VOICE_STT_MODEL` (tiny/base/small/medium), `VOICE_TTS_VOICE`

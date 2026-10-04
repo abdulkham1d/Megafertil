@@ -3,6 +3,18 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## Call language from the CRM, Uzbek by default (2026-10-04)
+
+- Owner decision: two language agents with one shared brain. Before its first word the voice
+  agent asks the CRM (`GET /api/leads/call-language?phone=`): the caller's newest lead gives the
+  language of the site they used; an unknown number gets Uzbek (`AGENT_DEFAULT_LANGUAGE`). The
+  language is then fixed for the call (`LanguagePolicy(locked=True)`): what the STT detects is only
+  logged. An Uzbek call greets in Uzbek and is recorded as Uzbek; until the Uzbek pack exists it
+  says the fixed "not yet available" line and takes a callback. `python -m agent.voice` gained
+  `--lang auto|uz|ru` and `--caller-number`; the Russian demos in the README use `--lang ru`.
+  Tests: `crm/leads/tests/test_call_language.py`, `agent/tests/voice/test_call_language.py`;
+  whole suite 695 passed.
+
 ## Uzbek pages without Russian text, no KB numbers on the site (2026-10-02)
 
 - Follow-up after a full scan with every disclosure opened (2026-10-03): the Uzbek «components» section

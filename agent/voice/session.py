@@ -84,7 +84,11 @@ class VoiceSession:
         record: bool = True,
         recording_stem: str | None = None,
         on_event: EventHandler | None = None,
+        call_lang: str | None = None,
     ):
+        """`call_lang` is the call language looked up in the CRM before the first word
+        (`agent.crm_client.call_language`); it is then fixed for the call. Without it the
+        language follows the STT (the Phase 2a policy, kept for the WAV fixtures)."""
         self.config = config or VoiceConfig()
         self.agent_config = agent_config or AgentConfig(lang=self.config.lang)
         self.transport = transport
@@ -116,9 +120,10 @@ class VoiceSession:
             kb=self.kb,
             ledger=self.ledger,
             policy=LanguagePolicy(
-                current=self.config.lang,
+                current=call_lang or self.config.lang,
                 supported=self.config.stt.languages,
                 switch_threshold=self.config.stt.switch_threshold,
+                locked=call_lang is not None,
             ),
             uz_phrases=load_phrases("uz"),
             on_event=capture,

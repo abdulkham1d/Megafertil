@@ -110,3 +110,32 @@ class CRMSink(TurnSink):
         else:
             self._post(f"/api/calls/{self.call_id}/finish", data=data)
         log.info("CRM call #%s finished: %s", self.call_id, session.outcome)
+
+
+DEFAULT_CALL_LANGUAGE = "uz"  # owner decision 2026-10-04; the CRM's setting wins when reachable
+
+
+def call_language(config: AgentConfig, phone: str, client: httpx.Client | None = None) -> str:
+    """The call language, set once before the agent's first word: the CRM answers from the
+    caller's lead (the site language they used), Uzbek for an unknown number. If the CRM
+    cannot be asked, the call still starts, in Uzbek."""
+    ep = config.endpoints
+    if not ep.crm_token:
+        return DEFAULT_CALL_LANGUAGE
+    own = client is None
+    client = client or httpx.Client(timeout=5)
+    try:
+        r = client.get(
+            f"{ep.crm_url.rstrip('/')}/api/leads/call-language",
+            params={"phone": phone},
+            headers={"Authorization": f"Bearer {ep.crm_token}"},
+        )
+        r.raise_for_status()
+        lang = r.json().get("language")
+        return lang if lang in ("uz", "ru") else DEFAULT_CALL_LANGUAGE
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("call language lookup failed (%s); using %s", exc, DEFAULT_CALL_LANGUAGE)
+        return DEFAULT_CALL_LANGUAGE
+    finally:
+        if own:
+            client.close()
