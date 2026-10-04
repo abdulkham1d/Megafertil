@@ -35,6 +35,7 @@ not use even for a demo.
 | uzlm/sayro-tts-1.7B | other: "sayro-terms-of-use" | **unknown** | yes, manual review | UNVERIFIED | https://huggingface.co/uzlm/sayro-tts-1.7B |
 | Saidakmal02/Uzbek_TTS | — | — | HTTP 401 (private or removed) | REJECTED | https://huggingface.co/Saidakmal02/Uzbek_TTS |
 | facebook/mms-tts-uzb-script_cyrillic | CC-BY-NC-4.0 | **no** | no | REJECTED | https://huggingface.co/facebook/mms-tts-uzb-script_cyrillic |
+| MuzaffarSharofitdinov/mms-tts-uzbek-finetuned (VITS fine-tune of the MMS model above on Common Voice uz; checked 2026-10-05) | none declared; inherits CC-BY-NC-4.0 from its base | **no** | no | REJECTED | https://huggingface.co/MuzaffarSharofitdinov/mms-tts-uzbek-finetuned |
 
 Notes
 - navoiy clones a voice from a reference WAV. The reference speaker must give
