@@ -7,6 +7,7 @@ requires-python = ">=3.11"
 license = { text = "Proprietary" }
 # Shared by every component.
 dependencies = [
+    "ipython>=9.17.1",
     "pydantic>=2.7",
     "pyyaml>=6.0",
 ]
