@@ -15,7 +15,12 @@ Two deliverables:
 
 **A. Voice agent on a +998 phone number** that:
 - handles inbound calls and (later) outbound calls
-- speaks Uzbek and Russian, and copes with callers mixing both mid-sentence
+- speaks Uzbek and Russian as two agents with one shared brain (owner decision 2026-10-04):
+  the call language is set once, before the first word — the lead's language from the CRM
+  (the site language the person used when leaving their number), and **Uzbek** for an unknown
+  number — and stays fixed for the call. No per-utterance language switching; Russian medical
+  terms inside Uzbek speech (спермограмма, АМГ) must still be understood. The rules, KB, CRM and
+  recordings are shared; only STT, TTS and phrases are per language
 - runs the client's "initial consultation": learns the caller's situation with
   a short set of factual questions, applies the client's routing rules, and
   tells the caller whether the recommendation is Mega Fertil, a doctor, or both
