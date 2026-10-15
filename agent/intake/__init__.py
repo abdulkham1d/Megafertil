@@ -1,1 +1,1 @@
-"""Intake facts (CLAUDE.md 6.1): schema, number-word parsing, extraction."""
+"""Intake facts (CLAUDE.md 6.1): the schema the routing table evaluates."""

@@ -3,11 +3,10 @@
 #   cp infra/.env.example infra/.env        # once; edit passwords
 #   docker compose -f infra/docker-compose.yml up --build
 #
-# `up` brings up PostgreSQL (pgvector), Redis, MinIO, the CRM (migrations, demo users,
-# bucket, translations, then the dev server on :8000), a Celery worker and the
-# consultant UI (nginx on :8080, proxying /api to the CRM).
-# The Phase 0 GPU benchmark container is behind the `bench` profile and never starts
-# by default:  docker compose -f infra/docker-compose.yml --profile bench run --rm bench ...
+# `up` brings up PostgreSQL (pgvector image: the KB table keeps its vector column), Redis,
+# MinIO, the CRM (Django admin + public API: migrations, demo users, bucket, translations,
+# then the dev server on :8000), a Celery worker, the public website (:8081) and the
+# nightly backup. The project is the website and its Django admin (owner, 2026-10-15).
 name: megafertil
 
 # YAML merge keys are shallow: a service that adds an environment variable must merge
@@ -80,7 +79,6 @@ services:
     command: ["web"]
     environment:
       <<: *crm-env
-      KB_EMBEDDING_WARMUP: "1"  # the first KB search after a restart otherwise waits ~19 s
       PUBLIC_TRUSTED_PROXIES: "1"  # the web container appends X-Forwarded-For
       PUBLIC_CRM_URL: http://localhost:${CRM_PORT:-8000}
       WEBSITE_TEST_PREVIEW: ${WEBSITE_TEST_PREVIEW:-0}
@@ -94,9 +92,6 @@ services:
       start_period: 40s
     volumes:
       - ../kb:/app/kb            # ingest writes INGEST_REPORT.md / entries.json back to the repo
-      # multilingual-e5-large (~2.2 GB, downloaded once). Bind mount, not a named volume:
-      # the container runs as uid 1000 and must own the cache directory.
-      - ../models/hf-cache:/home/app/.cache/huggingface
 
   worker:
     <<: *crm-image
@@ -117,17 +112,6 @@ services:
     depends_on:
       crm:
         condition: service_healthy
-
-  # ---- Consultant CRM UI (Phase 3b-1): React build served by nginx, /api proxied ----
-  crm-ui:
-    build:
-      context: ..
-      dockerfile: infra/crm-ui.Dockerfile
-    image: megafertil-crm-ui:dev
-    ports:
-      - "${CRM_UI_PORT:-8080}:80"
-    depends_on:
-      - crm
 
   # ---- Backups (B3): nightly pg_dump + row-count manifest, MinIO mirror, retention ---
   #   docker compose -f infra/docker-compose.yml run --rm backup once    # one backup now
@@ -167,42 +151,6 @@ services:
       minio:
         condition: service_healthy
 
-  # ---- Local LLM for the text agent (Phase 1) — opt-in profile ---------------------
-  #   docker compose -f infra/docker-compose.yml --profile llm up -d ollama
-  #   docker compose -f infra/docker-compose.yml exec ollama ollama pull qwen3.5:0.8b
-  ollama:
-    profiles: ["llm"]
-    image: ollama/ollama:latest
-    ports:
-      - "${OLLAMA_PORT:-11434}:11434"
-    volumes:
-      - ollama-models:/root/.ollama
-
-  # ---- Phase 0 benchmark (GPU) — opt-in profile -----------------------------------
-  bench:
-    profiles: ["bench"]
-    image: pytorch/pytorch:2.4.1-cuda12.4-cudnn9-runtime
-    working_dir: /work
-    volumes:
-      - ..:/work
-      - ${BENCH_MODELS_DIR:-../models}:/work/models
-      - hf-cache:/root/.cache/huggingface
-    env_file: .env
-    environment:
-      BENCH_MODELS_DIR: /work/models
-      PYTHONIOENCODING: utf-8
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
-    entrypoint: ["/bin/bash", "-lc", "command -v uv >/dev/null || pip install -q uv; exec \"$@\"", "--"]
-    command: ["uv", "run", "--extra", "bench", "pytest", "bench/tests"]
-
 volumes:
   pg-data:
   minio-data:
-  hf-cache:
-  ollama-models:
