@@ -15,7 +15,7 @@ Rules
 - Parse problems block the write (the report is still written): never load a
   translation that did not line up.
 - Writes kb/INGEST_REPORT_UZ.md and merges the drafts into kb/entries.json (the agent's
-  offline copy), then invalidates the lexical index. Run `embed_kb --lang uz` afterwards.
+  offline copy), (the Uzbek texts arrive as drafts).
 """
 
 from __future__ import annotations
@@ -29,7 +29,6 @@ from django.db import transaction
 from kb.ingest.parse_uz import ParsedUzKB, parse_pdf
 from kb.ingest.report import UzIngestStats, merge_uz_entries_json, render_uz_report
 from kb.models import KBEntry, UzStatus
-from kb.retrieval import invalidate_lexeme_index
 
 REPO_ROOT = Path(settings.BASE_DIR).parent
 DEFAULT_PDF = REPO_ROOT / "kb" / "source" / "Mega_Fertil_624_savol_javob_UZ.pdf"
@@ -75,7 +74,6 @@ class Command(BaseCommand):
         write = not options["dry_run"] and not uz.problems
         if write:
             stats = self.load(uz, options["replace_drafts"])
-            invalidate_lexeme_index()
             merged = merge_uz_entries_json(uz, options["entries_json"], options["replace_drafts"])
             self.stdout.write(f"entries.json: {merged} rows updated -> {options['entries_json']}")
         options["report"].parent.mkdir(parents=True, exist_ok=True)
@@ -92,7 +90,7 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"db: {stats.filled} filled, {stats.replaced} drafts replaced, "
                 f"{stats.kept_drafts} drafts kept, {stats.kept_approved} approved kept, "
-                f"{stats.not_in_db} not in db. Next: manage.py embed_kb --lang uz"
+                f"{stats.not_in_db} not in db."
             )
 
     @transaction.atomic

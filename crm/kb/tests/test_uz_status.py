@@ -98,37 +98,6 @@ def test_admin_filter_by_uz_status(admin_client, uz_entries):
 
 
 @pytest.mark.django_db
-def test_status_endpoint_counts_only_approved_uzbek(api_client, uz_entries):
-    r = api_client.get("/api/kb/status")
-    assert r.status_code == 200
-    assert r.json()["languages"]["uz"] == 1  # Q512 approved; Q511 draft is not counted
-    r = api_client.get("/api/kb/entries/511")
-    assert r.json()["uz_status"] == "draft" and r.json()["answer_uz"] == UZ_A
-
-
-@pytest.mark.django_db
-def test_search_in_uzbek_ignores_drafts(uz_entries, monkeypatch):
-    """The search path filters uz_status=approved before ranking (checked on the
-    lexeme index, which is the part that runs on SQLite)."""
-    from kb import retrieval
-
-    seen: dict = {}
-
-    def fake_lexeme_index(lang, include_review=False):
-        seen["lang"] = lang
-        return retrieval.LexemeIndex({uz_entries[512].id: frozenset({"saqlash"})})
-
-    monkeypatch.setattr(retrieval, "lexeme_index", fake_lexeme_index)
-    monkeypatch.setattr(retrieval, "query_lexemes", lambda q, lang: frozenset({"saqlash"}))
-    monkeypatch.setattr(retrieval, "vector_candidates", lambda *a, **k: {})
-    hits = retrieval.search("qanday saqlash", "uz", 3, embedder=lambda q: [0.0] * 1024)
-    assert [h.number for h in hits] == [512] and hits[0].uz_status == "approved"
-    assert seen["lang"] == "uz"
-    assert hits[0].question == "Preparatni qanday saqlash kerak?"
-    assert hits[0].answer == "Quruq joyda."
-
-
-@pytest.mark.django_db
 def test_ingest_never_touches_uz_status(uz_entries, monkeypatch, tmp_path):
     """Re-ingesting the PDF updates the Russian columns only (no machine translation)."""
     from django.conf import settings

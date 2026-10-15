@@ -25,7 +25,6 @@ from kb.ingest.classify import needs_review, review_note, risk_tier
 from kb.ingest.parse import parse_pdf
 from kb.ingest.report import IngestStats, render_report, write_entries_json
 from kb.models import KBEntry
-from kb.retrieval import invalidate_lexeme_index
 
 REPO_ROOT = Path(settings.BASE_DIR).parent
 DEFAULT_PDF = REPO_ROOT / "kb" / "source" / "Мега_фертил_624.pdf"
@@ -52,7 +51,6 @@ class Command(BaseCommand):
             f"{len(kb.problems)} problems"
         )
         stats = None if options["dry_run"] else self.upsert(kb)
-        invalidate_lexeme_index()
         options["report"].parent.mkdir(parents=True, exist_ok=True)
         options["report"].write_text(render_report(kb, stats, pdf.name), encoding="utf-8")
         write_entries_json(kb, options["entries_json"])

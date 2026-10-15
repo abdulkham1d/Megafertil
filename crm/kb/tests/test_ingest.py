@@ -6,14 +6,11 @@ import json
 import pytest
 from django.conf import settings
 from django.core.management import call_command
-from django.db import connection
-from django.test import override_settings
 
 from kb.ingest.classify import NEEDS_REVIEW_NUMBERS, needs_review, risk_tier
 from kb.ingest.parse import ParsedEntry, Problem, parse_entry, parse_lines, parse_pdf
 from kb.ingest.report import entries_json, render_report
 from kb.models import KBEntry
-from kb.retrieval import LexemeIndex, fuse, parse_lexemes, scale_cosine, search
 
 PDF = settings.BASE_DIR.parent / "kb" / "source" / "Мега_фертил_624.pdf"
 
@@ -162,107 +159,3 @@ def test_ingest_kb_dry_run_and_missing_pdf(tmp_path):
             stdout=io.StringIO(),
         )
         assert KBEntry.objects.count() == 0 and (tmp_path / "r.md").exists()
-
-
-# ------------------------------------------------------------------ retrieval fusion
-@override_settings(KB_RETRIEVAL_COS_LO=0.8, KB_RETRIEVAL_COS_HI=0.9)
-def test_scaling_and_fusion():
-    assert scale_cosine(0.8) == 0.0 and scale_cosine(0.9) == 1.0
-    assert scale_cosine(0.85) == pytest.approx(0.5)
-    assert scale_cosine(0.99) == 1.0 and scale_cosine(0.5) == 0.0
-    assert fuse(1.0, 0.0) == 1.0 and fuse(0.0, 1.0) == 1.0 and fuse(0.0, 0.0) == 0.0
-    assert fuse(0.5, 0.5) == pytest.approx(0.75)
-    assert fuse(0.9, 0.2) > 0.9
-
-
-def test_parse_lexemes():
-    assert parse_lexemes("'мег':4 'нужн':1 'обо':6") == {"мег", "нужн", "обо"}
-    assert parse_lexemes("'нужн' & 'принима' & 'мег'") == {"нужн", "принима", "мег"}
-    assert parse_lexemes("") == frozenset()
-
-
-def test_lexeme_index_scores_coverage_with_idf():
-    docs = {
-        1: frozenset({"как", "правильн", "принима", "мег", "ферт"}),
-        2: frozenset({"сколк", "времен", "принима", "мег", "ферт", "первичн", "бесплод"}),
-        3: frozenset({"как", "хран", "препарат"}),
-    }
-    index = LexemeIndex(docs)
-    q = frozenset({"как", "принима", "мег", "ферт"})
-    ranked = index.rank(q, 3)
-    assert list(ranked) == [1, 2, 3]  # the short exact-ish question beats the long partial one
-    assert ranked[1] > 0.75 and ranked[2] < ranked[1]
-    assert index.score(frozenset(), 1) == 0.0 and index.score(q, 99) == 0.0
-    # brand lexemes present in most questions weigh less than a rare one
-    assert index.idf["мег"] < index.idf["хран"]
-
-
-@pytest.mark.django_db
-def test_search_empty_query_and_sqlite_guard():
-    assert search("   ", "ru") == []
-    if connection.vendor != "postgresql":
-        pytest.skip("hybrid search needs PostgreSQL (covered in the compose verification)")
-
-
-@pytest.mark.django_db
-def test_kb_status_and_entry_endpoints(api_client, kb_entries):
-    r = api_client.get("/api/kb/status")
-    assert r.status_code == 200
-    body = r.json()
-    assert (
-        body["entries"] == 13
-        and body["speakable"] == 12
-        and body["languages"] == {"ru": 12, "uz": 0}
-    )
-    r = api_client.get("/api/kb/entries/9")
-    assert r.status_code == 200 and r.json()["number"] == 9 and r.json()["answer_ru"]
-    assert api_client.get("/api/kb/entries/9999").status_code == 404
-
-
-@pytest.mark.django_db
-def test_kb_search_endpoint_uses_search(api_client, kb_entries, monkeypatch):
-    from kb import api as kb_api
-    from kb.retrieval import Hit
-
-    seen = {}
-
-    def fake_search(query, lang, top_k, *, include_review=False):
-        seen["include_review"] = include_review
-        return [
-            Hit(
-                entry_id=1,
-                number=511,
-                lang=lang,
-                question="q",
-                answer="a",
-                section="",
-                risk_tier=1,
-                needs_review=False,
-                active=True,
-                score=0.91,
-                vec_score=0.8,
-                fts_score=0.6,
-                cosine=0.944,
-            )
-        ]
-
-    monkeypatch.setattr(kb_api, "search", fake_search)
-    r = api_client.post(
-        "/api/kb/search",
-        data=json.dumps({"query": "капсулы", "lang": "ru"}),
-        content_type="application/json",
-    )
-    assert r.status_code == 200 and r.json()[0]["number"] == 511 and r.json()[0]["score"] == 0.91
-    assert r.json()[0]["cosine"] == 0.944 and seen["include_review"] is False
-    r = api_client.post(
-        "/api/kb/search",
-        data=json.dumps({"query": "капсулы", "lang": "ru", "include_review": True}),
-        content_type="application/json",
-    )
-    assert r.status_code == 200 and seen["include_review"] is True  # diagnostic flag
-    r = api_client.post(
-        "/api/kb/search",
-        data=json.dumps({"query": "", "lang": "ru"}),
-        content_type="application/json",
-    )
-    assert r.status_code == 422

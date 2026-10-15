@@ -449,8 +449,10 @@ def test_rate_limit_fails_open_when_cache_is_down(settings, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_public_api_needs_no_token_and_the_token_api_still_does(kb_entries):
+def test_public_api_needs_no_token_and_no_other_api_is_served(kb_entries):
     client = Client()
     assert client.get(f"{BASE}/content/faq").status_code == 200
-    assert client.get("/api/kb/status").status_code == 401
-    assert client.get("/api/ui/kb/meta").status_code == 401
+    # the agent worker API and the CRM UI API were removed (owner, 2026-10-15)
+    assert client.get("/api/kb/status").status_code == 404
+    assert client.get("/api/ui/kb/meta").status_code == 404
+    assert client.get("/api/leads/call-language").status_code == 404

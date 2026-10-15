@@ -40,7 +40,6 @@ MESSAGE_LABELS: dict[str, Promise] = {
     "mark_paid": _("Order paid"),
     "mark_delivered": _("Order delivered"),
     "assign_to_me": _("Assigned to themselves"),
-    "mark_resolved": _("Escalation resolved"),
 }
 
 MASK = "***"

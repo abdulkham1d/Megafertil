@@ -66,9 +66,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core.apps.CoreConfig",
     "leads.apps.LeadsConfig",
-    "calls.apps.CallsConfig",
     "kb.apps.KbConfig",
-    "escalations.apps.EscalationsConfig",
     "website.apps.WebsiteConfig",
 ]
 
@@ -133,14 +131,11 @@ CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", not REDIS_URL)
 CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_TIMEZONE = TIME_ZONE
 
-# ---- MinIO (recordings) ----------------------------------------------------------
+# ---- MinIO (website media) -------------------------------------------------------
 MINIO_ENDPOINT = env("MINIO_ENDPOINT", "")  # host:port; empty -> local filesystem fallback
 MINIO_ACCESS_KEY = env("MINIO_ROOT_USER", "")
 MINIO_SECRET_KEY = env("MINIO_ROOT_PASSWORD", "")
 MINIO_SECURE = env_bool("MINIO_SECURE", False)
-RECORDINGS_BUCKET = env("RECORDINGS_BUCKET", "recordings")
-# Used only when MINIO_ENDPOINT is empty (laptop, tests): recordings go to this folder.
-RECORDINGS_LOCAL_DIR = Path(env("RECORDINGS_LOCAL_DIR", str(BASE_DIR / "recordings_local")))
 
 # ---- Website uploads (Phase 3b-2a): product photos, certificates, article covers ---
 MEDIA_URL = "/media/"
@@ -174,8 +169,6 @@ PUBLIC_RATE_LIMITS = {  # (hits, seconds) per client address
 }
 # Owner preview of an unapproved test definition on the dev stack.
 WEBSITE_TEST_PREVIEW = env_bool("WEBSITE_TEST_PREVIEW", False)
-# The call language for a number with no lead (owner decision 2026-10-04: Uzbek).
-AGENT_DEFAULT_LANGUAGE = env("AGENT_DEFAULT_LANGUAGE", "uz")
 # Where the admin lives, for links in manager notifications.
 PUBLIC_CRM_URL = env("PUBLIC_CRM_URL", "http://localhost:8010")
 # Manager notifications: email only when both are set (else a log line).
@@ -189,17 +182,6 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "crm@megafertil.local")
 # Payment adapter (website/payments): "manual" is the only provider until the owner
 # chooses one; the manager confirms each order and sets its status by hand.
 PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", "manual")
-
-# ---- KB retrieval (Phase 1) ------------------------------------------------------
-KB_EMBEDDING_MODEL = env("KB_EMBEDDING_MODEL", "intfloat/multilingual-e5-large")
-# Load the embedding model at process start (web service only; see kb/apps.py).
-KB_EMBEDDING_WARMUP = env("KB_EMBEDDING_WARMUP", "0") == "1"
-# Fusion calibration (kb/retrieval.py); values from docs/DECISIONS.md.
-KB_RETRIEVAL_COS_LO = float(env("KB_RETRIEVAL_COS_LO", "0.86"))
-KB_RETRIEVAL_COS_HI = float(env("KB_RETRIEVAL_COS_HI", "0.965"))
-# PostgreSQL text-search configuration per KB language (no Uzbek dictionary ships with
-# PostgreSQL, so uz falls back to the language-agnostic "simple" config).
-KB_FTS_CONFIG = {"ru": "russian", "uz": "simple"}
 
 # ---- Security headers (production values; DEBUG turns the redirect off) ----------
 SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", False)

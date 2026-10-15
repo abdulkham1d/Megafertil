@@ -1,8 +1,8 @@
 """Roles as Django groups.
 
 admin       every permission (KB approval, user management included)
-consultant  works leads, calls and escalations; reads the KB but cannot approve
-            entries; no access to users/groups/tokens.
+consultant  works leads and orders; reads the KB but cannot approve entries; no access
+            to users/groups.
 
 `ensure_roles` runs on every post_migrate signal (all apps), so by the last one every
 permission exists and both groups are in their final state. Idempotent.
@@ -23,16 +23,8 @@ CONSULTANT_PERMISSIONS: tuple[str, ...] = (
     "leads.view_lead",
     "leads.add_lead",
     "leads.change_lead",
-    "calls.view_call",
-    "calls.change_call",
-    "calls.view_turn",
-    "calls.view_outboundtask",
-    "calls.add_outboundtask",
-    "calls.change_outboundtask",
     "kb.view_kbentry",
-    "kb.draft_uz_kbentry",  # Uzbek drafts in the CRM UI; approval stays with admin
-    "escalations.view_escalation",
-    "escalations.change_escalation",
+    "kb.draft_uz_kbentry",  # Uzbek drafts; approval stays with admin
     # website (Phase 3b-2a): consultants work orders and see the funnel; content,
     # prices, review verification and the test definition stay with admin
     "website.view_order",

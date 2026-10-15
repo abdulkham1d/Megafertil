@@ -14,7 +14,7 @@ JAZZMIN_SETTINGS = {
     "login_logo": "core/logo.svg",
     "site_icon": "core/logo.svg",
     "site_logo_classes": "",
-    "welcome_sign": _("Mega Fertil CRM — leads, calls, knowledge base, website"),
+    "welcome_sign": _("Mega Fertil — leads, orders, website content, knowledge base"),
     "copyright": "Perfect Pharma",
     "search_model": ["leads.Lead", "kb.KBEntry"],
     "show_sidebar": True,
@@ -26,9 +26,8 @@ JAZZMIN_SETTINGS = {
     "changeform_format": "single",
     "related_modal_active": False,
     "hide_apps": [],
-    # turns are read from the call page; tokens are issued from the shell; funnel events
-    # are read as the "Funnel" report (custom_links below), not row by row
-    "hide_models": ["calls.Turn", "core.ServiceToken", "website.FunnelEvent"],
+    # funnel events are read as the "Funnel" report (custom_links below), not row by row
+    "hide_models": ["website.FunnelEvent"],
     "order_with_respect_to": [
         "leads",
         "website",
@@ -44,8 +43,6 @@ JAZZMIN_SETTINGS = {
         "website.Article",
         "website.Review",
         "website.TestDefinition",
-        "calls",
-        "escalations",
         "kb",
         "auth",
         "core",
@@ -67,7 +64,6 @@ JAZZMIN_SETTINGS = {
             "url": "admin:website_funnelevent_changelist",
             "permissions": ["website.view_funnelevent"],
         },
-        {"name": _("Escalations"), "url": "admin:escalations_escalation_changelist"},
     ],
     "custom_links": {
         "website": [
@@ -83,12 +79,7 @@ JAZZMIN_SETTINGS = {
         "auth": "fas fa-users-cog",
         "auth.user": "fas fa-user",
         "auth.Group": "fas fa-users",
-        "core.ServiceToken": "fas fa-key",
         "leads.Lead": "fas fa-address-book",
-        "calls.Call": "fas fa-phone",
-        "calls.Turn": "fas fa-comment-dots",
-        "calls.OutboundTask": "fas fa-phone-volume",
-        "escalations.Escalation": "fas fa-exclamation-triangle",
         "kb.KBEntry": "fas fa-book-medical",
         "website.SiteSettings": "fas fa-cog",
         "website.Product": "fas fa-capsules",

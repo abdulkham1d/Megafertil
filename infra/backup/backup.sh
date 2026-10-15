@@ -250,6 +250,12 @@ backup_minio() {
       "$scheme://${MINIO_ENDPOINT:-minio:9000}" >/dev/null
   for bucket in "${RECORDINGS_BUCKET:-recordings}" "${MEDIA_BUCKET:-site-media}"; do
     step="mc mirror $bucket"
+    # The recordings bucket belonged to the voice agent (removed 2026-10-15): a fresh
+    # install has none. Mirror it while it exists; the media bucket is always required.
+    if [[ "$bucket" != "${MEDIA_BUCKET:-site-media}" ]]       && ! mc --config-dir "$mc_dir" --quiet ls "backupsrc/$bucket" >/dev/null 2>&1; then
+      log "minio: bucket $bucket does not exist; skipped"
+      continue
+    fi
     dst="$BACKUP_ROOT/minio/$bucket"
     mkdir -p "$dst"
     mc --config-dir "$mc_dir" --quiet mirror --overwrite "backupsrc/$bucket" "$dst" >/dev/null

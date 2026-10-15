@@ -1217,3 +1217,7 @@ msgstr "Визиты с заказом"
 
 msgid "Website leads of visits"
 msgstr "Лиды с сайта от визитов"
+
+# Admin welcome line after the website-only change (2026-10-15)
+msgid "Mega Fertil — leads, orders, website content, knowledge base"
+msgstr "Mega Fertil — лиды, заказы, контент сайта, база знаний"

@@ -45,11 +45,6 @@ Thumbs.db
 # Voice sessions recorded on the laptop (uploaded to the CRM; local copies are scratch)
 recordings/
 
-# Consultant UI (crm-ui/)
-node_modules/
-crm-ui/test-results/
-crm-ui/playwright-report/
-
 # CRM local artifacts
 *.mo
 crm/db.sqlite3

@@ -1,5 +1,5 @@
 """Administrator action log (TZ §21, B7): Django's LogEntry shown read-only to the admin
-role; every custom admin action, every CRM UI review action and every login or logout
+role; every custom admin action and every login or logout
 writes one row; phone numbers never land in the log."""
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from django.urls import reverse
 from django.utils import translation
 
 from core import audit
-from escalations.models import Escalation, EscalationReason
 from kb.models import KBEntry
 from leads.models import Lead
 from website.models import (
@@ -39,7 +38,6 @@ LOG_LIST = "admin:admin_logentry_changelist"
 LOG_CHANGE = "admin:admin_logentry_change"
 PHONES = ("+998901234567", "+998712000000", "+998935550011")
 PHONE_RE = re.compile(r"\+?998[\s\-]?\d{2}[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}")
-ENTRIES = "/api/ui/kb/entries"
 
 
 def entries_for(model, message: str) -> list[LogEntry]:
@@ -133,13 +131,13 @@ def test_recent_actions_on_the_index_leave_out_logins(admin_client, admin_user, 
 
 @pytest.mark.django_db
 def test_the_log_page_masks_phones_and_labels_the_codes(admin_client, admin_user):
-    escalations = ContentType.objects.get_for_model(Escalation)
-    # a row Django's own change form would write: its repr carries the callback phone
+    leads = ContentType.objects.get_for_model(Lead)
+    # a row Django's own change form would write: its repr carries the phone
     LogEntry.objects.create(
         user=admin_user,
-        content_type=escalations,
+        content_type=leads,
         object_id="1",
-        object_repr="Hard-stop condition — +998901234567",
+        object_repr="Lead — +998901234567",
         action_flag=CHANGE,
         change_message="[]",
     )
@@ -264,23 +262,6 @@ def test_admin_logout_is_logged_and_a_failed_login_is_not(admin_with_password):
     assert LogEntry.objects.count() == 2
 
 
-@pytest.mark.django_db
-def test_crm_ui_login_and_logout_are_logged(consultant_user):
-    consultant_user.set_password("pw-consultant")
-    consultant_user.save()
-    client = Client()
-    r = client.post(
-        "/api/ui/auth/login",
-        {"username": "consultant", "password": "pw-consultant"},
-        content_type="application/json",
-    )
-    assert r.status_code == 200
-    assert client.post("/api/ui/auth/logout").status_code == 204
-    rows = LogEntry.objects.filter(user=consultant_user).order_by("pk")
-    assert [row.change_message for row in rows] == [audit.LOGIN, audit.LOGOUT]
-    assert all(str(row.object_id) == str(consultant_user.pk) for row in rows)
-
-
 # ------------------------------------------------------------------ custom admin actions
 
 
@@ -292,13 +273,6 @@ def _review_entries(kb_entries) -> list[KBEntry]:
         entry.answer_uz = "Javob"
         entry.save()
     return picked
-
-
-def _escalations(call) -> list[Escalation]:
-    return [
-        Escalation.objects.create(call=call, reason=EscalationReason.HARD_STOP, callback_phone=p)
-        for p in ("+998901234567", "+998935550011")
-    ]
 
 
 def _leads() -> list[Lead]:
@@ -368,20 +342,6 @@ ACTION_CASES = [
     ActionCase("admin:kb_kbentry_changelist", "approve", "approve_ru", "admin", _review_entries),
     ActionCase("admin:kb_kbentry_changelist", "approve_uz", "approve_uz", "admin", _review_entries),
     ActionCase(
-        "admin:escalations_escalation_changelist",
-        "assign_to_me",
-        "assign_to_me",
-        "consultant",
-        _escalations,
-    ),
-    ActionCase(
-        "admin:escalations_escalation_changelist",
-        "mark_resolved",
-        "mark_resolved",
-        "consultant",
-        _escalations,
-    ),
-    ActionCase(
         "admin:website_review_changelist", "verify", "verify", "admin", _reviews, "?verified=all"
     ),
     ActionCase("admin:website_productsection_changelist", "approve", "approve", "admin", _sections),
@@ -399,13 +359,11 @@ ACTION_CASES = [
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("case", ACTION_CASES, ids=lambda c: f"{c.url.split(':')[1]}-{c.action}")
-def test_each_custom_admin_action_logs_one_row_per_object(request, case, kb_entries, call):
+def test_each_custom_admin_action_logs_one_row_per_object(request, case, kb_entries):
     client = request.getfixturevalue(f"{case.who}_client")
     actor = request.getfixturevalue(f"{case.who}_user")
     if case.make is _review_entries:
         objects = case.make(kb_entries)
-    elif case.make is _escalations:
-        objects = case.make(call)
     else:
         objects = case.make()
     model = type(objects[0])
@@ -440,43 +398,3 @@ def test_an_action_that_changes_nothing_logs_nothing(admin_client, kb_entries):
         {"action": "approve", "_selected_action": [entry.pk]},
     )
     assert entries_for(KBEntry, "approve_ru") == []
-
-
-# ------------------------------------------------------------------ CRM UI review actions
-
-
-@pytest.mark.django_db
-def test_crm_ui_review_actions_are_mirrored_to_the_log(
-    admin_client, admin_user, consultant_client, consultant_user, kb_entries
-):
-    r = consultant_client.put(
-        f"{ENTRIES}/65/uz",
-        {"question_uz": "Savol", "answer_uz": "Javob"},
-        content_type="application/json",
-    )
-    assert r.status_code == 200
-    assert admin_client.post(f"{ENTRIES}/65/approve-uz").status_code == 200
-    assert admin_client.post(f"{ENTRIES}/65/clear-review").status_code == 200
-    assert admin_client.post(f"{ENTRIES}/65/approve").status_code == 200
-    rows = LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(KBEntry))
-    got = [(row.user_id, row.change_message) for row in rows.order_by("pk")]
-    assert got == [
-        (consultant_user.pk, "save_uz_draft"),
-        (admin_user.pk, "approve_uz"),
-        (admin_user.pk, "clear_needs_review"),
-        (admin_user.pk, "approve_ru"),
-    ]
-    assert {row.object_id for row in rows} == {str(kb_entries[65].pk)}
-    for _user, code in got:
-        assert audit.message_label(code) is not None
-
-
-@pytest.mark.django_db
-def test_refused_crm_ui_actions_log_nothing(admin_client, consultant_client, kb_entries):
-    assert consultant_client.post(f"{ENTRIES}/65/approve").status_code == 403
-    assert admin_client.post(f"{ENTRIES}/512/approve-uz").status_code == 409  # no Uzbek text
-    unflagged = next(n for n, e in sorted(kb_entries.items()) if not e.needs_review)
-    assert admin_client.post(f"{ENTRIES}/{unflagged}/clear-review").status_code == 409
-    assert not LogEntry.objects.filter(
-        content_type=ContentType.objects.get_for_model(KBEntry)
-    ).exists()

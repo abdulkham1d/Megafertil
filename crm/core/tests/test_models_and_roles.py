@@ -4,26 +4,8 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
 
-from core.models import ServiceToken, hash_token, phone_validator
+from core.models import phone_validator
 from core.roles import ADMIN_GROUP, CONSULTANT_GROUP, CONSULTANT_PERMISSIONS
-
-
-@pytest.mark.django_db
-def test_issue_and_authenticate_token():
-    token, raw = ServiceToken.issue("worker")
-    assert token.key_hash == hash_token(raw) and raw not in token.key_hash
-    assert ServiceToken.authenticate(raw) == token
-    token.refresh_from_db()
-    assert token.last_used_at is not None
-
-
-@pytest.mark.django_db
-def test_inactive_or_wrong_token_rejected():
-    token, raw = ServiceToken.issue("worker")
-    assert ServiceToken.authenticate("nope") is None
-    token.active = False
-    token.save()
-    assert ServiceToken.authenticate(raw) is None
 
 
 @pytest.mark.parametrize("value", ["+998901234567", "998901234567", "+12025550123"])
@@ -50,9 +32,8 @@ def test_roles_created_on_migrate(roles):
 
 @pytest.mark.django_db
 def test_consultant_user_permissions(consultant_user):
-    assert consultant_user.has_perm("escalations.change_escalation")
+    assert consultant_user.has_perm("leads.change_lead")
     assert consultant_user.has_perm("kb.view_kbentry")
     assert not consultant_user.has_perm("kb.approve_kbentry")
     assert not consultant_user.has_perm("kb.change_kbentry")
     assert not consultant_user.has_perm("auth.change_user")
-    assert not consultant_user.has_perm("core.view_servicetoken")

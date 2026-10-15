@@ -9,7 +9,7 @@ from django.core.files.storage import default_storage
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.views.decorators.http import require_GET
 
-from core.storage import MinioMediaStorage, RecordingNotFoundError
+from core.storage import MediaNotFoundError, MinioMediaStorage
 
 
 @require_GET
@@ -20,7 +20,7 @@ def media(request: HttpRequest, path: str) -> HttpResponse:
     if isinstance(storage, MinioMediaStorage):
         try:
             obj = storage.get_object(path)
-        except RecordingNotFoundError as exc:
+        except MediaNotFoundError as exc:
             raise Http404 from exc
         response = HttpResponse(obj.data, content_type=obj.content_type)
     else:

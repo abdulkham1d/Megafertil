@@ -15,8 +15,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
 WORKDIR /app
 # Dependencies first so code edits do not invalidate the layer.
 COPY pyproject.toml uv.lock README.md ./
-# retrieval = sentence-transformers + CPU torch for multilingual-e5-large (Phase 1)
-RUN uv sync --frozen --no-dev --extra crm --extra retrieval --no-install-project
+RUN uv sync --frozen --no-dev --extra crm --no-install-project
 
 COPY crm/ ./crm/
 COPY kb/source/ ./kb/source/
