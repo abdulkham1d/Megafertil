@@ -9,6 +9,13 @@ The external models of `/multi-plan` (Codex, Gemini) were unavailable (Gemini CL
 the two architect roles and the critic ran as local Claude subagents on the real repository; no repository data left
 the machine.
 
+> **Update 2026-10-15 (owner):** the project is now the website and its Django admin only
+> (docs/DECISIONS.md, 2026-10-15). Void: wave 4 (the AI chat, Telegram, follow-ups and every
+> step that touches the removed voice agent, the chat widget or the CRM UI), the voice and
+> telephony phases, TLS-PROD for the removed services. Still valid: wave 2 (needs D1 to D7),
+> wave 3 (the redesign, needs D8 to D16), the payments interface and the analytics steps.
+> Steps that name `agent/` mean only the routing files.
+
 ## How to execute
 
 - Run one wave at a time. Stop at every step whose **Owner gate** is not empty and at the 'Gate' rows below.

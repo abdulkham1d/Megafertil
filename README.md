@@ -1,45 +1,39 @@
-# Mega Fertil — voice consultation agent + mini CRM
+# Mega Fertil — website + Django admin
 
-Bilingual (Uzbek / Russian) phone consultation agent for Perfect Pharma's Mega
-Fertil Premium, plus a small CRM. Self-hosted, open-weight models only, data stays
-in Uzbekistan. The full contract for how this is built is in [CLAUDE.md](CLAUDE.md);
-read it first.
+The public website of Perfect Pharma's Mega Fertil Premium (Uzbek by default, Russian)
+and the Django admin behind it: leads, orders, website content, the free test, the
+knowledge base. Self-hosted, data stays in Uzbekistan. The contract for how this is
+built is in [CLAUDE.md](CLAUDE.md); read it first.
+
+**2026-10-15:** the project was narrowed to the website and its admin. The voice agent,
+the AI chat plan, the React consultant UI and the speech benchmark were removed; the
+last commit that has them is the git tag `before-website-only`
+(`git checkout before-website-only`).
 
 ## Status
 
-Build order (CLAUDE.md §11): **3a → 1 → 2a → 3b-1 → 0 → 3b-2a → 2b → 3b-2b → 4 → 5**.
-
-| Phase | Scope | State |
-|---|---|---|
-| 3a | CRM backend (Django admin + API + compose stack) | accepted 2026-09-18 |
-| 1 | KB ingest + retrieval + rules + text-mode agent | accepted 2026-09-18 (incl. 1.1) |
-| 2a | Voice plumbing on CPU, Russian (mic/WAV transports, Silero, faster-whisper, Piper, barge-in, recording, stage latencies) | built and verified 2026-09-19 — owner to do the mic session |
-| 3b-1 | Consultant CRM UI (`crm-ui/`: KB review with Uzbek drafts and approvals, calls with recordings and transcripts) | **built 2026-09-19** — owner to check |
-| 0 | STT/TTS validation benchmark | harness ready (`bench/`); postponed until audio can be recorded |
-| 2b | Voice performance on the GPU (§3 latency targets) | after 0 |
-| 3b-2a | MegaFertil website per the client TZ (`web/`, Vike; test, order, content, SEO; CRM extensions) | **built 2026-09-20** — owner to run the phone acceptance (plan in `plans/`) |
-| 3b-2b | Site AI chat, Telegram sync, messaging, payments, ad analytics | after 3b-2a; needs credentials |
-| 4 | Telephony | blocked: needs a SIP trunk with ≥ 4 channels **and** Phase 0 reviewed |
-| 5 | Hardening | last |
+| Part | State |
+|---|---|
+| Website (`web/`): test, order, content, SEO, light and dark | built; owner checks on a phone |
+| Django admin (`crm/`): leads, orders, funnel report, content, knowledge base with Russian and Uzbek approval, users, action log | built |
+| Nightly backups with an automatic restore check | running |
+| Redesign (waves 2 and 3 of `plans/megafertil-finish.md`) | waits for the owner's decisions D1 to D16 |
+| Payments, ad analytics, follow-up messages | later, need credentials (the chat and voice waves of the plan are void) |
 
 ## Layout
 
 ```
-agent/      text-mode agent: llm/ (vllm, ollama, fake), lang/, intake/, rules/, dialogue/, chat.py
-agent/voice/  Phase 2a voice loop: Pipecat pipeline, transports (local, wav), stt, tts, vad,
-            dialogue glue, recording, fixtures/ (plumbing WAVs, not a benchmark)
-crm/        Django 5 project: config/, core/, leads/, calls/, kb/ (+ kb/ingest), escalations/
-crm-ui/     React + TypeScript + Vite consultant UI (Phase 3b-1): src/ (pages, api, i18n), e2e/
-bench/      Phase 0 benchmark harness, LICENSES.md, REPORT.md   (see bench/README.md)
-kb/         source/ (client PDF, never edited), entries.json + INGEST_REPORT.md (generated)
-docs/       DECISIONS.md (every model/threshold/design choice), CHANGELOG.md, API.md
-infra/      docker-compose.yml, crm.Dockerfile, crm-entrypoint.sh, crm-ui.Dockerfile, crm-ui.nginx.conf, .env.example
-web/        MegaFertil public website (Phase 3b-2a): Vike pages/, server/, e2e/
-plans/      blueprints for multi-session work
+web/        the public website: Vike pages/, server/ (Hono), src/, e2e/
+crm/        Django 5 project: config/, core/, leads/, kb/ (+ kb/ingest), website/
+agent/      the routing table, hard-stops and intake-facts schema the website's free test uses
+kb/         source/ (client PDFs, never edited), entries.json + INGEST_REPORT.md (generated)
+docs/       DECISIONS.md (every design choice), CHANGELOG.md, API.md, DESIGN_AUDIT.md
+infra/      docker-compose.yml, Dockerfiles, backup scripts, .env.example
+plans/      the finish plan
 TZ/         the client's brief for the website
 ```
 
-## Run the CRM (Docker)
+## Run the stack (Docker)
 
 Prerequisites: Docker Desktop / Docker Engine with Compose v2.
 
@@ -58,50 +52,30 @@ If another project already uses ports 8000 or 9001 on your machine, set `CRM_POR
 `MINIO_CONSOLE_PORT` in `infra/.env` (and match `DJANGO_CSRF_TRUSTED_ORIGINS`); the
 database and Redis ports are not published at all.
 
-That starts PostgreSQL (pgvector), Redis, MinIO, the CRM, a Celery worker and the
-consultant UI; the CRM container runs migrations, compiles the Russian catalogue,
-creates the recordings bucket and the demo users (`admin` / `consultant`, passwords
-from `.env`), then serves http://localhost:8000/admin/ . The consultant UI is on
-http://localhost:8080/ (`CRM_UI_PORT`), MinIO's console on http://localhost:9001/ .
-
-Create two demo calls (Uzbek + Russian) with transcripts, intake, an escalation and a
-playable (silent) recording:
-
-```bash
-docker compose -f infra/docker-compose.yml exec crm python manage.py simulate_call --lang uz --outcome recommend_product
-```
-
-```bash
-docker compose -f infra/docker-compose.yml exec crm python manage.py simulate_call --lang ru --outcome escalate_human
-```
-
-Outcomes: `route_andrologist`, `route_reproductologist`, `recommend_product`,
-`route_doctor_and_product`, `escalate_human`, `escalate_qa`, `no_answer`, `voicemail`.
-Options: `--phone +998…`, `--seed N` (repeatable dialogue), `--no-recording`.
-
-Issue an API token for the agent worker (printed once):
-
-```bash
-docker compose -f infra/docker-compose.yml exec crm python manage.py create_service_token --name agent-worker
-```
-
-The API contract is in [docs/API.md](docs/API.md).
+That starts PostgreSQL (the pgvector image), Redis, MinIO, the CRM, a Celery worker, the
+website and the backup service. The CRM container runs migrations, compiles the Russian
+catalogue, creates the media bucket and the demo users (`admin` / `consultant`, passwords
+from `.env`), then serves the admin at http://localhost:8000/admin/ . The website is on
+http://localhost:8081/ (`WEB_PORT`), MinIO's console on http://localhost:9001/ .
 
 The admin wears the django-jazzmin skin (`crm/config/jazzmin.py`: branding, menu order,
 icons — no behaviour). The laptop's Wi-Fi address must be in `DJANGO_ALLOWED_HOSTS` /
-`DJANGO_CSRF_TRUSTED_ORIGINS` to open the admin from a phone.
+`DJANGO_CSRF_TRUSTED_ORIGINS` to open the site or the admin from a phone. The public API
+the site uses is described in [docs/API.md](docs/API.md).
 
 ### What to check in admin
 
-- **Звонки** → a call → audio player + transcript table (speaker, language, intent,
-  state, KB entry link, retrieval score, latency).
-- **Эскалации** → opens on unresolved items; actions *Назначить … мне* and
-  *Отметить … решёнными*. Log in as `consultant` to confirm both work.
-- **Записи базы знаний** → opens on *Ожидают проверки* (Q65); action *Утвердить…* is
-  available to `admin` only — `consultant` does not see it.
-- **Лиды** → filter by status in the right sidebar.
+- **Заказы**, **Лиды** (filter by status in the right sidebar), **Воронка** (periods, date range, conversion, average cheque, top pages).
+- **Записи базы знаний** → opens on *Ожидают проверки* (Q65); the actions *Утвердить…* and
+  *Утвердить узбекский текст* are available to `admin` only — `consultant` does not see them.
+- **Сайт** → product sections and blocks, packs and prices, FAQ, articles, reviews, the test
+  definition and its approval.
 
-Administrator action log (TZ §21): admin -> "Администрирование" -> log entries (/admin/admin/logentry/). Admin role only (superuser or the admin group), read-only. Filter by action type, content type and user; search by object, message or username. It lists the admin forms' add / change / delete, the custom admin actions, the CRM UI KB review actions, and logins and logouts. Phone numbers are masked.
+Administrator action log (TZ §21): admin -> "Администрирование" -> log entries
+(/admin/admin/logentry/). Admin role only (superuser or the admin group), read-only.
+Filter by action type, content type and user; search by object, message or username. It lists
+the admin forms' add / change / delete, the custom admin actions, and logins and logouts.
+Phone numbers are masked.
 
 ### Troubleshooting Docker Desktop on Windows
 
@@ -117,18 +91,11 @@ Postgres ran out of connections. The CRM runs `runserver`, which starts a thread
 so keep `DJANGO_CONN_MAX_AGE=0` (the default) in `infra/.env`, then restart it:
 `docker compose -f infra/docker-compose.yml restart crm worker`.
 
-To open the site, the CRM UI or the admin from a phone on the same Wi-Fi, add the laptop's
+To open the site or the admin from a phone on the same Wi-Fi, add the laptop's
 LAN address (`ipconfig`, the IPv4 of the Wi-Fi adapter) to `DJANGO_ALLOWED_HOSTS` and, with the
 ports, to `DJANGO_CSRF_TRUSTED_ORIGINS` in `infra/.env`, then
 `docker compose -f infra/docker-compose.yml up -d crm worker`. The address can change when the
 router restarts.
-
-If the CRM UI shows a login error while the admin works, and `docker compose ... logs crm-ui`
-says *connect() failed (111: Connection refused)*, the crm-ui image predates 2026-09-28: its
-nginx kept the CRM container's old address after crm was recreated. Rebuild it
-(`docker compose -f infra/docker-compose.yml up -d --build crm-ui`); since then nginx asks
-Docker's DNS again every 10 s. `docker compose -f infra/docker-compose.yml restart crm-ui` also
-clears it.
 
 
 ## Backups
@@ -211,203 +178,28 @@ Without `--yes-i-know`, a restore over the live database or into a live bucket i
 
 The scratch database and any `megafertil_pre_*` copy hold personal data like the dumps (see Important above); drop them when you are done.
 
-## Phase 1: KB, retrieval and the text agent
+## The knowledge base
 
-With the stack up (previous section):
+The website's texts come from the client's knowledge base. With the stack up:
 
 ```bash
 docker compose -f infra/docker-compose.yml exec crm python manage.py ingest_kb
 ```
 
-parses `kb/source/Мега_фертил_624.pdf`, upserts all 624 `KBEntry` rows (the 13 rows
-seeded by `simulate_call` are updated, never duplicated), flags the review list, and
-writes `kb/INGEST_REPORT.md` + `kb/entries.json` back into the repo.
-
-```bash
-docker compose -f infra/docker-compose.yml exec crm python manage.py embed_kb
-```
-
-downloads `intfloat/multilingual-e5-large` (≈2.2 GB, once, into `models/hf-cache`) and
-embeds the Russian questions into pgvector. `manage.py probe_kb "..."` prints the raw
-cosine / full-text / fused scores for calibration.
-
-The client's Uzbek translation (`kb/source/Mega_Fertil_624_savol_javob_UZ.pdf`) is loaded
-as drafts and the Uzbek questions embedded with:
+parses `kb/source/Мега_фертил_624.pdf`, upserts all 624 `KBEntry` rows (re-running never duplicates
+and keeps approvals), flags the review list (CLAUDE.md section 9) and writes `kb/INGEST_REPORT.md` +
+`kb/entries.json` back into the repo. The client's Uzbek translation
+(`kb/source/Mega_Fertil_624_savol_javob_UZ.pdf`) is loaded as drafts:
 
 ```bash
 docker compose -f infra/docker-compose.yml exec crm python manage.py ingest_kb_uz
-docker compose -f infra/docker-compose.yml exec crm python manage.py embed_kb --lang uz
 ```
 
-`ingest_kb_uz` matches entries by number, refuses to write when the PDF does not parse
-cleanly, never overwrites approved Uzbek text, keeps drafts typed in the CRM UI unless
-`--replace-drafts`, and writes `kb/INGEST_REPORT_UZ.md`. Nothing is spoken or shown in
-Uzbek until an admin approves the entry in the consultant UI (`uz_status = approved`).
+`KBEntry.uz_status` (`missing` | `draft` | `approved`) gates the Uzbek pages: only approved
+Uzbek texts are ever shown. In admin the KB list has an «Статус узбекского текста» filter and an
+admin-only action «Утвердить узбекский текст» (consultants do not see it). No translation is drafted by the code.
 
-Local LLM (nothing installed on the host; the model is 1 GB):
-
-```bash
-docker compose -f infra/docker-compose.yml --profile llm up -d ollama
-```
-
-```bash
-docker compose -f infra/docker-compose.yml exec ollama ollama pull qwen3.5:0.8b
-```
-
-Talk to the agent. With `CRM_URL` / `CRM_TOKEN` set (token from
-`create_service_token`) the session is mirrored into admin as a call, and the KB is the
-CRM's hybrid search; with `--no-crm` it runs fully offline on `kb/entries.json`:
-
-```bash
-CRM_URL=http://localhost:8010 CRM_TOKEN=<token> uv run python -m agent.chat --lang ru --backend ollama
-```
-
-```bash
-uv run python -m agent.chat --lang ru --backend fake --no-crm
-```
-
-Every agent turn prints `state`, `intent`, `kb_entry_id`, retrieval `score` and, when it
-escalates, the reason. `--backend vllm` targets the production endpoint (`VLLM_URL`,
-`VLLM_MODEL`). `--lang uz` refuses to start until the KB has Uzbek answers.
-
-KB answers are spoken **verbatim** in every backend, wrapped in a short acknowledgement
-and a follow-up from `agent/dialogue/phrases.yaml`. `--rephrase` (or `AGENT_REPHRASE=1`)
-lets the LLM reword them behind the post-check — experimental, **not validated for
-production; requires an offline semantic judge on the 9B before enabling** (DECISIONS).
-
-Tests, including the 33 persona conversations, run on the fake backend with no model
-and no database:
-
-```bash
-uv run pytest agent
-```
-
-### Retrieval regression set (opt-in, needs the running stack)
-
-`agent/tests/retrieval/regression.yaml` holds ~80 caller-style Russian paraphrases mapped
-to their KB entry (every section, the `needs_review` topics) plus 10 out-of-KB questions.
-It runs against the CRM's real hybrid search and prints top-1 accuracy, the score-band
-distribution and the misses; the baseline is recorded in `docs/DECISIONS.md`:
-
-```bash
-KB_REGRESSION=1 CRM_URL=http://localhost:8010 CRM_TOKEN=<token> uv run pytest agent/tests/retrieval -s -m regression
-```
-
-## Phase 2a: the voice loop on this laptop (CPU, Russian)
-
-Install the voice extra (Pipecat, faster-whisper, PyAudio, Piper):
-
-```bash
-uv sync --extra bench --extra crm --extra agent --extra voice
-```
-
-Models download on first use into `models/` (gitignored): faster-whisper `small`
-(~460 MB, MIT) and the Piper voice `ru_RU-denis-medium` (~60 MB, CC0). Silero VAD ships
-with Pipecat. Nothing over 1 GB.
-
-Talk to the agent through the microphone and speakers (the CRM mirrors the session as a
-call with the two-channel recording, the transcript, kb ids and per-stage latencies):
-
-```bash
-CRM_URL=http://localhost:8010 CRM_TOKEN=<token> uv run python -m agent.voice --backend ollama --transport local --lang ru
-```
-
-```bash
-uv run python -m agent.voice --backend fake --transport local --no-crm --lang ru
-```
-
-Say something like «Мы с мужем планируем ребёнка восемь месяцев», answer the intake
-questions, ask «Как правильно хранить препарат?», and interrupt the agent mid-sentence:
-the TTS stops within 300 ms and the cut sentence is logged (`interrupted_after_ms` on
-the Turn). Ctrl-C ends the session early (it is still finished in the CRM).
-
-The same loop, driven by the fake LLM with Piper-synthesised caller audio through the
-WAV transport (`agent/voice/fixtures/` — plumbing fixtures, never a benchmark):
-
-```bash
-uv run python -m agent.voice --backend fake --transport wav --script agent/voice/fixtures/session_ru.yaml --no-crm --lang ru --out /tmp/agent.wav
-```
-
-The call language is set once, before the agent's first word, and stays fixed (owner decision
-2026-10-04). `--lang auto` (the default) asks the CRM for the caller's lead (`--caller-number
-+998...`): the site language they used, Uzbek for an unknown number. `--lang ru` / `--lang uz`
-forces it. Until the Uzbek language pack and models exist, an Uzbek call greets in Uzbek, says
-the fixed "not yet available" line and takes a callback number.
-
-`python -m agent.voice segment file.wav` prints the VAD segments of a file. Environment
-knobs: `VOICE_STT_MODEL` (tiny/base/small/medium), `VOICE_TTS_VOICE`
-(`ru_RU-denis-medium` | `ru_RU-dmitri-medium`), `VOICE_STT_PARTIAL_S` (streaming
-partials interval, 0 = off).
-
-Voice tests run on the fake LLM, a scripted STT and a tone TTS — no model, ~1.5 min
-because barge-in is measured in real time:
-
-```bash
-uv run pytest agent/tests/voice
-```
-
-The automated session with the real CPU models is opt-in (downloads < 1 GB):
-
-```bash
-VOICE_MODELS=1 uv run pytest agent/tests/voice/test_real_models.py -s
-```
-
-### Uzbek text status in the KB
-
-`KBEntry.uz_status` (`missing` | `draft` | `approved`) gates the Uzbek path: only
-approved Uzbek texts are searched, counted or spoken. In admin the KB list has an
-«Статус узбекского текста» filter and an admin-only action «Утвердить узбекский текст»
-(consultants do not see it). No translation is drafted by the code.
-
-## Phase 3b-1: the consultant CRM UI
-
-`crm-ui/` is the work tool for the client's reviewers and the consultants: the KB
-review screen (filters, Uzbek draft editor, approvals with an audit trail, keyboard
-previous/next) and the calls screens (filters, audio player, transcript with KB links
-and per-stage latencies). Russian UI strings live in `crm-ui/src/i18n/ru.json`; the
-Uzbek catalogue is added there later. It talks to the session-authenticated
-`/api/ui/` ([docs/API.md](docs/API.md), "CRM UI API"); roles are the Phase 3a groups.
-
-With the compose stack up it is already running on http://localhost:8080/ (the
-`crm-ui` service: nginx serving the build and proxying `/api` to the CRM). Log in
-with the demo users: `consultant` can save Uzbek drafts, `admin` can also approve
-Uzbek and Russian texts and clear the review flag.
-
-Development server (hot reload, `/api` proxied to the CRM on `CRM_PROXY_TARGET`,
-default `http://localhost:8010`):
-
-```bash
-cd crm-ui && npm install && npm run dev
-```
-
-Component tests (Vitest + Testing Library, no backend) and type check:
-
-```bash
-cd crm-ui && npm test && npm run typecheck
-```
-
-End-to-end smoke on the compose stack (Playwright, Chromium; once: `npm run
-e2e:install`). It logs in as consultant, saves an Uzbek draft on `E2E_ENTRY`
-(default Q3), approves it as admin, checks the list, opens `E2E_CALL` (default #6),
-plays the recording when there is one, follows a KB link, and restores the entry's
-Uzbek text at the end:
-
-```bash
-cd crm-ui && E2E_CONSULTANT_PASSWORD=<DEMO_CONSULTANT_PASSWORD> E2E_ADMIN_PASSWORD=<DEMO_ADMIN_PASSWORD> E2E_BASE_URL=http://localhost:8080 E2E_CALL=9 npm run e2e
-```
-
-The same run includes `e2e/mobile.spec.ts`: at 390×844, light and dark, it logs in through
-the API and checks that login, the KB list, one entry, the calls list and one call page never
-scroll sideways (compared with the page's own layout width). `E2E_SHOTS_DIR` sets where the
-full-page screenshots go. Phone breakpoints: `src/lib/media.ts` and `src/responsive.css`.
-
-After changing `crm-ui/` rebuild the container: `docker compose -f
-infra/docker-compose.yml up -d --build crm-ui`.
-
-The CRM API permission tests for the UI endpoints run with the rest of the Python
-suite (`uv run pytest crm`).
-
-## Phase 3b-2a: the MegaFertil website
+## The website
 
 `web/` is the public site from the client TZ (`TZ/TZ.txt`): Uzbek by default, Russian
 under `/ru/…`, server-rendered by a small Hono server (Vike) that reads the CRM's public
@@ -571,7 +363,7 @@ cd web && npx playwright test --project=e2e --grep "GET only"
 Prerequisites: Python 3.11+, [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync --extra bench --extra crm
+uv sync --extra crm
 ```
 
 ```bash
@@ -582,42 +374,27 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
 
-Tests run on SQLite with recordings in a temp folder; the compose stack is the
-PostgreSQL/MinIO path. The CRM also runs on the laptop without Docker:
+Tests run on SQLite; the compose stack is the PostgreSQL/MinIO path. The CRM also runs on
+the laptop without Docker:
 
 ```bash
 cd crm && uv run python manage.py migrate && uv run python manage.py compile_translations && uv run python manage.py runserver
 ```
 
-(SQLite at `crm/db.sqlite3`, recordings under `crm/recordings_local/`, Celery eager.)
+(SQLite at `crm/db.sqlite3`, media under `crm/media_local/`, Celery eager.)
 
-## Phase 0 benchmark
+## Leftovers of the removed voice agent
 
-Documented step by step in [bench/README.md](bench/README.md). Phone recordings go
-through `uv run python -m bench.prepare_recordings` (match, convert, quality report —
-`bench/RECORDING_PROTOCOL.md`), usable files are copied to `bench/audio/clean/` or
-`phone/`. The STT candidates run on this laptop's CPU too (the first, preliminary pass
-in `bench/REPORT.md` was made that way):
+Nothing in the code reads them, and nothing was deleted without the owner's OK:
 
-```bash
-uv sync --extra bench --extra crm --extra agent --extra voice --extra stt
-```
-
-```bash
-uv run python -m bench.stt.convert rubaistt_v2_medium --quantization int8 && uv run python -m bench.stt.run --backend faster_whisper --condition clean --device cpu --compute-type int8 && uv run python -m bench.report
-```
-
-The listening test: `uv run python -m bench.tts.run --candidate piper_ru_denis piper_ru_dmitri --device cpu`, then `uv run python -m bench.tts.blind --lang ru` — give the listeners `bench/results/tts/listening_ru/` without `key.csv`, collect the `sheet.csv`, and `--unblind`.
-The GPU container for the full run is behind a compose profile:
-
-```bash
-docker compose -f infra/docker-compose.yml --profile bench run --rm bench
-```
+- an existing database keeps the tables `calls_*` and `escalations_*` (14 old test calls);
+  the MinIO bucket `recordings` keeps their audio and is still backed up while it exists;
+- git-ignored local files: `bench/audio/` and `bench/data/` (the owner's recorded phrases),
+  `bench/results/`, `models/` (speech model downloads), `recordings/` (laptop voice sessions).
 
 ## Working rules (short form)
 
-- Build order above; the owner signs off each phase's "done" before the next starts.
-- No model is used before its license is recorded in `bench/LICENSES.md` with a link.
-- Every model/threshold/design decision gets a line in `docs/DECISIONS.md`.
-- Routing and medical rules are data (`agent/rules/routing.yaml`), never prompts,
-  never invented by the developer or the LLM.
+- The owner signs off each step's "done" before the next starts.
+- Every design or threshold decision gets a line in `docs/DECISIONS.md`.
+- Routing and medical rules are data (`agent/rules/routing.yaml`), never invented by the
+  developer; changing them needs a `docs/DECISIONS.md` line and the client's written word.

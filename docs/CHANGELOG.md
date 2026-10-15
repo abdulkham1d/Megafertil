@@ -3,6 +3,27 @@
 All notable changes to this project. Format: one section per phase milestone,
 newest first.
 
+## The project is the website and its Django admin (2026-10-15)
+
+- Owner decision: only the public website and its Django admin remain. Removed: the voice
+  agent (`agent/` dialogue, LLM backends, voice pipeline, text chat; the Uzbek/Russian two-agent
+  design and the call-language lookup of 2026-10-04 with it), the Phase 0 speech benchmark
+  (`bench/`), the React consultant UI (`crm-ui/`), the agent worker API and the CRM UI API, the
+  KB retrieval and embedding code, the service tokens, the call recording storage, and the
+  Django apps `calls` and `escalations`; compose lost `crm-ui`, `ollama` and `bench`. The
+  model downloads for the abandoned Uzbek voice (navoiy-tts) and the Docker volumes and images
+  of Ollama and the embedding cache were deleted.
+- Kept: `web/`; `crm/` apps `core`, `leads`, `kb` (models, admin approval actions, ingest) and
+  `website`; `agent/rules`, `agent/intake/schema.py` and their 38 tests (the free test's
+  verdict); db (pgvector image), redis, minio, crm, worker, web and the nightly backup.
+- Data: nothing was deleted from the database except the credentials table of the removed
+  service tokens (`core.0003_delete_servicetoken`). The tables `calls_*` and `escalations_*`
+  (14 old test calls) stay as unused leftovers until the owner says to drop them.
+- The CRM image no longer installs torch, sentence-transformers or any speech library (621 MB,
+  down from a multi-GB image); `uv.lock` lost about 4,900 lines. The backup treats the
+  `recordings` bucket as optional. Python tests: 344 passed. The state before all this is the
+  git tag `before-website-only`.
+
 ## Call language from the CRM, Uzbek by default (2026-10-04)
 
 - Owner decision: two language agents with one shared brain. Before its first word the voice
