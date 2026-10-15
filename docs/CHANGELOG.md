@@ -10,9 +10,10 @@ newest first.
   design and the call-language lookup of 2026-10-04 with it), the Phase 0 speech benchmark
   (`bench/`), the React consultant UI (`crm-ui/`), the agent worker API and the CRM UI API, the
   KB retrieval and embedding code, the service tokens, the call recording storage, and the
-  Django apps `calls` and `escalations`; compose lost `crm-ui`, `ollama` and `bench`. The
-  model downloads for the abandoned Uzbek voice (navoiy-tts) and the Docker volumes and images
-  of Ollama and the embedding cache were deleted.
+  Django apps `calls` and `escalations`; compose lost `crm-ui`, `ollama` and `bench`. The Docker
+  volumes and images of Ollama and the embedding cache were deleted. The scratch folder of the
+  abandoned Uzbek voice downloads, `D:\megafertil-navoiy` (17 GB, outside the repo), could not be
+  removed by the tooling (protected path): the owner deletes it by hand.
 - Kept: `web/`; `crm/` apps `core`, `leads`, `kb` (models, admin approval actions, ingest) and
   `website`; `agent/rules`, `agent/intake/schema.py` and their 38 tests (the free test's
   verdict); db (pgvector image), redis, minio, crm, worker, web and the nightly backup.
