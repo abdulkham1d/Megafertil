@@ -197,5 +197,13 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", "INFO")},
 }
 
+# Behind a TLS-terminating proxy (a hosted copy, e.g. Railway): trust its forwarded scheme and
+# send the session and CSRF cookies over HTTPS only. The internal site-to-CRM calls stay plain
+# HTTP, so no redirect is forced.
+if env_bool("DJANGO_BEHIND_HTTPS_PROXY", False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
 # ---- Admin skin (django-jazzmin) --------------------------------------------------------
 from config.jazzmin import JAZZMIN_SETTINGS, JAZZMIN_UI_TWEAKS  # noqa: E402, F401

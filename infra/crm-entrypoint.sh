@@ -20,9 +20,14 @@ case "${1:-web}" in
     if [ "${DJANGO_CREATE_DEMO_USERS:-0}" = "1" ]; then
       python manage.py create_demo_users
     fi
+    # Fills an empty database with the website content (a hosted copy has no shell).
+    if [ "${DJANGO_BOOTSTRAP_SITE:-0}" = "1" ]; then
+      python manage.py bootstrap_site
+    fi
     # --insecure: serve admin static files even with DJANGO_DEBUG=0 (dev stack; a real
-    # static server arrives with Phase 5 hardening)
-    exec python manage.py runserver --insecure --noreload 0.0.0.0:8000
+    # static server arrives with Phase 5 hardening). DJANGO_BIND is "[::]:$PORT" on Railway
+    # (its private network is IPv6).
+    exec python manage.py runserver --insecure --noreload "${DJANGO_BIND:-0.0.0.0:8000}"
     ;;
   worker)
     wait_for_db
